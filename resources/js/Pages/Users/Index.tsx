@@ -262,6 +262,7 @@ export default function UsersIndex({ users, units, filters }: Props) {
                                         <SelectItem value="staf">Staf</SelectItem>
                                         <SelectItem value="administrasi">Staf Administrasi</SelectItem>
                                         <SelectItem value="kepala_sekolah">Kepala Sekolah</SelectItem>
+                                        <SelectItem value="ketua_yayasan">Ketua Yayasan</SelectItem>
                                         <SelectItem value="keuangan">Keuangan</SelectItem>
                                         <SelectItem value="siswa">Siswa</SelectItem>
                                         <SelectItem value="orang_tua">Orang Tua</SelectItem>
@@ -507,6 +508,7 @@ export default function UsersIndex({ users, units, filters }: Props) {
                                         <SelectItem value="staf">Staf</SelectItem>
                                         <SelectItem value="administrasi">Staf Administrasi</SelectItem>
                                         <SelectItem value="kepala_sekolah">Kepala Sekolah</SelectItem>
+                                        <SelectItem value="ketua_yayasan">Ketua Yayasan</SelectItem>
                                         <SelectItem value="keuangan">Keuangan</SelectItem>
                                         <SelectItem value="siswa">Siswa</SelectItem>
                                         <SelectItem value="orang_tua">Orang Tua</SelectItem>

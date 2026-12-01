@@ -67,7 +67,7 @@ export interface Karyawan {
     tanggal_lahir: string;
     unit_id: number;
     unit?: Unit;
-    role: 'guru' | 'staf' | 'kepala_sekolah' | 'keuangan' | 'administrasi';
+    role: 'guru' | 'staf' | 'kepala_sekolah' | 'ketua_yayasan' | 'keuangan' | 'administrasi';
     status_kepegawaian: 'tetap' | 'kontrak' | 'honorer';
     telepon: string;
     email: string;

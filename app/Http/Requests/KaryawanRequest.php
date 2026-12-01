@@ -49,7 +49,7 @@ class KaryawanRequest extends FormRequest
             'tempat_lahir' => ['nullable', 'string', 'max:100'],
             'tanggal_lahir' => ['required', 'date', 'before_or_equal:-17 years'],
             'unit_id' => ['required', 'exists:units,id'],
-            'role' => ['required', \Illuminate\Validation\Rule::in(['guru', 'staf', 'kepala_sekolah', 'keuangan', 'administrasi'])],
+            'role' => ['required', \Illuminate\Validation\Rule::in(['guru', 'staf', 'kepala_sekolah', 'ketua_yayasan', 'keuangan', 'administrasi'])],
             'status_kepegawaian' => ['required', \Illuminate\Validation\Rule::in(['tetap', 'kontrak', 'honorer'])],
             'telepon' => ['required', 'string', 'regex:/^(\+62|62|0)[0-9]{8,15}$/'],
             'email' => ['required', 'email', 'max:100', \Illuminate\Validation\Rule::unique('karyawan', 'email')->ignore($karyawanId)],

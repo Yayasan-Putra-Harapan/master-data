@@ -369,6 +369,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                         <SelectItem value="all">Semua Peran</SelectItem>
                                         <SelectItem value="guru">Guru</SelectItem>
                                         <SelectItem value="kepala_sekolah">Kepala Sekolah</SelectItem>
+                                        <SelectItem value="ketua_yayasan">Ketua Yayasan</SelectItem>
                                         <SelectItem value="staf">Staf</SelectItem>
                                         <SelectItem value="keuangan">Keuangan</SelectItem>
                                         <SelectItem value="administrasi">Administrasi</SelectItem>
@@ -913,6 +914,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                     <SelectContent>
                                         <SelectItem value="guru">Guru</SelectItem>
                                         <SelectItem value="kepala_sekolah">Kepala Sekolah</SelectItem>
+                                        <SelectItem value="ketua_yayasan">Ketua Yayasan</SelectItem>
                                         <SelectItem value="staf">Staf</SelectItem>
                                         <SelectItem value="keuangan">Keuangan</SelectItem>
                                         <SelectItem value="administrasi">Administrasi</SelectItem>

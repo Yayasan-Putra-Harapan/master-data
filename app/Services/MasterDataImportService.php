@@ -197,7 +197,7 @@ class MasterDataImportService
                     'jenis_kelamin' => ['required', 'in:L,P'],
                     'tanggal_lahir' => ['required', 'date'],
                     'unit_id' => ['required', 'exists:units,id'],
-                    'role' => ['required', 'in:guru,staf,kepala_sekolah,keuangan,administrasi'],
+                    'role' => ['required', 'in:guru,staf,kepala_sekolah,ketua_yayasan,keuangan,administrasi'],
                     'status_kepegawaian' => ['required', 'in:tetap,kontrak,honorer'],
                     'telepon' => ['required', 'string'],
                     'email' => ['required', 'email', 'unique:karyawan,email'],
