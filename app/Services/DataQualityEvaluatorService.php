@@ -156,6 +156,7 @@ class DataQualityEvaluatorService
             if (!$s->unit) continue;
             $age = Carbon::parse($s->tanggal_lahir)->age;
             $minAge = match ($s->unit->jenjang) {
+                'TPA' => 0,
                 'PG' => 2,
                 'TK' => 4,
                 'SD' => 6,
@@ -165,6 +166,7 @@ class DataQualityEvaluatorService
                 default => 0,
             };
             $maxAge = match ($s->unit->jenjang) {
+                'TPA' => 5,
                 'PG' => 6,
                 'TK' => 8,
                 'SD' => 14,

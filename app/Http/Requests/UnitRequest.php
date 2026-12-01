@@ -22,7 +22,7 @@ class UnitRequest extends FormRequest
         return [
             'kode_unit' => ['required', 'string', 'max:20', 'uppercase', \Illuminate\Validation\Rule::unique('units', 'kode_unit')->ignore($unitId)],
             'nama_unit' => ['required', 'string', 'max:100'],
-            'jenjang' => ['required', \Illuminate\Validation\Rule::in(['PG', 'TK', 'SD', 'SMP', 'SMA', 'BOARDING'])],
+            'jenjang' => ['required', \Illuminate\Validation\Rule::in(['TPA', 'PG', 'TK', 'SD', 'SMP', 'SMA', 'BOARDING'])],
             'alamat' => ['nullable', 'string', 'max:500'],
             'telepon' => ['nullable', 'string', 'max:25'],
             'email' => ['nullable', 'email', 'max:100'],

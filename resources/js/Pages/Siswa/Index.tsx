@@ -445,6 +445,11 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                                             <div className="text-[11px] text-muted-foreground font-mono">
                                                                 NISN: {item.nisn} {item.nis ? `• NIS: ${item.nis}` : ''}
                                                             </div>
+                                                            {item.nik && (
+                                                                <div className="text-[11px] text-muted-foreground font-mono">
+                                                                    NIK: {item.nik}
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </TableCell>
@@ -829,7 +834,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div className="space-y-1">
                                 <Label htmlFor="nisn">NISN (10 Digit) *</Label>
                                 <Input
@@ -850,6 +855,17 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                     onChange={(e) => setData('nis', e.target.value)}
                                 />
                                 {errors.nis && <p className="text-xs text-destructive">{errors.nis}</p>}
+                            </div>
+                            <div className="space-y-1">
+                                <Label htmlFor="nik">NIK (16 Digit)</Label>
+                                <Input
+                                    id="nik"
+                                    maxLength={16}
+                                    placeholder="Contoh: 330201..."
+                                    value={data.nik}
+                                    onChange={(e) => setData('nik', e.target.value)}
+                                />
+                                {errors.nik && <p className="text-xs text-destructive">{errors.nik}</p>}
                             </div>
                         </div>
 

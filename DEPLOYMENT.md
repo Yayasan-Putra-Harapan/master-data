@@ -645,9 +645,9 @@ Untuk mendeploy 9 aplikasi lainnya (misal: Keuangan, Akademik, BI, Perpustakaan,
 Jalankan di server via SSH:
 ```bash
 docker exec -it shared_mysql mysql -u root -p'lab123' -e "
-CREATE DATABASE IF NOT EXISTS keuangan_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS 'keuangan_user'@'%' IDENTIFIED WITH mysql_native_password BY 'lab123';
-GRANT ALL PRIVILEGES ON keuangan_db.* TO 'keuangan_user'@'%';
+CREATE DATABASE IF NOT EXISTS bi_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'bi_user'@'%' IDENTIFIED WITH mysql_native_password BY 'lab123';
+GRANT ALL PRIVILEGES ON bi_db.* TO 'bi_user'@'%';
 FLUSH PRIVILEGES;
 "
 ```

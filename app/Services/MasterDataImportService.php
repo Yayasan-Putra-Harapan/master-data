@@ -64,6 +64,7 @@ class MasterDataImportService
 
                 $validator = Validator::make([
                     'nisn' => $data['nisn'] ?? null,
+                    'nik' => !empty($data['nik']) ? $data['nik'] : null,
                     'nama_lengkap' => $data['nama_lengkap'] ?? null,
                     'jenis_kelamin' => strtoupper($data['jenis_kelamin'] ?? ''),
                     'tempat_lahir' => $data['tempat_lahir'] ?? null,
@@ -74,6 +75,7 @@ class MasterDataImportService
                     'status' => strtolower($data['status'] ?? 'aktif'),
                 ], [
                     'nisn' => ['required', 'digits:10', 'unique:siswa,nisn'],
+                    'nik' => ['nullable', 'digits:16', 'unique:siswa,nik'],
                     'nama_lengkap' => ['required', 'string', 'max:150'],
                     'jenis_kelamin' => ['required', 'in:L,P'],
                     'tempat_lahir' => ['required', 'string', 'max:100'],
@@ -85,6 +87,8 @@ class MasterDataImportService
                 ], [
                     'nisn.digits' => 'NISN harus 10 digit',
                     'nisn.unique' => 'NISN sudah ada',
+                    'nik.digits' => 'NIK harus 16 digit',
+                    'nik.unique' => 'NIK sudah ada',
                     'unit_id.required' => "Unit '{$kodeUnit}' tidak ditemukan",
                 ]);
 

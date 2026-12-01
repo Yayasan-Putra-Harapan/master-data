@@ -75,6 +75,7 @@ class SiswaRequest extends FormRequest
                 if ($unit) {
                     $age = \Carbon\Carbon::parse($tanggalLahir)->age;
                     $minAge = match ($unit->jenjang) {
+                        'TPA' => 0,
                         'PG' => 2,
                         'TK' => 3,
                         'SD' => 5,
@@ -84,6 +85,7 @@ class SiswaRequest extends FormRequest
                         default => 0,
                     };
                     $maxAge = match ($unit->jenjang) {
+                        'TPA' => 5,
                         'PG' => 8,
                         'TK' => 10,
                         'SD' => 16,
@@ -110,6 +112,8 @@ class SiswaRequest extends FormRequest
             'nisn.required' => 'NISN wajib diisi.',
             'nisn.digits' => 'NISN harus tepat 10 digit angka valid.',
             'nisn.unique' => 'NISN sudah terdaftar pada siswa lain.',
+            'nik.digits' => 'NIK harus tepat 16 digit angka valid.',
+            'nik.unique' => 'NIK sudah terdaftar pada siswa lain.',
             'unit_id.exists' => 'Unit sekolah yang dipilih tidak ditemukan.',
             'orang_tua_id.exists' => 'Data orang tua/wali tidak valid.',
             'alamat.required' => 'Alamat tinggal siswa wajib diisi.',

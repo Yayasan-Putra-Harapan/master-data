@@ -213,6 +213,7 @@ export default function UnitsIndex({ units, filters, isOperator = false }: Props
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Semua Jenjang</SelectItem>
+                                        <SelectItem value="TPA">TPA (Taman Penitipan Anak)</SelectItem>
                                         <SelectItem value="PG">Playgroup (PG)</SelectItem>
                                         <SelectItem value="TK">TK</SelectItem>
                                         <SelectItem value="SD">SD</SelectItem>
@@ -358,6 +359,7 @@ export default function UnitsIndex({ units, filters, isOperator = false }: Props
                                         <SelectValue placeholder="Pilih Jenjang" />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="TPA">TPA (Taman Penitipan Anak)</SelectItem>
                                         <SelectItem value="PG">Playgroup (PG)</SelectItem>
                                         <SelectItem value="TK">TK</SelectItem>
                                         <SelectItem value="SD">SD</SelectItem>

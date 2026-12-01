@@ -49,7 +49,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
         {
             title: 'Satuan Unit',
             value: metrics.total_units,
-            desc: 'Jenjang PG hingga Boarding',
+            desc: 'Jenjang TPA hingga Boarding',
             icon: School,
             href: route('units.index'),
             color: 'text-blue-600 dark:text-blue-400',
