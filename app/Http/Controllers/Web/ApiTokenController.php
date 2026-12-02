@@ -17,11 +17,17 @@ class ApiTokenController extends Controller
             ->orderByDesc('id')
             ->get()
             ->map(function ($t) {
+                $tz = config('app.timezone', 'Asia/Jakarta');
+
                 return [
                     'id' => $t->id,
                     'name' => $t->name,
-                    'last_used_at' => $t->last_used_at ? $t->last_used_at->diffForHumans() : null,
-                    'created_at' => $t->created_at ? $t->created_at->format('d M Y, H:i') : null,
+                    'last_used_at' => $t->last_used_at
+                        ? $t->last_used_at->copy()->timezone($tz)->locale('id')->diffForHumans()
+                        : null,
+                    'created_at' => $t->created_at
+                        ? $t->created_at->copy()->timezone($tz)->locale('id')->translatedFormat('d M Y, H:i') . ' WIB'
+                        : null,
                 ];
             });
 

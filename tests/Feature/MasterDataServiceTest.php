@@ -460,6 +460,35 @@ test('authenticated user can revoke personal access token', function () {
     ]);
 });
 
+test('api tokens display created_at in Asia/Jakarta WIB timezone', function () {
+    expect(config('app.timezone'))->toBe('Asia/Jakarta');
+
+    $user = User::factory()->create();
+    $token = $user->createToken('Token Uji Zona Waktu');
+    $expectedWib = $token->accessToken->created_at
+        ->copy()
+        ->timezone('Asia/Jakarta')
+        ->locale('id')
+        ->translatedFormat('d M Y, H:i') . ' WIB';
+
+    $response = $this->actingAs($user)->get('/api-tokens');
+    $response->assertStatus(200);
+
+    $tokens = $response->viewData('page')['props']['tokens'];
+    expect($tokens[0]['created_at'])->toBe($expectedWib);
+});
+
+test('api documentation renders branded scalar ui with foundation logo and blue accent', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->get('/docs/api');
+    $response->assertStatus(200)
+        ->assertSee('/logo-yayasan.jpg')
+        ->assertSee('@scalar/api-reference')
+        ->assertSee('#0095da')
+        ->assertSee('REST API Docs');
+});
+
 // Print / PDF Official Documents Tests
 test('authenticated user can view cetak buku induk siswa document', function () {
     $user = User::factory()->create();

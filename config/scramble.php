@@ -50,11 +50,11 @@ return [
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
          */
-        'description' => 'Dokumentasi RESTful API Layanan Master Data Management (MDM) - Yayasan Pendidikan Putra Harapan. Menyediakan endpoint untuk 10 entitas data master: Satuan Unit, Siswa, Orang Tua, Karyawan, Tahun Ajaran, Rombel Kelas, Bangunan, Ruangan, Mata Pelajaran, dan Vendor.',
+        'description' => "Dokumentasi resmi RESTful API Layanan **Master Data Management (MDM)** Yayasan Pendidikan Putra Harapan Purwokerto.\n\n### Panduan Autentikasi\nSeluruh endpoint terproteksi menggunakan **Laravel Sanctum Bearer Token**:\n1. Terbitkan token melalui menu **Akses API Token** (`/api-tokens`) atau login via `POST /api/v1/auth/login`.\n2. Sertakan header pada setiap permintaan:\n   - `Authorization: Bearer sk-yayasan-ph-...`\n   - `Accept: application/json`\n\nMencakup 10 entitas data master (Satuan Unit, Siswa, Orang Tua, Karyawan, Tahun Ajaran, Rombel Kelas, Bangunan, Ruangan, Mata Pelajaran, dan Vendor) serta endpoint Audit Kualitas Data.",
     ],
 
     'ui' => [
-        'title' => 'API Docs - Master Data Management Yayasan',
+        'title' => 'REST API Docs — Yayasan Pendidikan Putra Harapan',
     ],
 
     /*
@@ -65,7 +65,7 @@ return [
         'enabled' => env('SCRAMBLE_DEV_TOOLS', env('APP_DEBUG', false)),
     ],
 
-    'renderer' => 'elements',
+    'renderer' => 'scalar',
 
     'renderers' => [
         /*
@@ -76,7 +76,7 @@ return [
             'theme' => 'light',
             'hideTryIt' => false,
             'hideSchemas' => false,
-            'logo' => '',
+            'logo' => '/logo-yayasan.jpg',
             'tryItCredentialsPolicy' => 'include',
             'layout' => 'responsive',
             'router' => 'hash',
@@ -85,11 +85,14 @@ return [
          * Scalar API reference config options: https://scalar.com/products/api-references/configuration
          */
         'scalar' => [
-            'view' => 'scramble::scalar',
+            'view' => 'api-docs.scalar',
             'cdn' => 'https://cdn.jsdelivr.net/npm/@scalar/api-reference',
-            'theme' => 'laravel',
+            'theme' => 'default',
+            'layout' => 'modern',
             'proxyUrl' => 'https://proxy.scalar.com',
             'darkMode' => false,
+            'hideDarkModeToggle' => true,
+            'hideClientButton' => true,
             'showDeveloperTools' => 'never',
             'agent' => ['disabled' => true],
             'credentials' => 'include',

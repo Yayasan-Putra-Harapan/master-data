@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Observers\KaryawanObserver;
 use App\Observers\OrangTuaObserver;
 use App\Observers\SiswaObserver;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
@@ -29,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Carbon::setLocale(config('app.locale', 'id'));
         Vite::prefetch(concurrency: 3);
 
         Route::resourceParameters([
