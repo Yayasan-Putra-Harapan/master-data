@@ -1,5 +1,6 @@
 import { Button } from '@/Components/ui/button';
-import { Building2, Printer, ArrowLeft } from 'lucide-react';
+import ApplicationLogo from '@/Components/ApplicationLogo';
+import { Printer, ArrowLeft } from 'lucide-react';
 
 interface KopSuratProps {
     unitName?: string;
@@ -78,8 +79,8 @@ export default function KopSurat({
             {/* Official Letterhead (Kop Surat) */}
             <div className="text-center relative pb-3 border-b-2 border-neutral-900 dark:border-neutral-100">
                 <div className="flex items-center justify-center gap-4">
-                    <div className="hidden sm:flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
-                        <Building2 className="h-8 w-8" />
+                    <div className="hidden sm:flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-300 bg-white p-1">
+                        <ApplicationLogo className="h-full w-full" />
                     </div>
 
                     <div>

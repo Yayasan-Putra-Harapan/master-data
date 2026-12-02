@@ -4,6 +4,7 @@ import { PageProps } from '@/types';
 import { Toaster } from '@/Components/ui/sonner';
 import { toast } from 'sonner';
 import ThemeToggle from '@/Components/ThemeToggle';
+import ApplicationLogo from '@/Components/ApplicationLogo';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import {
@@ -239,8 +240,8 @@ export default function AuthenticatedLayout({
             {/* Sidebar */}
             <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900 md:flex">
                 <div className="flex h-16 shrink-0 items-center gap-3 border-b border-neutral-200 px-6 dark:border-neutral-800">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
-                        <Building2 className="h-5 w-5" />
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white p-1 shadow-xs">
+                        <ApplicationLogo className="h-full w-full" />
                     </div>
                     <div>
                         <h1 className="text-sm font-semibold tracking-tight text-foreground">

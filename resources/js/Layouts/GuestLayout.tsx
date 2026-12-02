@@ -1,6 +1,6 @@
 import { PropsWithChildren } from 'react';
 import { Link } from '@inertiajs/react';
-import { Building2 } from 'lucide-react';
+import ApplicationLogo from '@/Components/ApplicationLogo';
 import ThemeToggle from '@/Components/ThemeToggle';
 
 export default function GuestLayout({ children }: PropsWithChildren) {
@@ -11,9 +11,9 @@ export default function GuestLayout({ children }: PropsWithChildren) {
             </div>
 
             <div className="mb-6 flex flex-col items-center gap-2">
-                <Link href="/" className="flex items-center gap-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
-                        <Building2 className="h-5 w-5" />
+                <Link href="/" className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white p-1 shadow-xs">
+                        <ApplicationLogo className="h-full w-full" />
                     </div>
                     <div className="text-left">
                         <div className="text-base font-semibold leading-tight text-foreground">
