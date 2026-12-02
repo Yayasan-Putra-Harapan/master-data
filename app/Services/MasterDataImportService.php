@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Bangunan;
+use App\Models\Ekstrakurikuler;
 use App\Models\Karyawan;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -664,6 +665,92 @@ class MasterDataImportService
                     'email' => !empty($data['email']) ? $data['email'] : null,
                     'alamat' => $data['alamat'] ?? null,
                     'status' => $status,
+                ]);
+
+                $imported++;
+            }
+
+            DB::commit();
+            fclose($handle);
+            return ['success' => true, 'imported' => $imported, 'errors' => $errors, 'total_rows' => $rowNum - 1];
+        } catch (\Exception $e) {
+            DB::rollBack();
+            fclose($handle);
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    // ================= EKSTRAKURIKULER =================
+    public function importEkstrakurikuler(UploadedFile $file): array
+    {
+        $handle = fopen($file->getRealPath(), 'r');
+        if (!$handle) return ['success' => false, 'message' => 'Gagal membaca berkas CSV.'];
+
+        $header = fgetcsv($handle);
+        if (!$header) {
+            fclose($handle);
+            return ['success' => false, 'message' => 'Berkas CSV kosong.'];
+        }
+
+        $header[0] = preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $header[0]);
+        $header = array_map('trim', array_map('strtolower', $header));
+
+        $expected = ['kode_ekskul', 'nama_ekskul', 'kode_unit', 'kategori'];
+        foreach ($expected as $exp) {
+            if (!in_array($exp, $header)) {
+                fclose($handle);
+                return ['success' => false, 'message' => "Kolom wajib '{$exp}' tidak ditemukan."];
+            }
+        }
+
+        $rowNum = 1;
+        $imported = 0;
+        $errors = [];
+        $unitsCache = Unit::pluck('id', 'kode_unit')->toArray();
+
+        DB::beginTransaction();
+        try {
+            while (($row = fgetcsv($handle)) !== false) {
+                $rowNum++;
+                if (empty(array_filter($row))) continue;
+
+                $data = array_combine($header, array_pad($row, count($header), null));
+                $data = array_map(fn($v) => is_string($v) ? trim($v) : $v, $data);
+
+                $kodeUnit = strtoupper($data['kode_unit'] ?? '');
+                $unitId = $unitsCache[$kodeUnit] ?? null;
+                $kategori = strtolower($data['kategori'] ?? 'pilihan');
+                $kuota = isset($data['kuota_default']) && $data['kuota_default'] !== '' ? (int) $data['kuota_default'] : null;
+                $rawAktif = strtolower((string) ($data['is_aktif'] ?? '1'));
+                $isAktif = !in_array($rawAktif, ['0', 'false', 'non_aktif', 'nonaktif', 'tidak']);
+
+                $validator = Validator::make([
+                    'kode_ekskul' => strtoupper($data['kode_ekskul'] ?? ''),
+                    'nama_ekskul' => $data['nama_ekskul'] ?? null,
+                    'unit_id' => $unitId,
+                    'kategori' => $kategori,
+                    'kuota_default' => $kuota,
+                ], [
+                    'kode_ekskul' => ['required', 'string', 'max:30', 'unique:ekstrakurikuler,kode_ekskul'],
+                    'nama_ekskul' => ['required', 'string', 'max:100'],
+                    'unit_id' => ['required', 'exists:units,id'],
+                    'kategori' => ['required', 'in:wajib,pilihan,olahraga,seni_budaya,akademik_ilmiah,keagamaan,lainnya'],
+                    'kuota_default' => ['nullable', 'integer', 'between:1,500'],
+                ]);
+
+                if ($validator->fails()) {
+                    $errors[] = "Baris {$rowNum}: " . implode(', ', $validator->errors()->all());
+                    continue;
+                }
+
+                Ekstrakurikuler::create([
+                    'kode_ekskul' => strtoupper($data['kode_ekskul']),
+                    'nama_ekskul' => $data['nama_ekskul'],
+                    'unit_id' => $unitId,
+                    'kategori' => $kategori,
+                    'kuota_default' => $kuota,
+                    'is_aktif' => $isAktif,
+                    'deskripsi' => $data['deskripsi'] ?? null,
                 ]);
 
                 $imported++;

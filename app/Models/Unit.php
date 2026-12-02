@@ -53,4 +53,9 @@ class Unit extends Model
     {
         return $this->hasMany(MataPelajaran::class, 'unit_id');
     }
+
+    public function ekstrakurikuler(): HasMany
+    {
+        return $this->hasMany(Ekstrakurikuler::class, 'unit_id');
+    }
 }

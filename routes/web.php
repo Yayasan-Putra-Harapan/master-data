@@ -8,6 +8,7 @@ use App\Http\Controllers\Web\BangunanController;
 use App\Http\Controllers\Web\BusinessIntelligenceController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DataQualityAuditController;
+use App\Http\Controllers\Web\EkstrakurikulerController;
 use App\Http\Controllers\Web\KaryawanController;
 use App\Http\Controllers\Web\KelasController;
 use App\Http\Controllers\Web\MataPelajaranController;
@@ -85,6 +86,12 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     Route::get('mata-pelajaran/template', [MataPelajaranController::class, 'template'])->name('mata-pelajaran.template');
     Route::post('mata-pelajaran/import', [MataPelajaranController::class, 'import'])->name('mata-pelajaran.import');
     Route::resource('mata-pelajaran', MataPelajaranController::class)->except(['create', 'edit', 'show']);
+
+    // Ekstrakurikuler Bulk Import & Export
+    Route::get('ekstrakurikuler/export', [EkstrakurikulerController::class, 'export'])->name('ekstrakurikuler.export');
+    Route::get('ekstrakurikuler/template', [EkstrakurikulerController::class, 'template'])->name('ekstrakurikuler.template');
+    Route::post('ekstrakurikuler/import', [EkstrakurikulerController::class, 'import'])->name('ekstrakurikuler.import');
+    Route::resource('ekstrakurikuler', EkstrakurikulerController::class)->except(['create', 'edit', 'show']);
 
     // Vendor Bulk Import & Export
     Route::get('vendor/export', [VendorController::class, 'export'])->name('vendor.export');

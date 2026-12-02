@@ -944,3 +944,34 @@ test('can create and update karyawan with photo upload and delete photo', functi
     $karyawan->refresh();
     expect($karyawan->foto)->toBeNull();
 });
+
+test('authenticated user can export, import, and crud ekstrakurikuler', function () {
+    $user = User::factory()->create();
+    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SD']);
+
+    $this->actingAs($user)->get('/ekstrakurikuler')->assertStatus(200);
+    $this->actingAs($user)->get('/ekstrakurikuler/export')->assertStatus(200);
+    $this->actingAs($user)->get('/ekstrakurikuler/template')->assertStatus(200);
+
+    $csv = "kode_ekskul,nama_ekskul,kode_unit,kategori,kuota_default,is_aktif,deskripsi\n";
+    $csv .= "PRM-TEST,Pramuka Uji,{$unit->kode_unit},wajib,40,1,Ekskul wajib uji\n";
+    $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('ekskul_test.csv', $csv);
+
+    $this->actingAs($user)->post('/ekstrakurikuler/import', ['file' => $file])->assertRedirect('/ekstrakurikuler');
+    $this->assertDatabaseHas('ekstrakurikuler', ['kode_ekskul' => 'PRM-TEST', 'nama_ekskul' => 'Pramuka Uji']);
+
+    $this->actingAs($user)->post('/ekstrakurikuler', [
+        'kode_ekskul' => 'fts-test',
+        'nama_ekskul' => 'Futsal Uji',
+        'unit_id' => $unit->id,
+        'kategori' => 'olahraga',
+        'kuota_default' => 25,
+        'is_aktif' => true,
+        'deskripsi' => 'Latihan futsal',
+    ])->assertRedirect('/ekstrakurikuler');
+
+    $this->assertDatabaseHas('ekstrakurikuler', [
+        'kode_ekskul' => 'FTS-TEST',
+        'nama_ekskul' => 'Futsal Uji',
+    ]);
+});

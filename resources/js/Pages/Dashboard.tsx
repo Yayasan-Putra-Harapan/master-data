@@ -14,6 +14,7 @@ import {
     Building,
     DoorOpen,
     BookOpen,
+    Trophy,
     Truck,
     ArrowRight,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ interface Props {
         total_bangunan: number;
         total_ruang: number;
         total_mata_pelajaran: number;
+        total_ekstrakurikuler: number;
         total_vendor: number;
     };
     unitsSummary: {
@@ -41,6 +43,7 @@ interface Props {
         kelas_count: number;
         bangunan_count: number;
         mapel_count: number;
+        ekskul_count: number;
     }[];
 }
 
@@ -116,6 +119,12 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
             href: route('mata-pelajaran.index'),
         },
         {
+            title: 'Ekstrakurikuler',
+            value: metrics.total_ekstrakurikuler,
+            icon: Trophy,
+            href: route('ekstrakurikuler.index'),
+        },
+        {
             title: 'Mitra & Vendor',
             value: metrics.total_vendor,
             icon: Truck,
@@ -128,7 +137,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
             header={
                 <div className="flex items-center gap-2">
                     <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                        Dashboard Ikhtisar MDM (10 Entitas)
+                        Dashboard Ikhtisar MDM (11 Entitas)
                     </h2>
                 </div>
             }
@@ -177,7 +186,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                         Akademik, Fasilitas & Logistik
                     </h3>
-                    <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+                    <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
                         {extensionStats.map((item) => {
                             const Icon = item.icon;
                             return (
@@ -229,6 +238,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
                                         <TableHead className="text-right">Rombel</TableHead>
                                         <TableHead className="text-right">Gedung</TableHead>
                                         <TableHead className="text-right">Mapel</TableHead>
+                                        <TableHead className="text-right">Ekskul</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -255,6 +265,9 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
                                             </TableCell>
                                             <TableCell className="text-right font-semibold">
                                                 {unit.mapel_count}
+                                            </TableCell>
+                                            <TableCell className="text-right font-semibold">
+                                                {unit.ekskul_count}
                                             </TableCell>
                                         </TableRow>
                                     ))}

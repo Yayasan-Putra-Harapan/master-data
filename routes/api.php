@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AnggotaKelasApiController;
 use App\Http\Controllers\Api\V1\AuthApiController;
 use App\Http\Controllers\Api\V1\BangunanApiController;
 use App\Http\Controllers\Api\V1\DataQualityApiController;
+use App\Http\Controllers\Api\V1\EkstrakurikulerApiController;
 use App\Http\Controllers\Api\V1\KaryawanApiController;
 use App\Http\Controllers\Api\V1\KelasApiController;
 use App\Http\Controllers\Api\V1\MataPelajaranApiController;
@@ -47,6 +48,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function
     Route::apiResource('bangunan', BangunanApiController::class);
     Route::apiResource('ruang', RuangApiController::class);
     Route::apiResource('mata-pelajaran', MataPelajaranApiController::class);
+    Route::apiResource('ekstrakurikuler', EkstrakurikulerApiController::class);
     Route::apiResource('vendor', VendorApiController::class);
 
     Route::get('data-quality', [DataQualityApiController::class, 'index'])->name('data-quality');

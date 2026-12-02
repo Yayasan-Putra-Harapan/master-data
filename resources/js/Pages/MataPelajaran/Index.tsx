@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import { MataPelajaran, PaginatedData } from '@/types';
 import Pagination from '@/Components/Pagination';
+import CsvFileDropzone from '@/Components/CsvFileDropzone';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -49,7 +50,6 @@ import {
     BookOpen,
     Download,
     Upload,
-    FileSpreadsheet,
 } from 'lucide-react';
 
 interface Props {
@@ -409,21 +409,11 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
                     </DialogHeader>
 
                     <form onSubmit={handleImportSubmit} className="space-y-4">
-                        <div className="rounded-lg border border-dashed p-4 text-center space-y-2">
-                            <FileSpreadsheet className="h-8 w-8 mx-auto text-muted-foreground" />
-                            <div className="text-xs text-muted-foreground">
-                                Format berkas harus berupa <span className="font-semibold text-foreground">.CSV</span>
-                            </div>
-                            <input
-                                type="file"
-                                accept=".csv,text/csv"
-                                onChange={(e) => importForm.setData('file', e.target.files?.[0] || null)}
-                                className="block w-full text-xs text-muted-foreground file:mr-2 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
-                            />
-                            {importForm.errors.file && (
-                                <p className="text-xs text-destructive">{importForm.errors.file}</p>
-                            )}
-                        </div>
+                        <CsvFileDropzone
+                            file={importForm.data.file}
+                            onFileChange={(file) => importForm.setData('file', file)}
+                            error={importForm.errors.file}
+                        />
 
                         <div className="flex items-center justify-between text-xs pt-1">
                             <span className="text-muted-foreground">Belum punya format?</span>

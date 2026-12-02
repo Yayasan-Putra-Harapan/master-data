@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bangunan;
+use App\Models\Ekstrakurikuler;
 use App\Models\Karyawan;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -31,6 +32,7 @@ class DashboardController extends Controller
         $bangunanQuery = Bangunan::query();
         $ruangQuery = Ruang::query();
         $mapelQuery = MataPelajaran::query();
+        $ekskulQuery = Ekstrakurikuler::query();
         $unitsQuery = Unit::query();
 
         if ($isOperator && $unitId) {
@@ -40,6 +42,7 @@ class DashboardController extends Controller
             $bangunanQuery->where('unit_id', $unitId);
             $ruangQuery->whereHas('bangunan', fn($q) => $q->where('unit_id', $unitId));
             $mapelQuery->where('unit_id', $unitId);
+            $ekskulQuery->where('unit_id', $unitId);
             $unitsQuery->where('id', $unitId);
         }
 
@@ -53,10 +56,11 @@ class DashboardController extends Controller
             'total_bangunan' => $bangunanQuery->count(),
             'total_ruang' => $ruangQuery->count(),
             'total_mata_pelajaran' => $mapelQuery->count(),
+            'total_ekstrakurikuler' => $ekskulQuery->count(),
             'total_vendor' => Vendor::count(),
         ];
 
-        $unitsSummary = $unitsQuery->withCount(['siswa', 'karyawan', 'kelas', 'bangunan', 'mataPelajaran'])
+        $unitsSummary = $unitsQuery->withCount(['siswa', 'karyawan', 'kelas', 'bangunan', 'mataPelajaran', 'ekstrakurikuler'])
             ->get()
             ->map(function ($unit) {
                 return [
@@ -69,6 +73,7 @@ class DashboardController extends Controller
                     'kelas_count' => $unit->kelas_count,
                     'bangunan_count' => $unit->bangunan_count,
                     'mapel_count' => $unit->mata_pelajaran_count,
+                    'ekskul_count' => $unit->ekstrakurikuler_count,
                 ];
             });
 

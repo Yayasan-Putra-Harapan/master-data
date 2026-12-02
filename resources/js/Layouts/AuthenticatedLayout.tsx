@@ -36,6 +36,7 @@ import {
     Building,
     DoorOpen,
     BookOpen,
+    Trophy,
     Truck,
     Code2,
     ExternalLink,
@@ -137,6 +138,12 @@ export default function AuthenticatedLayout({
             href: route('mata-pelajaran.index'),
             icon: BookOpen,
             current: route().current('mata-pelajaran.*'),
+        },
+        {
+            name: 'Ekstrakurikuler',
+            href: route('ekstrakurikuler.index'),
+            icon: Trophy,
+            current: route().current('ekstrakurikuler.*'),
         },
         {
             name: 'Rekanan & Vendor',

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Bangunan;
+use App\Models\Ekstrakurikuler;
 use App\Models\Karyawan;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -573,6 +574,78 @@ class MasterDataExportService
             ]);
             fclose($out);
         }, 'template-impor-vendor.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    // ================= EKSTRAKURIKULER =================
+    public function exportEkstrakurikuler(array $filters = []): StreamedResponse
+    {
+        $query = Ekstrakurikuler::query()->with('unit');
+
+        if (!empty($filters['unit_id'])) {
+            $query->where('unit_id', $filters['unit_id']);
+        }
+        if (!empty($filters['kategori'])) {
+            $query->where('kategori', $filters['kategori']);
+        }
+        if (isset($filters['is_aktif']) && $filters['is_aktif'] !== '') {
+            $query->where('is_aktif', filter_var($filters['is_aktif'], FILTER_VALIDATE_BOOLEAN));
+        }
+        if (!empty($filters['search'])) {
+            $s = $filters['search'];
+            $query->where(function ($q) use ($s) {
+                $q->where('nama_ekskul', 'like', "%{$s}%")
+                  ->orWhere('kode_ekskul', 'like', "%{$s}%");
+            });
+        }
+
+        $filename = 'data-ekstrakurikuler-' . date('Y-m-d-His') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            fputs($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, [
+                'ID', 'Kode Ekskul', 'Nama Ekstrakurikuler', 'Kode Unit', 'Unit Sekolah',
+                'Kategori', 'Kuota Default', 'Status', 'Deskripsi'
+            ]);
+
+            $query->chunk(500, function ($rows) use ($out) {
+                foreach ($rows as $e) {
+                    fputcsv($out, [
+                        $e->id,
+                        $e->kode_ekskul,
+                        $e->nama_ekskul,
+                        $e->unit?->kode_unit ?: '',
+                        $e->unit?->nama_unit ?: '',
+                        $e->kategori,
+                        $e->kuota_default ?? '',
+                        $e->is_aktif ? 'aktif' : 'non_aktif',
+                        $e->deskripsi ?: '',
+                    ]);
+                }
+            });
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    public function templateEkstrakurikuler(): StreamedResponse
+    {
+        return response()->streamDownload(function () {
+            $out = fopen('php://output', 'w');
+            fputs($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'kode_ekskul', 'nama_ekskul', 'kode_unit', 'kategori', 'kuota_default', 'is_aktif', 'deskripsi'
+            ]);
+            fputcsv($out, [
+                'PRM-SD', 'Pramuka Penggalang', 'SD', 'wajib', '40', '1', 'Kegiatan kepramukaan wajib siswa'
+            ]);
+            fclose($out);
+        }, 'template-impor-ekstrakurikuler.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }

@@ -165,6 +165,18 @@ export interface MataPelajaran {
     keterangan?: string;
 }
 
+export interface Ekstrakurikuler {
+    id: number;
+    kode_ekskul: string;
+    nama_ekskul: string;
+    unit_id: number;
+    unit?: Unit;
+    kategori: 'wajib' | 'pilihan' | 'olahraga' | 'seni_budaya' | 'akademik_ilmiah' | 'keagamaan' | 'lainnya';
+    kuota_default?: number | null;
+    is_aktif: boolean;
+    deskripsi?: string | null;
+}
+
 export interface Vendor {
     id: number;
     kode_vendor: string;

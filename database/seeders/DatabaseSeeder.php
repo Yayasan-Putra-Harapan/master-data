@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             MasterDataSeeder::class,
             IncrementTwoSeeder::class,
+            EkstrakurikulerSeeder::class,
         ]);
     }
 }
