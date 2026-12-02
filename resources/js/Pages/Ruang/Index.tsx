@@ -7,6 +7,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import StatusBadge from '@/Components/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -239,8 +240,8 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
 
                     <CardContent className="space-y-4">
                         {/* Filters */}
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <div className="relative flex-1">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     placeholder="Cari kode atau nama ruangan..."
@@ -368,10 +369,8 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
                                                 <TableCell className="text-center font-medium">
                                                     {item.kapasitas} Orang
                                                 </TableCell>
-                                                <TableCell className="capitalize text-xs">
-                                                    <Badge variant={item.kondisi === 'baik' ? 'outline' : 'secondary'}>
-                                                        {item.kondisi.replace('_', ' ')}
-                                                    </Badge>
+                                                <TableCell className="text-xs">
+                                                    <StatusBadge status={item.kondisi} />
                                                 </TableCell>
                                                 <TableCell className="text-right">
                                                     <div className="flex justify-end gap-1">
@@ -481,7 +480,7 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
                     </DialogHeader>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="kode_ruang">Kode Ruang *</Label>
                                 <Input
@@ -531,7 +530,7 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
                             )}
                         </div>
 
-                        <div className="grid grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="lantai">Lantai *</Label>
                                 <Input
@@ -578,7 +577,7 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="kondisi">Kondisi</Label>
                                 <Select

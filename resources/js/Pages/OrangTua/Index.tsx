@@ -7,6 +7,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import StatusBadge from '@/Components/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -218,8 +219,8 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
 
                     <CardContent className="space-y-4">
                         {/* Search & Per Page */}
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <div className="relative flex-1">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     placeholder="Cari nama orang tua, no KK, telepon..."
@@ -428,9 +429,7 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                                         </div>
                                         <div className="flex justify-between gap-3">
                                             <span className="text-muted-foreground">Status Akun:</span>
-                                            <Badge variant={viewingOrtu.user.is_aktif ? 'default' : 'secondary'}>
-                                                {viewingOrtu.user.is_aktif ? 'Aktif' : 'Nonaktif'}
-                                            </Badge>
+                                            <StatusBadge status={Boolean(viewingOrtu.user.is_aktif)} />
                                         </div>
                                     </div>
                                 ) : (
@@ -517,9 +516,7 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                                                         {s.unit ? ` • ${s.unit.nama_unit} (${s.unit.jenjang})` : ''}
                                                     </div>
                                                 </div>
-                                                <Badge variant="secondary" className="shrink-0 capitalize">
-                                                    {s.status}
-                                                </Badge>
+                                                <StatusBadge status={s.status} className="shrink-0" />
                                             </div>
                                         ))}
                                     </div>
@@ -569,7 +566,7 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                             <h4 className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">
                                 Data Ayah
                             </h4>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                                 <div className="space-y-1">
                                     <Label htmlFor="nama_ayah">Nama Ayah</Label>
                                     <Input
@@ -593,7 +590,7 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                                     )}
                                 </div>
                             </div>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                                 <div className="space-y-1">
                                     <Label htmlFor="pekerjaan_ayah">Pekerjaan</Label>
                                     <Input
@@ -619,7 +616,7 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                             <h4 className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">
                                 Data Ibu
                             </h4>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                                 <div className="space-y-1">
                                     <Label htmlFor="nama_ibu">Nama Ibu</Label>
                                     <Input
@@ -643,7 +640,7 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                                     )}
                                 </div>
                             </div>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                                 <div className="space-y-1">
                                     <Label htmlFor="pekerjaan_ibu">Pekerjaan</Label>
                                     <Input
@@ -665,7 +662,7 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="telepon">No. Telepon / WhatsApp *</Label>
                                 <Input
@@ -718,7 +715,7 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                                     ? ' Kosongkan kata sandi jika tidak ingin mengubahnya.'
                                     : ' Kata sandi wajib diisi untuk akun orang tua baru.'}
                             </p>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                                 <div className="space-y-1">
                                     <Label htmlFor="ortu-username" className="text-xs">
                                         Username Khusus (Opsional)

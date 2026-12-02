@@ -7,6 +7,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import StatusBadge from '@/Components/StatusBadge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -232,8 +233,8 @@ export default function UsersIndex({ users, units, filters }: Props) {
 
                     <CardContent className="space-y-4">
                         {/* Filters */}
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <div className="relative flex-1">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     placeholder="Cari nama atau email pengguna..."
@@ -370,15 +371,7 @@ export default function UsersIndex({ users, units, filters }: Props) {
                                                         )}
                                                     </TableCell>
                                                     <TableCell>
-                                                        {item.is_aktif ?? true ? (
-                                                            <Badge variant="outline" className="text-emerald-600 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 text-[11px]">
-                                                                Aktif
-                                                            </Badge>
-                                                        ) : (
-                                                            <Badge variant="destructive" className="text-[11px]">
-                                                                Non-Aktif
-                                                            </Badge>
-                                                        )}
+                                                        <StatusBadge status={Boolean(item.is_aktif ?? true)} className="text-[11px]" />
                                                     </TableCell>
                                                     <TableCell className="text-right">
                                                         <div className="flex justify-end gap-1">
@@ -447,7 +440,7 @@ export default function UsersIndex({ users, units, filters }: Props) {
                             {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1.5">
                                 <Label htmlFor="user-email">Alamat Email *</Label>
                                 <Input
@@ -491,7 +484,7 @@ export default function UsersIndex({ users, units, filters }: Props) {
                             {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1.5">
                                 <Label htmlFor="user-role">Peran / Hak Akses *</Label>
                                 <Select

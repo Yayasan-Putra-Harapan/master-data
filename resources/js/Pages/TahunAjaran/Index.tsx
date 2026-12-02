@@ -7,6 +7,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import StatusBadge from '@/Components/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -177,8 +178,8 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
 
                     <CardContent className="space-y-4">
                         {/* Filters */}
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <div className="relative flex-1">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     placeholder="Cari kode atau nama tahun ajaran..."
@@ -241,13 +242,11 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
                                                     {item.kelas_count ?? 0}
                                                 </TableCell>
                                                 <TableCell>
-                                                    {item.is_aktif ? (
-                                                        <Badge className="bg-emerald-600 hover:bg-emerald-700 gap-1 text-white">
-                                                            <CheckCircle2 className="h-3 w-3" /> Aktif
-                                                        </Badge>
-                                                    ) : (
-                                                        <Badge variant="secondary">Tidak Aktif</Badge>
-                                                    )}
+                                                    <StatusBadge
+                                                        status={item.is_aktif}
+                                                        label={item.is_aktif ? 'Aktif' : 'Tidak Aktif'}
+                                                        icon={item.is_aktif ? <CheckCircle2 className="h-3 w-3" /> : undefined}
+                                                    />
                                                 </TableCell>
                                                 <TableCell className="text-right">
                                                     <div className="flex justify-end gap-1">
@@ -322,7 +321,7 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
                             {errors.nama && <p className="text-xs text-destructive">{errors.nama}</p>}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="semester">Semester *</Label>
                                 <Select
@@ -356,7 +355,7 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="tanggal_mulai">Tanggal Mulai *</Label>
                                 <Input

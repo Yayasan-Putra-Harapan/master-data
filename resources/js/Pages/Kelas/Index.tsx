@@ -241,8 +241,8 @@ export default function KelasIndex({ kelas, units, tahunAjaranList, guruList, fi
 
                     <CardContent className="space-y-4">
                         {/* Filters */}
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <div className="relative flex-1">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     placeholder="Cari kode kelas atau nama rombel..."
@@ -497,7 +497,7 @@ export default function KelasIndex({ kelas, units, tahunAjaranList, guruList, fi
                     </DialogHeader>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="kode_kelas">Kode Kelas *</Label>
                                 <Input
@@ -534,7 +534,7 @@ export default function KelasIndex({ kelas, units, tahunAjaranList, guruList, fi
                             {errors.nama_kelas && <p className="text-xs text-destructive">{errors.nama_kelas}</p>}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="unit_id">Unit Pendidikan *</Label>
                                 <Select
@@ -580,7 +580,7 @@ export default function KelasIndex({ kelas, units, tahunAjaranList, guruList, fi
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="wali_kelas_id">Wali Kelas</Label>
                                 <Select

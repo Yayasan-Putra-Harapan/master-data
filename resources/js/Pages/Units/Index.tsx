@@ -7,6 +7,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import StatusBadge from '@/Components/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -196,8 +197,8 @@ export default function UnitsIndex({ units, filters, isOperator = false }: Props
 
                     <CardContent className="space-y-4">
                         {/* Filter & Search */}
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <form onSubmit={handleSearch} className="relative flex-1">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <form onSubmit={handleSearch} className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-neutral-400" />
                                 <Input
                                     placeholder="Cari kode unit, nama, atau kepala sekolah..."
@@ -274,11 +275,7 @@ export default function UnitsIndex({ units, filters, isOperator = false }: Props
                                                     {unit.karyawan_count ?? 0}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge
-                                                        variant={unit.is_aktif ? 'default' : 'secondary'}
-                                                    >
-                                                        {unit.is_aktif ? 'Aktif' : 'Non-aktif'}
-                                                    </Badge>
+                                                    <StatusBadge status={unit.is_aktif} />
                                                 </TableCell>
                                                 <TableCell className="text-right">
                                                     {!isOperator ? (
@@ -335,7 +332,7 @@ export default function UnitsIndex({ units, filters, isOperator = false }: Props
                     </DialogHeader>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="kode_unit">Kode Unit *</Label>
                                 <Input
@@ -397,7 +394,7 @@ export default function UnitsIndex({ units, filters, isOperator = false }: Props
                             />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="telepon">Telepon</Label>
                                 <Input

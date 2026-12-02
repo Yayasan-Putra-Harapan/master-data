@@ -16,6 +16,7 @@ import {
 import { Building2, DoorOpen, PackageCheck, Truck } from 'lucide-react';
 import BiFilterBar from '@/Components/Bi/BiFilterBar';
 import BiKpiCard from '@/Components/Bi/BiKpiCard';
+import StatusBadge from '@/Components/StatusBadge';
 import { Badge } from '@/Components/ui/badge';
 import {
     Card,
@@ -253,18 +254,7 @@ export default function BiSarpras({
                                             <TableCell className="text-right">{b.jumlah_lantai}</TableCell>
                                             <TableCell className="text-right">{b.ruang_count}</TableCell>
                                             <TableCell>
-                                                <Badge
-                                                    variant={b.kondisi === 'rusak_berat' ? 'destructive' : 'outline'}
-                                                    className={
-                                                        b.kondisi === 'baik'
-                                                            ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                                                            : b.kondisi === 'rusak_ringan'
-                                                              ? 'border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
-                                                              : ''
-                                                    }
-                                                >
-                                                    {b.kondisi_label}
-                                                </Badge>
+                                                <StatusBadge status={b.kondisi} />
                                             </TableCell>
                                         </TableRow>
                                     ))}

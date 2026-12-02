@@ -74,7 +74,7 @@ export default function BiFilterBar({
 
     return (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-xs">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
                 <div className="flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground">
                     <Filter className="h-3.5 w-3.5" />
                     <span>Filter Analitik:</span>
@@ -90,7 +90,7 @@ export default function BiFilterBar({
                         value={filters.unit_id}
                         onValueChange={(val) => applyFilter({ unit_id: val })}
                     >
-                        <SelectTrigger className="h-8 w-[200px] text-xs">
+                        <SelectTrigger className="h-8 w-full sm:w-[200px] text-xs">
                             <SelectValue placeholder="Semua Unit Pendidikan" />
                         </SelectTrigger>
                         <SelectContent>
@@ -109,7 +109,7 @@ export default function BiFilterBar({
                         value={filters.tahun_ajaran_id}
                         onValueChange={(val) => applyFilter({ tahun_ajaran_id: val })}
                     >
-                        <SelectTrigger className="h-8 w-[195px] text-xs">
+                        <SelectTrigger className="h-8 w-full sm:w-[195px] text-xs">
                             <SelectValue placeholder="Semua Tahun Ajaran" />
                         </SelectTrigger>
                         <SelectContent>
@@ -128,7 +128,7 @@ export default function BiFilterBar({
                         value={filters.angkatan}
                         onValueChange={(val) => applyFilter({ angkatan: val })}
                     >
-                        <SelectTrigger className="h-8 w-[155px] text-xs">
+                        <SelectTrigger className="h-8 w-full sm:w-[155px] text-xs">
                             <SelectValue placeholder="Semua Angkatan" />
                         </SelectTrigger>
                         <SelectContent>

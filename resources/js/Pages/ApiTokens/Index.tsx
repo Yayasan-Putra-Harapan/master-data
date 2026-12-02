@@ -6,6 +6,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import StatusBadge from '@/Components/StatusBadge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -256,9 +257,7 @@ export default function ApiTokensIndex({ tokens }: Props) {
                                                     {token.created_at || '-'}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge variant="outline" className="text-emerald-600 border-emerald-500">
-                                                        Aktif
-                                                    </Badge>
+                                                    <StatusBadge status="aktif" />
                                                 </TableCell>
                                                 <TableCell className="text-right">
                                                     <Button

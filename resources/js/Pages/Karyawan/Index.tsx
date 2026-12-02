@@ -8,6 +8,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import StatusBadge from '@/Components/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -321,8 +322,8 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
 
                     <CardContent className="space-y-4">
                         {/* Filters */}
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <div className="relative flex-1">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     placeholder="Cari NIK, NIP, nama, atau email..."
@@ -458,9 +459,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                                     <div className="text-[11px] text-muted-foreground/80">{item.email}</div>
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge variant={item.is_aktif ? 'default' : 'secondary'}>
-                                                        {item.is_aktif ? 'Aktif' : 'Non-aktif'}
-                                                    </Badge>
+                                                    <StatusBadge status={Boolean(item.is_aktif)} />
                                                 </TableCell>
                                                 <TableCell className="text-right">
                                                     <div className="flex justify-end gap-1">
@@ -662,9 +661,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                         </div>
                                         <div className="flex justify-between gap-3">
                                             <span className="text-muted-foreground">Status Akun:</span>
-                                            <Badge variant={viewingKaryawan.user.is_aktif ? 'default' : 'secondary'}>
-                                                {viewingKaryawan.user.is_aktif ? 'Aktif' : 'Nonaktif'}
-                                            </Badge>
+                                            <StatusBadge status={Boolean(viewingKaryawan.user.is_aktif)} />
                                         </div>
                                         <p className="pt-1 text-[11px] text-muted-foreground leading-relaxed">
                                             Password dikelola saat tambah/edit data pegawai.
@@ -827,7 +824,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="nik">NIK KTP (16 Digit) *</Label>
                                 <Input
@@ -851,8 +848,8 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-3">
-                            <div className="col-span-2 space-y-1">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 *:min-w-0">
+                            <div className="sm:col-span-2 space-y-1">
                                 <Label htmlFor="nama">Nama Lengkap & Gelar *</Label>
                                 <Input
                                     id="nama"
@@ -879,7 +876,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="unit_id">Unit Penempatan *</Label>
                                 <Select
@@ -923,7 +920,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="tanggal_lahir">Tanggal Lahir *</Label>
                                 <Input
@@ -956,7 +953,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="email">Alamat Email (Login) *</Label>
                                 <Input
@@ -985,7 +982,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="pendidikan_terakhir">Pendidikan Terakhir</Label>
                                 <Input
@@ -1028,7 +1025,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                     ? ' Kosongkan kata sandi jika tidak ingin mengubahnya.'
                                     : ' Kata sandi wajib diisi untuk akun pegawai baru.'}
                             </p>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                                 <div className="space-y-1">
                                     <Label htmlFor="karyawan-username" className="text-xs">
                                         Username Khusus (Opsional)

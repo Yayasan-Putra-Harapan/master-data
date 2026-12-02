@@ -1,4 +1,4 @@
-import { PropsWithChildren, ReactNode, useEffect } from 'react';
+import { PropsWithChildren, ReactNode, useEffect, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import { Toaster } from '@/Components/ui/sonner';
@@ -7,6 +7,12 @@ import ThemeToggle from '@/Components/ThemeToggle';
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+} from '@/Components/ui/sheet';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -39,6 +45,7 @@ import {
     BarChart3,
     TrendingUp,
     ShieldCheck,
+    Menu,
 } from 'lucide-react';
 
 let lastHandledSuccess: string | null = null;
@@ -49,6 +56,7 @@ export default function AuthenticatedLayout({
     children,
 }: PropsWithChildren<{ header?: ReactNode }>) {
     const { auth, flash } = usePage<PageProps>().props;
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     useEffect(() => {
         if (flash?.success && flash.success !== lastHandledSuccess) {
@@ -235,9 +243,148 @@ export default function AuthenticatedLayout({
         },
     ];
 
+    const renderSidebarNav = (onNavigate?: () => void) => (
+        <>
+            <nav className="flex-1 space-y-4 overflow-y-auto p-4">
+                {isBackoffice && (
+                    <div className="space-y-1">
+                        <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            Entitas Inti (Core)
+                        </div>
+                        {coreNavigation.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                                <Link
+                                    key={item.name}
+                                    href={item.href}
+                                    onClick={onNavigate}
+                                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                        item.current
+                                            ? 'bg-primary text-primary-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                                    }`}
+                                >
+                                    <Icon className="h-4 w-4 shrink-0" />
+                                    <span>{item.name}</span>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {isBackoffice && (
+                    <div className="space-y-1 pt-1">
+                        <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            Akademik & Logistik
+                        </div>
+                        {extensionNavigation.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                                <Link
+                                    key={item.name}
+                                    href={item.href}
+                                    onClick={onNavigate}
+                                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                        item.current
+                                            ? 'bg-primary text-primary-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                                    }`}
+                                >
+                                    <Icon className="h-4 w-4 shrink-0" />
+                                    <span>{item.name}</span>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {canAccessBi && (
+                    <div className="space-y-1 pt-1">
+                        <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            Business Intelligence
+                        </div>
+                        {biNavigation.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                                <Link
+                                    key={item.name}
+                                    href={item.href}
+                                    onClick={onNavigate}
+                                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                        item.current
+                                            ? 'bg-primary text-primary-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                                    }`}
+                                >
+                                    <Icon className="h-4 w-4 shrink-0" />
+                                    <span>{item.name}</span>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {isBackoffice && (
+                    <div className="space-y-1 pt-1">
+                        <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            Pengembang & API
+                        </div>
+                        {apiNavigation.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                                <Link
+                                    key={item.name}
+                                    href={item.href}
+                                    onClick={onNavigate}
+                                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                        item.current
+                                            ? 'bg-primary text-primary-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                                    }`}
+                                >
+                                    <Icon className="h-4 w-4 shrink-0" />
+                                    <span>{item.name}</span>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                )}
+            </nav>
+
+            <div className="border-t border-neutral-200 p-4 dark:border-neutral-800 space-y-2">
+                {isBackoffice && (
+                    <a
+                        href="/docs/api"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between rounded-md border border-neutral-200 bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors dark:border-neutral-800"
+                    >
+                        <div className="flex items-center gap-2">
+                            <Code2 className="h-3.5 w-3.5 text-primary" />
+                            <span>REST API Docs</span>
+                        </div>
+                        <ExternalLink className="h-3 w-3 text-muted-foreground" />
+                    </a>
+                )}
+
+                <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+                    <div className="flex items-center justify-between mb-1">
+                        <span className="font-semibold text-foreground">
+                            {getRoleLabel(auth.user.role, auth.user.unit?.kode_unit)}
+                        </span>
+                        <Badge variant={isGlobalScope ? 'default' : 'secondary'} className="text-[9px] h-4 py-0">
+                            {isGlobalScope ? 'Global' : auth.user.unit?.kode_unit || 'Unit'}
+                        </Badge>
+                    </div>
+                    <p>{isGlobalScope ? 'Otoritas Seluruh Unit' : auth.user.unit?.nama_unit || 'Lingkup Satuan Pendidikan'}</p>
+                </div>
+            </div>
+        </>
+    );
+
     return (
         <div className="flex min-h-screen bg-neutral-50/50 dark:bg-neutral-950">
-            {/* Sidebar */}
+            {/* Desktop Sidebar */}
             <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900 md:flex">
                 <div className="flex h-16 shrink-0 items-center gap-3 border-b border-neutral-200 px-6 dark:border-neutral-800">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white p-1 shadow-xs">
@@ -252,154 +399,55 @@ export default function AuthenticatedLayout({
                         </p>
                     </div>
                 </div>
-
-                <nav className="flex-1 space-y-4 overflow-y-auto p-4">
-                    {isBackoffice && (
-                        <div className="space-y-1">
-                            <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                Entitas Inti (Core)
-                            </div>
-                            {coreNavigation.map((item) => {
-                                const Icon = item.icon;
-                                return (
-                                    <Link
-                                        key={item.name}
-                                        href={item.href}
-                                        className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                                            item.current
-                                                ? 'bg-primary text-primary-foreground shadow-xs'
-                                                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                                        }`}
-                                    >
-                                        <Icon className="h-4 w-4 shrink-0" />
-                                        <span>{item.name}</span>
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    )}
-
-                    {isBackoffice && (
-                        <div className="space-y-1 pt-1">
-                            <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                Akademik & Logistik
-                            </div>
-                            {extensionNavigation.map((item) => {
-                                const Icon = item.icon;
-                                return (
-                                    <Link
-                                        key={item.name}
-                                        href={item.href}
-                                        className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                                            item.current
-                                                ? 'bg-primary text-primary-foreground shadow-xs'
-                                                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                                        }`}
-                                    >
-                                        <Icon className="h-4 w-4 shrink-0" />
-                                        <span>{item.name}</span>
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    )}
-
-                    {canAccessBi && (
-                        <div className="space-y-1 pt-1">
-                            <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                Business Intelligence
-                            </div>
-                            {biNavigation.map((item) => {
-                                const Icon = item.icon;
-                                return (
-                                    <Link
-                                        key={item.name}
-                                        href={item.href}
-                                        className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                                            item.current
-                                                ? 'bg-primary text-primary-foreground shadow-xs'
-                                                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                                        }`}
-                                    >
-                                        <Icon className="h-4 w-4 shrink-0" />
-                                        <span>{item.name}</span>
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    )}
-
-                    {isBackoffice && (
-                        <div className="space-y-1 pt-1">
-                            <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                Pengembang & API
-                            </div>
-                            {apiNavigation.map((item) => {
-                                const Icon = item.icon;
-                                return (
-                                    <Link
-                                        key={item.name}
-                                        href={item.href}
-                                        className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                                            item.current
-                                                ? 'bg-primary text-primary-foreground shadow-xs'
-                                                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                                        }`}
-                                    >
-                                        <Icon className="h-4 w-4 shrink-0" />
-                                        <span>{item.name}</span>
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    )}
-                </nav>
-
-                <div className="border-t border-neutral-200 p-4 dark:border-neutral-800 space-y-2">
-                    {isBackoffice && (
-                        <a
-                            href="/docs/api"
-                            target="_blank"
-                            rel="noreferrer"
-                            className="flex items-center justify-between rounded-md border border-neutral-200 bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors dark:border-neutral-800"
-                        >
-                            <div className="flex items-center gap-2">
-                                <Code2 className="h-3.5 w-3.5 text-primary" />
-                                <span>REST API Docs</span>
-                            </div>
-                            <ExternalLink className="h-3 w-3 text-muted-foreground" />
-                        </a>
-                    )}
-
-                    <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-                        <div className="flex items-center justify-between mb-1">
-                            <span className="font-semibold text-foreground">
-                                {getRoleLabel(auth.user.role, auth.user.unit?.kode_unit)}
-                            </span>
-                            <Badge variant={isGlobalScope ? 'default' : 'secondary'} className="text-[9px] h-4 py-0">
-                                {isGlobalScope ? 'Global' : auth.user.unit?.kode_unit || 'Unit'}
-                            </Badge>
-                        </div>
-                        <p>{isGlobalScope ? 'Otoritas Seluruh Unit' : auth.user.unit?.nama_unit || 'Lingkup Satuan Pendidikan'}</p>
-                    </div>
-                </div>
+                {renderSidebarNav()}
             </aside>
 
+            {/* Mobile Sidebar Drawer */}
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+                <SheetContent side="left" className="flex w-72 flex-col p-0 sm:max-w-xs">
+                    <SheetHeader className="flex h-16 shrink-0 flex-row items-center gap-3 border-b border-border px-5 py-0 text-left">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white p-1 shadow-xs">
+                            <ApplicationLogo className="h-full w-full" />
+                        </div>
+                        <div className="min-w-0">
+                            <SheetTitle className="text-sm font-semibold tracking-tight text-foreground">
+                                {isBackoffice ? 'Yayasan MDM' : 'Yayasan BI'}
+                            </SheetTitle>
+                            <p className="text-xs text-muted-foreground">
+                                {isBackoffice ? 'Putra Harapan' : 'Executive Analytics'}
+                            </p>
+                        </div>
+                    </SheetHeader>
+                    {renderSidebarNav(() => setMobileMenuOpen(false))}
+                </SheetContent>
+            </Sheet>
+
             {/* Main Area */}
-            <div className="flex flex-1 flex-col md:pl-64">
+            <div className="flex min-w-0 flex-1 flex-col md:pl-64">
                 {/* Header */}
-                <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-neutral-200 bg-white/80 px-6 backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-900/80">
-                    <div>
-                        {header ? (
-                            header
-                        ) : (
-                            <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-                                Sistem Informasi Master Data Yayasan
-                            </h2>
-                        )}
+                <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-neutral-200 bg-white/80 px-4 backdrop-blur-md sm:px-6 dark:border-neutral-800 dark:bg-neutral-900/80">
+                    <div className="flex min-w-0 items-center gap-2">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="md:hidden shrink-0"
+                            onClick={() => setMobileMenuOpen(true)}
+                            aria-label="Buka menu navigasi"
+                        >
+                            <Menu className="h-5 w-5" />
+                        </Button>
+                        <div className="min-w-0 truncate">
+                            {header ? (
+                                header
+                            ) : (
+                                <h2 className="truncate text-base font-semibold text-neutral-900 dark:text-neutral-100">
+                                    Sistem Informasi Master Data Yayasan
+                                </h2>
+                            )}
+                        </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                         {/* Dark Mode Toggle */}
                         <ThemeToggle />
 
@@ -407,9 +455,9 @@ export default function AuthenticatedLayout({
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="outline" size="sm" className="gap-2">
-                                    <UserIcon className="h-4 w-4" />
-                                    <span>{auth.user.name}</span>
-                                    <Badge variant={isSuperadmin ? 'default' : 'secondary'} className="text-[10px] h-4 py-0 ml-1">
+                                    <UserIcon className="h-4 w-4 shrink-0" />
+                                    <span className="hidden max-w-[120px] truncate sm:inline">{auth.user.name}</span>
+                                    <Badge variant={isGlobalScope ? 'default' : 'secondary'} className="text-[10px] h-4 py-0">
                                         {getRoleShort(auth.user.role, auth.user.unit?.kode_unit)}
                                     </Badge>
                                     <ChevronDown className="h-3 w-3 opacity-60" />
@@ -464,7 +512,7 @@ export default function AuthenticatedLayout({
                 </header>
 
                 {/* Content */}
-                <main className="flex-1 p-6 lg:p-8">
+                <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
                     {children}
                 </main>
             </div>

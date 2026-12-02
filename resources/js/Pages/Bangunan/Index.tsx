@@ -7,6 +7,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import StatusBadge from '@/Components/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -184,14 +185,7 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
     };
 
     const getKondisiBadge = (kondisi: Bangunan['kondisi']) => {
-        switch (kondisi) {
-            case 'baik':
-                return <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white">Baik</Badge>;
-            case 'rusak_ringan':
-                return <Badge variant="outline" className="border-amber-500 text-amber-600">Rusak Ringan</Badge>;
-            case 'rusak_berat':
-                return <Badge variant="destructive">Rusak Berat</Badge>;
-        }
+        return <StatusBadge status={kondisi} />;
     };
 
     return (
@@ -243,8 +237,8 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
 
                     <CardContent className="space-y-4">
                         {/* Filters */}
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <div className="relative flex-1">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     placeholder="Cari kode atau nama gedung..."
@@ -476,7 +470,7 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                     </DialogHeader>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="kode_bangunan">Kode Bangunan *</Label>
                                 <Input
@@ -524,7 +518,7 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                             )}
                         </div>
 
-                        <div className="grid grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="jumlah_lantai">Lantai *</Label>
                                 <Input

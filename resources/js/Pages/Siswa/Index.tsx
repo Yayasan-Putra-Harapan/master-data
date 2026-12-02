@@ -8,6 +8,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import StatusBadge from '@/Components/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -270,16 +271,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
     };
 
     const getStatusBadge = (status: Siswa['status']) => {
-        switch (status) {
-            case 'aktif':
-                return <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white">Aktif</Badge>;
-            case 'lulus':
-                return <Badge variant="secondary">Lulus</Badge>;
-            case 'mutasi':
-                return <Badge variant="outline" className="border-amber-500 text-amber-600">Mutasi</Badge>;
-            case 'keluar':
-                return <Badge variant="destructive">Keluar</Badge>;
-        }
+        return <StatusBadge status={status} />;
     };
 
     return (
@@ -331,8 +323,8 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
 
                     <CardContent className="space-y-4">
                         {/* Search & Filters */}
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <div className="relative flex-1">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     placeholder="Cari NISN, NIK, NIS, nama siswa..."
@@ -643,9 +635,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                         </div>
                                         <div className="flex justify-between gap-3">
                                             <span className="text-muted-foreground">Status Akun:</span>
-                                            <Badge variant={viewingSiswa.user.is_aktif ? 'default' : 'secondary'}>
-                                                {viewingSiswa.user.is_aktif ? 'Aktif' : 'Nonaktif'}
-                                            </Badge>
+                                            <StatusBadge status={Boolean(viewingSiswa.user.is_aktif)} />
                                         </div>
                                         <p className="pt-1 text-[11px] text-muted-foreground leading-relaxed">
                                             Password default = tanggal lahir siswa (DDMMYYYY), kecuali sudah diubah.
@@ -869,8 +859,8 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-3">
-                            <div className="col-span-2 space-y-1">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 *:min-w-0">
+                            <div className="sm:col-span-2 space-y-1">
                                 <Label htmlFor="nama_lengkap">Nama Lengkap Siswa *</Label>
                                 <Input
                                     id="nama_lengkap"
@@ -899,7 +889,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="unit_id">Unit Satuan Pendidikan *</Label>
                                 <Select
@@ -936,7 +926,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="tempat_lahir">Tempat Lahir *</Label>
                                 <Input
@@ -963,7 +953,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="orang_tua_id">Orang Tua / Wali</Label>
                                 <Select
@@ -1030,7 +1020,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                             <p className="text-[11px] text-muted-foreground leading-relaxed">
                                 Jika dikosongkan, username otomatis menggunakan <strong>NISN</strong>, email <strong>{data.nisn ? `${data.nisn}@siswa.putraharapan.my.id` : '{NISN}@siswa.putraharapan.my.id'}</strong>, dan kata sandi otomatis dari <strong>Tanggal Lahir (DDMMYYYY)</strong>.
                             </p>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                                 <div className="space-y-1">
                                     <Label htmlFor="siswa-username" className="text-xs">
                                         Username Khusus (Opsional)

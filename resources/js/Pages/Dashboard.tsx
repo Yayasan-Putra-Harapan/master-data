@@ -201,7 +201,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
 
                 {/* Units Summary Table */}
                 <Card className="shadow-xs">
-                    <CardHeader className="flex flex-row items-center justify-between">
+                    <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div>
                             <CardTitle className="text-base font-semibold">
                                 Distribusi Data per Satuan Unit Pendidikan

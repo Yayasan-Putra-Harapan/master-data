@@ -7,6 +7,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import StatusBadge from '@/Components/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -317,8 +318,8 @@ export default function KelasAnggota({
 
                     <CardContent className="space-y-4">
                         {/* Filters */}
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <div className="relative flex-1">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     placeholder="Cari NISN, NIS, atau nama siswa di kelas ini..."
@@ -421,15 +422,7 @@ export default function KelasAnggota({
                                                         )}
                                                     </TableCell>
                                                     <TableCell>
-                                                        {item.status === 'aktif' ? (
-                                                            <Badge className="bg-emerald-600 text-white">Aktif</Badge>
-                                                        ) : item.status === 'pindah' ? (
-                                                            <Badge variant="outline" className="border-amber-500 text-amber-600">
-                                                                Pindah
-                                                            </Badge>
-                                                        ) : (
-                                                            <Badge variant="destructive">Keluar</Badge>
-                                                        )}
+                                                        <StatusBadge status={item.status} />
                                                     </TableCell>
                                                     <TableCell className="text-right">
                                                         {item.status === 'aktif' && (
@@ -536,7 +529,7 @@ export default function KelasAnggota({
                             )}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 pt-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="plot_tgl">Tanggal Masuk Rombel</Label>
                                 <Input

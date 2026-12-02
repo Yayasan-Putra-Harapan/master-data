@@ -126,6 +126,18 @@ export default function ActivityLogsIndex({ logs, filters, actions, subjectTypes
                         <Upload className="h-3 w-3" /> Impor Masal
                     </Badge>
                 );
+            case 'login':
+                return (
+                    <Badge variant="outline" className="border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-400">
+                        Login
+                    </Badge>
+                );
+            case 'logout':
+                return (
+                    <Badge variant="outline" className="border-neutral-200 bg-neutral-100 text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
+                        Logout
+                    </Badge>
+                );
             default:
                 return <Badge variant="secondary">{action}</Badge>;
         }
@@ -172,8 +184,8 @@ export default function ActivityLogsIndex({ logs, filters, actions, subjectTypes
 
                     <CardContent className="space-y-4">
                         {/* Filters */}
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <div className="relative flex-1">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     placeholder="Cari deskripsi, operator, atau alamat IP..."
@@ -347,13 +359,13 @@ export default function ActivityLogsIndex({ logs, filters, actions, subjectTypes
                     </DialogHeader>
 
                     {viewingLog && (
-                        <div className="space-y-4 py-2 text-xs">
+                        <div className="min-w-0 space-y-4 py-2 text-xs">
                             <div className="rounded-lg bg-muted p-3 space-y-2">
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground flex items-center gap-1">
+                                <div className="flex items-start justify-between gap-3">
+                                    <span className="text-muted-foreground flex shrink-0 items-center gap-1">
                                         <Clock className="h-3.5 w-3.5" /> Waktu Lengkap:
                                     </span>
-                                    <span className="font-mono text-foreground">
+                                    <span className="font-mono text-right text-foreground">
                                         {new Date(viewingLog.created_at).toLocaleString('id-ID', {
                                             weekday: 'long',
                                             day: 'numeric',
@@ -365,27 +377,27 @@ export default function ActivityLogsIndex({ logs, filters, actions, subjectTypes
                                         })}
                                     </span>
                                 </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground flex items-center gap-1">
+                                <div className="flex items-center justify-between gap-3">
+                                    <span className="text-muted-foreground flex shrink-0 items-center gap-1">
                                         <User className="h-3.5 w-3.5" /> Pelaku:
                                     </span>
-                                    <span className="font-semibold text-foreground">{viewingLog.user_name}</span>
+                                    <span className="font-semibold text-right text-foreground break-words">{viewingLog.user_name || 'Sistem'}</span>
                                 </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground flex items-center gap-1">
+                                <div className="flex items-center justify-between gap-3">
+                                    <span className="text-muted-foreground flex shrink-0 items-center gap-1">
                                         <Globe className="h-3.5 w-3.5" /> Alamat IP:
                                     </span>
-                                    <span className="font-mono text-foreground">{viewingLog.ip_address || '-'}</span>
+                                    <span className="font-mono text-right text-foreground">{viewingLog.ip_address || '-'}</span>
                                 </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Tipe Operasi:</span>
+                                <div className="flex items-center justify-between gap-3">
+                                    <span className="text-muted-foreground shrink-0">Tipe Operasi:</span>
                                     <div>{getActionBadge(viewingLog.action)}</div>
                                 </div>
                             </div>
 
                             <div className="space-y-1">
                                 <span className="font-semibold text-foreground">Deskripsi Transaksi:</span>
-                                <div className="rounded-md border p-2.5 bg-background font-medium text-foreground leading-relaxed">
+                                <div className="rounded-md border p-2.5 bg-background font-medium text-foreground leading-relaxed break-words">
                                     {viewingLog.description}
                                 </div>
                             </div>
@@ -400,7 +412,7 @@ export default function ActivityLogsIndex({ logs, filters, actions, subjectTypes
                             )}
 
                             {viewingLog.user_agent && (
-                                <div className="text-[11px] text-muted-foreground truncate border-t pt-2">
+                                <div className="border-t pt-2 text-[11px] text-muted-foreground break-all">
                                     Browser/Client: <span className="font-mono">{viewingLog.user_agent}</span>
                                 </div>
                             )}
