@@ -61,9 +61,9 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        if (! in_array($user->role, ['superadmin', 'operator'])) {
+        if (! $user->canAccessPortal()) {
             throw ValidationException::withMessages([
-                'email' => "Akun Anda bertipe '{$user->role}'. Web Master Data khusus untuk Administrator dan Operator Yayasan. Silakan gunakan akun Anda di aplikasi satelit (SIAKAD/LMS/Portal).",
+                'email' => "Akun Anda bertipe '{$user->role}'. Web Master Data khusus untuk Administrator, Operator, Ketua Yayasan, dan Kepala Sekolah. Silakan gunakan akun Anda di aplikasi satelit (SIAKAD/LMS/Portal).",
             ]);
         }
 

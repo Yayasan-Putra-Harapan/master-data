@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\ActivityLogController;
 use App\Http\Controllers\Web\AnggotaKelasController;
 use App\Http\Controllers\Web\ApiTokenController;
 use App\Http\Controllers\Web\BangunanController;
+use App\Http\Controllers\Web\BusinessIntelligenceController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DataQualityAuditController;
 use App\Http\Controllers\Web\KaryawanController;
@@ -17,11 +18,14 @@ use App\Http\Controllers\Web\TahunAjaranController;
 use App\Http\Controllers\Web\UnitController;
 use App\Http\Controllers\Web\UserController;
 use App\Http\Controllers\Web\VendorController;
-use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::get('/', function () {
+    if (Auth::check()) {
+        return redirect()->route(Auth::user()->homeRouteName());
+    }
+
     return redirect()->route('login');
 });
 
@@ -88,9 +92,6 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     Route::post('vendor/import', [VendorController::class, 'import'])->name('vendor.import');
     Route::resource('vendor', VendorController::class)->except(['create', 'edit', 'show']);
 
-    // Data Quality Audit (hidden from menu, route retained for research)
-    Route::get('/data-quality', [DataQualityAuditController::class, 'index'])->name('data-quality.index');
-
     // API Tokens Management
     Route::get('/api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
     Route::post('/api-tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');
@@ -101,8 +102,23 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
 
     // Activity Logs / Audit Trail
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+});
 
-    // Profile
+// Business Intelligence & Data Quality Module (Superadmin, Ketua Yayasan, Kepala Sekolah)
+Route::middleware(['auth', 'verified', 'bi'])->group(function () {
+    Route::prefix('bi')->name('bi.')->group(function () {
+        Route::get('/', [BusinessIntelligenceController::class, 'overview'])->name('overview');
+        Route::get('/akademik', [BusinessIntelligenceController::class, 'akademik'])->name('akademik');
+        Route::get('/sdm', [BusinessIntelligenceController::class, 'sdm'])->name('sdm');
+        Route::get('/sarpras', [BusinessIntelligenceController::class, 'sarpras'])->name('sarpras');
+        Route::get('/export', [BusinessIntelligenceController::class, 'exportSummary'])->name('export');
+    });
+
+    Route::get('/data-quality', [DataQualityAuditController::class, 'index'])->name('data-quality.index');
+});
+
+// Shared Portal Profile Routes
+Route::middleware(['auth', 'verified', 'portal'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

@@ -354,7 +354,7 @@ export default function UsersIndex({ users, units, filters }: Props) {
                                                         )}
                                                     </TableCell>
                                                     <TableCell>
-                                                        {item.role === 'superadmin' ? (
+                                                        {item.role === 'superadmin' || item.role === 'ketua_yayasan' ? (
                                                             <span className="text-xs text-muted-foreground italic">
                                                                 Lintas Seluruh Unit (Global)
                                                             </span>
@@ -534,7 +534,7 @@ export default function UsersIndex({ users, units, filters }: Props) {
                             </div>
                         </div>
 
-                        {data.role !== 'superadmin' && (
+                        {data.role !== 'superadmin' && data.role !== 'ketua_yayasan' && (
                             <div className="space-y-1.5">
                                 <Label htmlFor="user-unit">Satuan Unit Penugasan</Label>
                                 <Select

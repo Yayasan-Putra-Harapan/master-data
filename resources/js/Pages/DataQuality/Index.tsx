@@ -1,9 +1,24 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router } from '@inertiajs/react';
+import {
+    Bar,
+    BarChart,
+    CartesianGrid,
+    PolarAngleAxis,
+    PolarGrid,
+    PolarRadiusAxis,
+    Radar,
+    RadarChart,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
-import { ShieldCheck, CheckCircle2, AlertTriangle, RefreshCw, FileText, Check, Database } from 'lucide-react';
+import { Progress } from '@/Components/ui/progress';
+import { ShieldCheck, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
 
 interface Props {
     evaluation: {
@@ -109,6 +124,14 @@ export default function DataQualityIndex({ evaluation }: Props) {
         },
     ];
 
+    const chartData = [
+        { dimensi: 'Kelengkapan', score: evaluation.completeness.score },
+        { dimensi: 'Keunikan', score: evaluation.uniqueness.score },
+        { dimensi: 'Konsistensi', score: evaluation.consistency.score },
+        { dimensi: 'Keabsahan', score: evaluation.validity.score },
+        { dimensi: 'Akurasi', score: evaluation.accuracy.score },
+    ];
+
     return (
         <AuthenticatedLayout
             header={
@@ -157,6 +180,55 @@ export default function DataQualityIndex({ evaluation }: Props) {
                     </CardHeader>
                 </Card>
 
+                {/* Visualisasi 5 Dimensi (Recharts) */}
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <Card className="shadow-xs">
+                        <CardHeader>
+                            <CardTitle className="text-base">Profil Radar 5 Dimensi Kualitas Data</CardTitle>
+                            <CardDescription>
+                                Visualisasi keseimbangan mutu data acuan tunggal (ISO/IEC 25012).
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="h-[280px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <RadarChart data={chartData}>
+                                    <PolarGrid />
+                                    <PolarAngleAxis dataKey="dimensi" fontSize={12} />
+                                    <PolarRadiusAxis domain={[0, 100]} fontSize={10} />
+                                    <Radar
+                                        name="Skor (%)"
+                                        dataKey="score"
+                                        stroke="var(--chart-1)"
+                                        fill="var(--chart-1)"
+                                        fillOpacity={0.35}
+                                    />
+                                    <Tooltip />
+                                </RadarChart>
+                            </ResponsiveContainer>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="shadow-xs">
+                        <CardHeader>
+                            <CardTitle className="text-base">Perbandingan Skor per Dimensi</CardTitle>
+                            <CardDescription>
+                                Persentase kepatuhan data terhadap aturan validasi MDM.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="h-[280px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={chartData}>
+                                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                                    <XAxis dataKey="dimensi" fontSize={12} />
+                                    <YAxis domain={[0, 100]} fontSize={12} />
+                                    <Tooltip />
+                                    <Bar dataKey="score" name="Skor (%)" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </CardContent>
+                    </Card>
+                </div>
+
                 {/* 5 Dimensions Cards */}
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {dimensions.map((dim) => (
@@ -181,6 +253,7 @@ export default function DataQualityIndex({ evaluation }: Props) {
                             </CardHeader>
 
                             <CardContent className="space-y-3 pt-0">
+                                <Progress value={dim.score} />
                                 <div className="space-y-1.5 rounded-lg bg-neutral-50 p-3 text-xs dark:bg-neutral-800/60">
                                     {dim.details.map((item, idx) => (
                                         <div key={idx} className="flex justify-between">

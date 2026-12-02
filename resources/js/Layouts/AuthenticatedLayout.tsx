@@ -35,6 +35,9 @@ import {
     KeyRound,
     UserCog,
     History,
+    BarChart3,
+    TrendingUp,
+    ShieldCheck,
 } from 'lucide-react';
 
 let lastHandledSuccess: string | null = null;
@@ -135,6 +138,42 @@ export default function AuthenticatedLayout({
     ];
 
     const isSuperadmin = auth.user.role === 'superadmin';
+    const isBackoffice = auth.user.role === 'superadmin' || auth.user.role === 'operator';
+    const canAccessBi = ['superadmin', 'ketua_yayasan', 'kepala_sekolah'].includes(auth.user.role);
+    const isGlobalScope = ['superadmin', 'ketua_yayasan'].includes(auth.user.role);
+
+    const biNavigation = [
+        {
+            name: 'Ringkasan Eksekutif',
+            href: route('bi.overview'),
+            icon: BarChart3,
+            current: route().current('bi.overview'),
+        },
+        {
+            name: 'Akademik & Rombel',
+            href: route('bi.akademik'),
+            icon: GraduationCap,
+            current: route().current('bi.akademik'),
+        },
+        {
+            name: 'SDM & Rasio Guru',
+            href: route('bi.sdm'),
+            icon: TrendingUp,
+            current: route().current('bi.sdm'),
+        },
+        {
+            name: 'Sarpras & Vendor',
+            href: route('bi.sarpras'),
+            icon: Building2,
+            current: route().current('bi.sarpras'),
+        },
+        {
+            name: 'Kualitas Data MDM',
+            href: route('data-quality.index'),
+            icon: ShieldCheck,
+            current: route().current('data-quality.*'),
+        },
+    ];
 
     const getRoleLabel = (role: string, unitKode?: string) => {
         switch (role) {
@@ -165,6 +204,7 @@ export default function AuthenticatedLayout({
 
     const getRoleShort = (role: string, unitKode?: string) => {
         if (role === 'superadmin') return 'Admin';
+        if (role === 'ketua_yayasan') return 'Yayasan';
         if (unitKode) return unitKode;
         return role;
     };
@@ -204,107 +244,142 @@ export default function AuthenticatedLayout({
                     </div>
                     <div>
                         <h1 className="text-sm font-semibold tracking-tight text-foreground">
-                            Yayasan MDM
+                            {isBackoffice ? 'Yayasan MDM' : 'Yayasan BI'}
                         </h1>
-                        <p className="text-xs text-muted-foreground">Putra Harapan</p>
+                        <p className="text-xs text-muted-foreground">
+                            {isBackoffice ? 'Putra Harapan' : 'Executive Analytics'}
+                        </p>
                     </div>
                 </div>
 
                 <nav className="flex-1 space-y-4 overflow-y-auto p-4">
-                    <div className="space-y-1">
-                        <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Entitas Inti (Core)
+                    {isBackoffice && (
+                        <div className="space-y-1">
+                            <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Entitas Inti (Core)
+                            </div>
+                            {coreNavigation.map((item) => {
+                                const Icon = item.icon;
+                                return (
+                                    <Link
+                                        key={item.name}
+                                        href={item.href}
+                                        className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                            item.current
+                                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                                        }`}
+                                    >
+                                        <Icon className="h-4 w-4 shrink-0" />
+                                        <span>{item.name}</span>
+                                    </Link>
+                                );
+                            })}
                         </div>
-                        {coreNavigation.map((item) => {
-                            const Icon = item.icon;
-                            return (
-                                <Link
-                                    key={item.name}
-                                    href={item.href}
-                                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                                        item.current
-                                            ? 'bg-primary text-primary-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                                    }`}
-                                >
-                                    <Icon className="h-4 w-4 shrink-0" />
-                                    <span>{item.name}</span>
-                                </Link>
-                            );
-                        })}
-                    </div>
+                    )}
 
-                    <div className="space-y-1 pt-1">
-                        <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Akademik & Logistik
+                    {isBackoffice && (
+                        <div className="space-y-1 pt-1">
+                            <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Akademik & Logistik
+                            </div>
+                            {extensionNavigation.map((item) => {
+                                const Icon = item.icon;
+                                return (
+                                    <Link
+                                        key={item.name}
+                                        href={item.href}
+                                        className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                            item.current
+                                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                                        }`}
+                                    >
+                                        <Icon className="h-4 w-4 shrink-0" />
+                                        <span>{item.name}</span>
+                                    </Link>
+                                );
+                            })}
                         </div>
-                        {extensionNavigation.map((item) => {
-                            const Icon = item.icon;
-                            return (
-                                <Link
-                                    key={item.name}
-                                    href={item.href}
-                                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                                        item.current
-                                            ? 'bg-primary text-primary-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                                    }`}
-                                >
-                                    <Icon className="h-4 w-4 shrink-0" />
-                                    <span>{item.name}</span>
-                                </Link>
-                            );
-                        })}
-                    </div>
+                    )}
 
-                    <div className="space-y-1 pt-1">
-                        <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Pengembang & API
+                    {canAccessBi && (
+                        <div className="space-y-1 pt-1">
+                            <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Business Intelligence
+                            </div>
+                            {biNavigation.map((item) => {
+                                const Icon = item.icon;
+                                return (
+                                    <Link
+                                        key={item.name}
+                                        href={item.href}
+                                        className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                            item.current
+                                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                                        }`}
+                                    >
+                                        <Icon className="h-4 w-4 shrink-0" />
+                                        <span>{item.name}</span>
+                                    </Link>
+                                );
+                            })}
                         </div>
-                        {apiNavigation.map((item) => {
-                            const Icon = item.icon;
-                            return (
-                                <Link
-                                    key={item.name}
-                                    href={item.href}
-                                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                                        item.current
-                                            ? 'bg-primary text-primary-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                                    }`}
-                                >
-                                    <Icon className="h-4 w-4 shrink-0" />
-                                    <span>{item.name}</span>
-                                </Link>
-                            );
-                        })}
-                    </div>
+                    )}
+
+                    {isBackoffice && (
+                        <div className="space-y-1 pt-1">
+                            <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Pengembang & API
+                            </div>
+                            {apiNavigation.map((item) => {
+                                const Icon = item.icon;
+                                return (
+                                    <Link
+                                        key={item.name}
+                                        href={item.href}
+                                        className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                                            item.current
+                                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                                        }`}
+                                    >
+                                        <Icon className="h-4 w-4 shrink-0" />
+                                        <span>{item.name}</span>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    )}
                 </nav>
 
                 <div className="border-t border-neutral-200 p-4 dark:border-neutral-800 space-y-2">
-                    <a
-                        href="/docs/api"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center justify-between rounded-md border border-neutral-200 bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors dark:border-neutral-800"
-                    >
-                        <div className="flex items-center gap-2">
-                            <Code2 className="h-3.5 w-3.5 text-primary" />
-                            <span>REST API Docs</span>
-                        </div>
-                        <ExternalLink className="h-3 w-3 text-muted-foreground" />
-                    </a>
+                    {isBackoffice && (
+                        <a
+                            href="/docs/api"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex items-center justify-between rounded-md border border-neutral-200 bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground transition-colors dark:border-neutral-800"
+                        >
+                            <div className="flex items-center gap-2">
+                                <Code2 className="h-3.5 w-3.5 text-primary" />
+                                <span>REST API Docs</span>
+                            </div>
+                            <ExternalLink className="h-3 w-3 text-muted-foreground" />
+                        </a>
+                    )}
 
                     <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
                         <div className="flex items-center justify-between mb-1">
                             <span className="font-semibold text-foreground">
                                 {getRoleLabel(auth.user.role, auth.user.unit?.kode_unit)}
                             </span>
-                            <Badge variant={isSuperadmin ? 'default' : 'secondary'} className="text-[9px] h-4 py-0">
-                                {isSuperadmin ? 'Global' : auth.user.unit?.kode_unit || 'Unit'}
+                            <Badge variant={isGlobalScope ? 'default' : 'secondary'} className="text-[9px] h-4 py-0">
+                                {isGlobalScope ? 'Global' : auth.user.unit?.kode_unit || 'Unit'}
                             </Badge>
                         </div>
-                        <p>{isSuperadmin ? 'Otoritas Seluruh Unit' : auth.user.unit?.nama_unit || 'Operator Satuan'}</p>
+                        <p>{isGlobalScope ? 'Otoritas Seluruh Unit' : auth.user.unit?.nama_unit || 'Lingkup Satuan Pendidikan'}</p>
                     </div>
                 </div>
             </aside>
@@ -366,12 +441,14 @@ export default function AuthenticatedLayout({
                                         </Link>
                                     </DropdownMenuItem>
                                 )}
-                                <DropdownMenuItem asChild>
-                                    <Link href={route('api-tokens.index')} className="flex w-full items-center cursor-pointer">
-                                        <KeyRound className="mr-2 h-4 w-4" />
-                                        <span>Akses API Token</span>
-                                    </Link>
-                                </DropdownMenuItem>
+                                {isBackoffice && (
+                                    <DropdownMenuItem asChild>
+                                        <Link href={route('api-tokens.index')} className="flex w-full items-center cursor-pointer">
+                                            <KeyRound className="mr-2 h-4 w-4" />
+                                            <span>Akses API Token</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
                                     onClick={() => router.post(route('logout'))}

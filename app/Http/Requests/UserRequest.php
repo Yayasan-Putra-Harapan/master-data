@@ -30,7 +30,7 @@ class UserRequest extends FormRequest
             'role' => ['required', 'string', 'max:50'],
             'unit_id' => [
                 'nullable',
-                Rule::requiredIf($this->input('role') === 'operator'),
+                Rule::requiredIf(in_array($this->input('role'), ['operator', 'kepala_sekolah'], true)),
                 'exists:units,id',
             ],
             'is_aktif' => ['nullable', 'boolean'],
@@ -48,7 +48,7 @@ class UserRequest extends FormRequest
             'email.required' => 'Alamat email wajib diisi.',
             'email.unique' => 'Email ini sudah terdaftar pada akun lain.',
             'role.required' => 'Peran / hak akses pengguna wajib dipilih.',
-            'unit_id.required' => 'Operator unit wajib memilih satuan pendidikan penempatan.',
+            'unit_id.required' => 'Operator unit dan Kepala Sekolah wajib memilih satuan pendidikan penempatan.',
             'unit_id.exists' => 'Satuan pendidikan yang dipilih tidak valid.',
             'password.required' => 'Kata sandi wajib diisi untuk pengguna baru.',
         ];

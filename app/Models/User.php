@@ -52,9 +52,44 @@ class User extends Authenticatable
         return $this->role === 'operator';
     }
 
+    public function isKetuaYayasan(): bool
+    {
+        return $this->role === 'ketua_yayasan';
+    }
+
+    public function isKepalaSekolah(): bool
+    {
+        return $this->role === 'kepala_sekolah';
+    }
+
+    public function canAccessBackoffice(): bool
+    {
+        return in_array($this->role, ['superadmin', 'operator'], true);
+    }
+
+    public function canAccessBi(): bool
+    {
+        return in_array($this->role, ['superadmin', 'ketua_yayasan', 'kepala_sekolah'], true);
+    }
+
+    public function canAccessPortal(): bool
+    {
+        return $this->canAccessBackoffice() || $this->canAccessBi();
+    }
+
+    public function hasGlobalUnitScope(): bool
+    {
+        return in_array($this->role, ['superadmin', 'ketua_yayasan'], true);
+    }
+
+    public function homeRouteName(): string
+    {
+        return $this->canAccessBackoffice() ? 'dashboard' : 'bi.overview';
+    }
+
     public function canAccessUnit(int|Unit $unit): bool
     {
-        if ($this->isSuperadmin()) {
+        if ($this->hasGlobalUnitScope()) {
             return true;
         }
 
