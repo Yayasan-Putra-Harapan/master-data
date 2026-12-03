@@ -247,8 +247,8 @@ test('authenticated user can import siswa from valid csv', function () {
     $user = User::factory()->create();
     $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SD']);
 
-    $csvContent = "nisn,nis,nik,nama_lengkap,nama_panggilan,jenis_kelamin,tempat_lahir,tanggal_lahir,agama,kode_unit,alamat,angkatan,status\n";
-    $csvContent .= "0011223344,20251111,3302010101159999,Siswa Impor Uji,Uji,L,Purwokerto,2015-01-01,Islam,{$unit->kode_unit},Jl. Raya No. 1,2025,aktif\n";
+    $csvContent = "nisn,nis,nik,nama_lengkap,nama_panggilan,jenis_kelamin,tempat_lahir,tanggal_lahir,agama,kode_unit,no_hp,alamat,angkatan,status\n";
+    $csvContent .= "0011223344,20251111,3302010101159999,Siswa Impor Uji,Uji,L,Purwokerto,2015-01-01,Islam,{$unit->kode_unit},081234567890,Jl. Raya No. 1,2025,aktif\n";
 
     $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('siswa_test.csv', $csvContent);
 
@@ -260,6 +260,7 @@ test('authenticated user can import siswa from valid csv', function () {
     $this->assertDatabaseHas('siswa', [
         'nisn' => '0011223344',
         'nama_lengkap' => 'Siswa Impor Uji',
+        'no_hp' => '081234567890',
     ]);
 });
 

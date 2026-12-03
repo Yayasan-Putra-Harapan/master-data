@@ -28,6 +28,7 @@ class Siswa extends Model
         'agama',
         'unit_id',
         'orang_tua_id',
+        'no_hp',
         'alamat',
         'angkatan',
         'status',

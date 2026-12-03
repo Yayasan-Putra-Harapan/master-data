@@ -95,6 +95,7 @@ export interface Siswa {
     unit?: Unit;
     orang_tua_id?: number;
     orang_tua?: OrangTua;
+    no_hp?: string | null;
     alamat: string;
     angkatan: number;
     status: 'aktif' | 'lulus' | 'mutasi' | 'keluar';

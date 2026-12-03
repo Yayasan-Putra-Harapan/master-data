@@ -29,6 +29,7 @@ class SiswaResource extends JsonResource
             'unit' => new UnitResource($this->whenLoaded('unit')),
             'orang_tua_id' => $this->orang_tua_id,
             'orang_tua' => new OrangTuaResource($this->whenLoaded('orangTua')),
+            'no_hp' => $this->no_hp,
             'alamat' => $this->alamat,
             'angkatan' => $this->angkatan,
             'status' => $this->status,

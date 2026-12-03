@@ -65,6 +65,7 @@ import {
     Printer,
     Camera,
     Lock,
+    Phone,
 } from 'lucide-react';
 
 interface Props {
@@ -124,6 +125,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
         agama: 'Islam',
         unit_id: units[0]?.id?.toString() || '',
         orang_tua_id: '',
+        no_hp: '',
         alamat: '',
         angkatan: currentYear,
         status: 'aktif' as Siswa['status'],
@@ -178,6 +180,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
             agama: item.agama || 'Islam',
             unit_id: item.unit_id.toString(),
             orang_tua_id: item.orang_tua_id ? item.orang_tua_id.toString() : '',
+            no_hp: item.no_hp || '',
             alamat: item.alamat,
             angkatan: item.angkatan,
             status: item.status,
@@ -327,7 +330,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                             <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
-                                    placeholder="Cari NISN, NIK, NIS, nama siswa..."
+                                    placeholder="Cari NISN, NIK, NIS, nama, atau no. HP..."
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     className="pl-9"
@@ -440,6 +443,12 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                                             {item.nik && (
                                                                 <div className="text-[11px] text-muted-foreground font-mono">
                                                                     NIK: {item.nik}
+                                                                </div>
+                                                            )}
+                                                            {item.no_hp && (
+                                                                <div className="text-[11px] text-muted-foreground font-mono flex items-center gap-1">
+                                                                    <Phone className="h-3 w-3 shrink-0" />
+                                                                    <span>{item.no_hp}</span>
                                                                 </div>
                                                             )}
                                                         </div>
@@ -601,6 +610,12 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                         <div className="col-span-2">
                                             <span className="text-muted-foreground">NIK KTP/Akta:</span>
                                             <div className="font-mono font-medium text-foreground">{viewingSiswa.nik}</div>
+                                        </div>
+                                    )}
+                                    {viewingSiswa.no_hp && (
+                                        <div className="col-span-2">
+                                            <span className="text-muted-foreground">No. HP Siswa:</span>
+                                            <div className="font-mono font-medium text-foreground">{viewingSiswa.no_hp}</div>
                                         </div>
                                     )}
                                 </div>
@@ -981,6 +996,19 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                     </SelectContent>
                                 </Select>
                             </div>
+                        </div>
+
+                        <div className="space-y-1">
+                            <Label htmlFor="no_hp">No. HP Siswa (Opsional)</Label>
+                            <Input
+                                id="no_hp"
+                                placeholder="Contoh: 081234567890"
+                                value={data.no_hp}
+                                onChange={(e) => setData('no_hp', e.target.value)}
+                            />
+                            {errors.no_hp && (
+                                <p className="text-xs text-destructive">{errors.no_hp}</p>
+                            )}
                         </div>
 
                         <div className="space-y-1">

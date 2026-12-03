@@ -43,7 +43,7 @@ class MasterDataExportService
             fputcsv($out, [
                 'ID', 'NISN', 'NIS', 'NIK', 'Nama Lengkap', 'Gender',
                 'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Kode Unit', 'Unit Sekolah',
-                'Nama Wali', 'Kontak Wali', 'Alamat', 'Angkatan', 'Status'
+                'Nama Wali', 'Kontak Wali', 'No HP Siswa', 'Alamat', 'Angkatan', 'Status'
             ]);
 
             $query->chunk(500, function ($rows) use ($out) {
@@ -63,6 +63,7 @@ class MasterDataExportService
                         $s->unit?->nama_unit ?: '',
                         $wali,
                         $s->orangTua?->telepon ?: '',
+                        $s->no_hp ?: '',
                         $s->alamat,
                         $s->angkatan,
                         $s->status,
@@ -84,11 +85,11 @@ class MasterDataExportService
             fputs($out, "\xEF\xBB\xBF");
             fputcsv($out, [
                 'nisn', 'nis', 'nik', 'nama_lengkap', 'nama_panggilan', 'jenis_kelamin',
-                'tempat_lahir', 'tanggal_lahir', 'agama', 'kode_unit', 'alamat', 'angkatan', 'status'
+                'tempat_lahir', 'tanggal_lahir', 'agama', 'kode_unit', 'no_hp', 'alamat', 'angkatan', 'status'
             ]);
             fputcsv($out, [
                 '0098765432', '20250001', '3302010101150001', 'Ahmad Dani Pratama', 'Ahmad', 'L',
-                'Purwokerto', '2015-05-12', 'Islam', 'SD', 'Jl. Merdeka No. 10, Purwokerto', '2025', 'aktif'
+                'Purwokerto', '2015-05-12', 'Islam', 'SD', '081234567890', 'Jl. Merdeka No. 10, Purwokerto', '2025', 'aktif'
             ]);
             fclose($out);
         }, 'template-impor-siswa.csv', [

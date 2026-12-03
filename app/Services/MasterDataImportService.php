@@ -71,6 +71,7 @@ class MasterDataImportService
                     'tempat_lahir' => $data['tempat_lahir'] ?? null,
                     'tanggal_lahir' => $data['tanggal_lahir'] ?? null,
                     'unit_id' => $unitId,
+                    'no_hp' => !empty($data['no_hp']) ? $data['no_hp'] : null,
                     'alamat' => $data['alamat'] ?? null,
                     'angkatan' => $data['angkatan'] ?? null,
                     'status' => strtolower($data['status'] ?? 'aktif'),
@@ -82,6 +83,7 @@ class MasterDataImportService
                     'tempat_lahir' => ['required', 'string', 'max:100'],
                     'tanggal_lahir' => ['required', 'date'],
                     'unit_id' => ['required', 'exists:units,id'],
+                    'no_hp' => ['nullable', 'string', 'max:25', 'regex:/^(\+62|62|0)[0-9]{8,15}$/'],
                     'alamat' => ['required', 'string', 'max:500'],
                     'angkatan' => ['required', 'integer', 'between:2010,2035'],
                     'status' => ['required', 'in:aktif,lulus,mutasi,keluar'],
@@ -90,6 +92,7 @@ class MasterDataImportService
                     'nisn.unique' => 'NISN sudah ada',
                     'nik.digits' => 'NIK harus 16 digit',
                     'nik.unique' => 'NIK sudah ada',
+                    'no_hp.regex' => 'Format nomor HP tidak valid',
                     'unit_id.required' => "Unit '{$kodeUnit}' tidak ditemukan",
                 ]);
 
@@ -109,6 +112,7 @@ class MasterDataImportService
                     'tanggal_lahir' => $data['tanggal_lahir'],
                     'agama' => $data['agama'] ?? 'Islam',
                     'unit_id' => $unitId,
+                    'no_hp' => !empty($data['no_hp']) ? $data['no_hp'] : null,
                     'alamat' => $data['alamat'],
                     'angkatan' => (int)$data['angkatan'],
                     'status' => strtolower($data['status'] ?? 'aktif'),

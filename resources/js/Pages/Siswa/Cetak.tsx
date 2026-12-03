@@ -123,6 +123,13 @@ export default function SiswaCetak({ siswa }: Props) {
                                     <td className="py-1.5">:</td>
                                     <td className="py-1.5">{siswa.alamat}</td>
                                 </tr>
+                                {siswa.no_hp && (
+                                    <tr className="border-b border-neutral-100">
+                                        <td className="py-1.5 text-neutral-600">No. HP Siswa</td>
+                                        <td className="py-1.5">:</td>
+                                        <td className="py-1.5 font-mono">{siswa.no_hp}</td>
+                                    </tr>
+                                )}
                                 <tr className="border-b border-neutral-100">
                                     <td className="py-1.5 text-neutral-600">9. Satuan Unit Pendidikan</td>
                                     <td className="py-1.5">:</td>

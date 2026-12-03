@@ -47,6 +47,7 @@ class SiswaFactory extends Factory
             'agama' => 'Islam',
             'unit_id' => $unitId,
             'orang_tua_id' => \App\Models\OrangTua::inRandomOrder()->value('id') ?? \App\Models\OrangTua::factory(),
+            'no_hp' => in_array($jenjang, ['SMP', 'SMA', 'BOARDING']) ? $this->faker->numerify('0812########') : null,
             'alamat' => $this->faker->address(),
             'angkatan' => $this->faker->numberBetween(2022, 2026),
             'status' => 'aktif',
