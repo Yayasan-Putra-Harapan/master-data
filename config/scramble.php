@@ -89,7 +89,7 @@ return [
             'cdn' => 'https://cdn.jsdelivr.net/npm/@scalar/api-reference',
             'theme' => 'default',
             'layout' => 'modern',
-            'proxyUrl' => 'https://proxy.scalar.com',
+            'proxyUrl' => '',
             'darkMode' => false,
             'hideDarkModeToggle' => true,
             'hideClientButton' => true,

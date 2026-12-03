@@ -487,7 +487,8 @@ test('api documentation renders branded scalar ui with foundation logo and blue 
         ->assertSee('/logo-yayasan.jpg')
         ->assertSee('@scalar/api-reference')
         ->assertSee('#0095da')
-        ->assertSee('REST API Docs');
+        ->assertSee('REST API Docs')
+        ->assertSee('"proxyUrl":""', false);
 });
 
 // Print / PDF Official Documents Tests

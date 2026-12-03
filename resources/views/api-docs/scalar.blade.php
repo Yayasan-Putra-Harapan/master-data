@@ -342,7 +342,33 @@
             }
         },
         customFetch: (input, init) => {
-            return window.fetch(input, { ...init, credentials: @json($config->renderer()->get('credentials', 'include')) });
+            const rawUrl = typeof input === 'string'
+                ? input
+                : (input instanceof URL ? input.href : input?.url);
+            let targetInput = input;
+
+            if (rawUrl && rawUrl.startsWith('https://proxy.scalar.com/')) {
+                const proxied = new URL(rawUrl).searchParams.get('scalar_url');
+                if (proxied) {
+                    const proxiedUrl = new URL(proxied, window.location.origin);
+                    if (proxiedUrl.origin === window.location.origin) {
+                        targetInput = input instanceof Request ? new Request(proxiedUrl.href, input) : proxiedUrl.href;
+                    }
+                }
+            }
+
+            const targetUrlString = typeof targetInput === 'string'
+                ? targetInput
+                : (targetInput instanceof URL ? targetInput.href : targetInput?.url);
+            const resolvedUrl = targetUrlString
+                ? new URL(targetUrlString, window.location.origin)
+                : null;
+            const isSameOrigin = resolvedUrl ? resolvedUrl.origin === window.location.origin : true;
+            const credentials = isSameOrigin
+                ? @json($config->renderer()->get('credentials', 'include'))
+                : 'omit';
+
+            return window.fetch(targetInput, { ...init, credentials });
         },
     };
 
