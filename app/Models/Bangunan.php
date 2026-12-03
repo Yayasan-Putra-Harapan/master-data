@@ -21,6 +21,7 @@ class Bangunan extends Model
         'unit_id',
         'jumlah_lantai',
         'luas',
+        'koordinat',
         'kondisi',
         'keterangan',
     ];

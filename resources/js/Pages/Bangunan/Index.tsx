@@ -51,6 +51,7 @@ import {
     Building,
     Download,
     Upload,
+    MapPin,
 } from 'lucide-react';
 
 interface Props {
@@ -96,6 +97,7 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
         unit_id: units[0]?.id?.toString() || '',
         jumlah_lantai: 1,
         luas: '' as string | number,
+        koordinat: '',
         kondisi: 'baik' as Bangunan['kondisi'],
         keterangan: '',
     });
@@ -134,6 +136,7 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
             unit_id: item.unit_id.toString(),
             jumlah_lantai: item.jumlah_lantai,
             luas: item.luas || '',
+            koordinat: item.koordinat || '',
             kondisi: item.kondisi,
             keterangan: item.keterangan || '',
         });
@@ -321,6 +324,7 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                                         <TableHead>Unit</TableHead>
                                         <TableHead className="text-center">Lantai</TableHead>
                                         <TableHead>Luas Bangunan</TableHead>
+                                        <TableHead>Koordinat</TableHead>
                                         <TableHead className="text-center">Ruangan</TableHead>
                                         <TableHead>Kondisi</TableHead>
                                         <TableHead className="text-right">Aksi</TableHead>
@@ -329,7 +333,7 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                                 <TableBody>
                                     {bangunan.data.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                                            <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                                                 Tidak ada data bangunan ditemukan.
                                             </TableCell>
                                         </TableRow>
@@ -357,6 +361,22 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                                                 </TableCell>
                                                 <TableCell className="text-xs text-muted-foreground">
                                                     {item.luas ? `${item.luas} m²` : '-'}
+                                                </TableCell>
+                                                <TableCell className="text-xs">
+                                                    {item.koordinat ? (
+                                                        <a
+                                                            href={`https://www.google.com/maps?q=${encodeURIComponent(item.koordinat)}`}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="inline-flex items-center gap-1 font-mono text-primary hover:underline"
+                                                            title="Buka di Google Maps"
+                                                        >
+                                                            <MapPin className="h-3 w-3 shrink-0" />
+                                                            <span>{item.koordinat}</span>
+                                                        </a>
+                                                    ) : (
+                                                        <span className="text-muted-foreground">-</span>
+                                                    )}
                                                 </TableCell>
                                                 <TableCell className="text-center font-medium">
                                                     {item.ruang_count ?? 0} Ruang
@@ -549,6 +569,19 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                                     </SelectContent>
                                 </Select>
                             </div>
+                        </div>
+
+                        <div className="space-y-1">
+                            <Label htmlFor="koordinat">Koordinat (Lat, Lng)</Label>
+                            <Input
+                                id="koordinat"
+                                placeholder="Contoh: -7.4243, 109.2396"
+                                value={data.koordinat}
+                                onChange={(e) => setData('koordinat', e.target.value)}
+                            />
+                            {errors.koordinat && (
+                                <p className="text-xs text-destructive">{errors.koordinat}</p>
+                            )}
                         </div>
 
                         <div className="space-y-1">

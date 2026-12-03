@@ -17,6 +17,7 @@ class BangunanResource extends JsonResource
             'unit' => new UnitResource($this->whenLoaded('unit')),
             'jumlah_lantai' => $this->jumlah_lantai,
             'luas' => $this->luas,
+            'koordinat' => $this->koordinat,
             'kondisi' => $this->kondisi,
             'keterangan' => $this->keterangan,
             'total_ruang' => $this->whenCounted('ruang'),

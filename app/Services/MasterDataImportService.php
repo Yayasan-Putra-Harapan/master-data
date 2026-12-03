@@ -473,12 +473,14 @@ class MasterDataImportService
                     'nama_bangunan' => $data['nama_bangunan'] ?? null,
                     'unit_id' => $unitId,
                     'jumlah_lantai' => (int)($data['jumlah_lantai'] ?? 1),
+                    'koordinat' => !empty($data['koordinat']) ? $data['koordinat'] : null,
                     'kondisi' => $kondisi,
                 ], [
                     'kode_bangunan' => ['required', 'string', 'max:30', 'unique:bangunan,kode_bangunan'],
                     'nama_bangunan' => ['required', 'string', 'max:100'],
                     'unit_id' => ['required', 'exists:units,id'],
                     'jumlah_lantai' => ['required', 'integer', 'between:1,10'],
+                    'koordinat' => ['nullable', 'string', 'max:100'],
                     'kondisi' => ['required', 'in:baik,rusak_ringan,rusak_berat'],
                 ]);
 
@@ -493,6 +495,7 @@ class MasterDataImportService
                     'unit_id' => $unitId,
                     'jumlah_lantai' => (int)$data['jumlah_lantai'],
                     'luas' => !empty($data['luas']) ? (float)$data['luas'] : null,
+                    'koordinat' => !empty($data['koordinat']) ? $data['koordinat'] : null,
                     'kondisi' => $kondisi,
                     'keterangan' => $data['keterangan'] ?? null,
                 ]);

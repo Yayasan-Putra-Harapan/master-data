@@ -45,6 +45,7 @@ class BangunanRequest extends FormRequest
             'unit_id' => ['required', 'exists:units,id'],
             'jumlah_lantai' => ['required', 'integer', 'between:1,10'],
             'luas' => ['nullable', 'numeric', 'min:0'],
+            'koordinat' => ['nullable', 'string', 'max:100'],
             'kondisi' => ['required', Rule::in(['baik', 'rusak_ringan', 'rusak_berat'])],
             'keterangan' => ['nullable', 'string', 'max:500'],
         ];

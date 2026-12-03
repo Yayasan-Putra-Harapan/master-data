@@ -26,6 +26,7 @@ class BangunanFactory extends Factory
             'unit_id' => \App\Models\Unit::inRandomOrder()->value('id') ?? \App\Models\Unit::factory(),
             'jumlah_lantai' => $this->faker->numberBetween(1, 4),
             'luas' => $this->faker->randomFloat(2, 200, 1500),
+            'koordinat' => sprintf('%.6f, %.6f', $this->faker->latitude(-7.5, -7.3), $this->faker->longitude(109.1, 109.4)),
             'kondisi' => $this->faker->randomElement(['baik', 'baik', 'baik', 'rusak_ringan']),
             'keterangan' => $this->faker->optional()->sentence(),
         ];

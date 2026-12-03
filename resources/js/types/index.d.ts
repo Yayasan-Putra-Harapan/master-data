@@ -136,6 +136,7 @@ export interface Bangunan {
     unit?: Unit;
     jumlah_lantai: number;
     luas?: number;
+    koordinat?: string | null;
     kondisi: 'baik' | 'rusak_ringan' | 'rusak_berat';
     keterangan?: string;
     ruang_count?: number;
