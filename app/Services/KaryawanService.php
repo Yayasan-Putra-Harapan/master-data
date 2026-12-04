@@ -13,6 +13,7 @@ class KaryawanService
     {
         $query = Karyawan::query()->with([
             'unit',
+            'roles:id,karyawan_id,role',
             'user:id,karyawan_id,username,email,is_aktif',
         ]);
 
@@ -21,6 +22,7 @@ class KaryawanService
             $query->where(function ($q) use ($search) {
                 $q->where('nama', 'like', "%{$search}%")
                   ->orWhere('nip', 'like', "%{$search}%")
+                  ->orWhere('nuptk', 'like', "%{$search}%")
                   ->orWhere('nik', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%");
             });
@@ -30,8 +32,16 @@ class KaryawanService
             $query->where('unit_id', $filters['unit_id']);
         }
 
+        if (!empty($filters['scope'])) {
+            if ($filters['scope'] === 'guru') {
+                $query->withRole('guru');
+            } elseif ($filters['scope'] === 'karyawan') {
+                $query->withAnyRole(Karyawan::NON_GURU_ROLES);
+            }
+        }
+
         if (!empty($filters['role'])) {
-            $query->where('role', $filters['role']);
+            $query->withRole($filters['role']);
         }
 
         if (isset($filters['is_aktif']) && $filters['is_aktif'] !== '') {
@@ -45,18 +55,21 @@ class KaryawanService
     {
         $customUsername = $data['username'] ?? null;
         $customPassword = $data['password'] ?? null;
-        unset($data['username'], $data['password']);
+        $roles = $data['roles'] ?? [$data['role']];
+        unset($data['username'], $data['password'], $data['roles']);
 
         if (isset($data['foto']) && $data['foto'] instanceof UploadedFile) {
             $data['foto'] = $data['foto']->store('karyawan', 'public');
         }
 
         $karyawan = Karyawan::create($data);
+        $karyawan->syncRoles($roles);
 
         app(UserProvisioningService::class)->syncKaryawanUser($karyawan, $customUsername, $customPassword);
 
         ActivityLogger::log('create', "Menambahkan pegawai/guru: {$karyawan->nama} (NIK: {$karyawan->nik})", $karyawan, [
             'role' => $karyawan->role,
+            'roles' => $karyawan->role_list,
             'unit_id' => $karyawan->unit_id,
         ]);
 
@@ -67,7 +80,8 @@ class KaryawanService
     {
         $customUsername = $data['username'] ?? null;
         $customPassword = $data['password'] ?? null;
-        unset($data['username'], $data['password']);
+        $roles = $data['roles'] ?? null;
+        unset($data['username'], $data['password'], $data['roles']);
 
         if (isset($data['foto']) && $data['foto'] instanceof UploadedFile) {
             if ($karyawan->foto && Storage::disk('public')->exists($karyawan->foto)) {
@@ -83,9 +97,18 @@ class KaryawanService
 
         $karyawan->update($data);
 
+        if (is_array($roles)) {
+            $karyawan->syncRoles($roles);
+        } elseif (!empty($data['role'])) {
+            $karyawan->syncRoles([$data['role']]);
+        }
+
         app(UserProvisioningService::class)->syncKaryawanUser($karyawan, $customUsername, $customPassword);
 
-        ActivityLogger::log('update', "Memperbarui data pegawai/guru: {$karyawan->nama} (NIK: {$karyawan->nik})", $karyawan);
+        ActivityLogger::log('update', "Memperbarui data pegawai/guru: {$karyawan->nama} (NIK: {$karyawan->nik})", $karyawan, [
+            'role' => $karyawan->role,
+            'roles' => $karyawan->role_list,
+        ]);
 
         return $karyawan;
     }

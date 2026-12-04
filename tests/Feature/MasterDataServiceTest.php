@@ -979,3 +979,62 @@ test('authenticated user can export, import, and crud ekstrakurikuler', function
         'nama_ekskul' => 'Futsal Uji',
     ]);
 });
+
+test('guru and karyawan separation with pustakawan and multi-role works cleanly', function () {
+    $user = User::factory()->create(['role' => 'superadmin']);
+    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SD']);
+
+    $this->actingAs($user)->get('/guru')->assertStatus(200);
+    $this->actingAs($user)->get('/guru/export')->assertStatus(200);
+    $this->actingAs($user)->get('/guru/template')->assertStatus(200);
+
+    // 1. Guru merangkap Pustakawan
+    $this->actingAs($user)->post('/guru', [
+        'nik' => '3302010101850099',
+        'nip' => '198501012020011099',
+        'nuptk' => '1234567890123499',
+        'nama' => 'Ahmad Guru Pustakawan',
+        'jenis_kelamin' => 'L',
+        'tanggal_lahir' => '1985-05-10',
+        'unit_id' => $unit->id,
+        'role' => 'guru',
+        'roles' => ['guru', 'pustakawan'],
+        'status_kepegawaian' => 'tetap',
+        'telepon' => '081234567899',
+        'email' => 'ahmad.rangkap@putraharapan.my.id',
+        'tanggal_masuk' => '2020-01-01',
+        'password' => 'rahasia123',
+    ])->assertRedirect('/guru');
+
+    $pegawai = Karyawan::where('nik', '3302010101850099')->firstOrFail();
+    expect($pegawai->hasRole('guru'))->toBeTrue();
+    expect($pegawai->hasRole('pustakawan'))->toBeTrue();
+    expect(User::where('karyawan_id', $pegawai->id)->count())->toBe(1);
+
+    // 2. Karyawan khusus Pustakawan
+    $this->actingAs($user)->post('/karyawan', [
+        'nik' => '3302010101880077',
+        'nama' => 'Siti Pustakawan',
+        'jenis_kelamin' => 'P',
+        'tanggal_lahir' => '1988-08-12',
+        'unit_id' => $unit->id,
+        'role' => 'pustakawan',
+        'roles' => ['pustakawan'],
+        'status_kepegawaian' => 'tetap',
+        'telepon' => '081234567877',
+        'email' => 'siti.pustakawan@putraharapan.my.id',
+        'tanggal_masuk' => '2022-01-01',
+        'password' => 'rahasia123',
+    ])->assertRedirect('/karyawan');
+
+    $token = $user->createToken('test-token')->plainTextToken;
+    $client = $this->withHeader('Authorization', "Bearer {$token}");
+
+    $guruApi = $client->getJson('/api/v1/guru')->assertStatus(200)->json('data');
+    $karyawanApi = $client->getJson('/api/v1/karyawan')->assertStatus(200)->json('data');
+
+    expect(collect($guruApi)->pluck('nik'))->toContain('3302010101850099');
+    expect(collect($guruApi)->pluck('nik'))->not->toContain('3302010101880077');
+    expect(collect($karyawanApi)->pluck('nik'))->toContain('3302010101850099');
+    expect(collect($karyawanApi)->pluck('nik'))->toContain('3302010101880077');
+});

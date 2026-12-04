@@ -11,6 +11,10 @@ class KaryawanObserver
 
     public function saved(Karyawan $karyawan): void
     {
+        if ($karyawan->role && !$karyawan->roles()->where('role', $karyawan->role)->exists()) {
+            $karyawan->roles()->firstOrCreate(['role' => $karyawan->role]);
+        }
+
         $this->provisioningService->syncKaryawanUser($karyawan);
     }
 

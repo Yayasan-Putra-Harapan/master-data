@@ -15,14 +15,23 @@ interface Props {
             kepala_sekolah?: string;
         };
     };
+    backUrl?: string;
 }
 
-export default function KaryawanCetak({ karyawan }: Props) {
+export default function KaryawanCetak({ karyawan, backUrl }: Props) {
     const todayFormatted = new Intl.DateTimeFormat('id-ID', {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
     }).format(new Date());
+
+    const rolesDisplay = (
+        karyawan.role_list && karyawan.role_list.length > 0
+            ? karyawan.role_list
+            : [karyawan.role]
+    )
+        .map((r) => r.replace('_', ' '))
+        .join(', ');
 
     return (
         <div className="min-h-screen bg-white p-4 sm:p-8 text-neutral-900 font-sans print:p-0">
@@ -37,7 +46,7 @@ export default function KaryawanCetak({ karyawan }: Props) {
                     email={karyawan.unit?.email}
                     judulDokumen="LEMBAR BIODATA TENAGA PENDIDIK & KEPENDIDIKAN"
                     nomorDokumen={`PEG-${karyawan.unit?.kode_unit || 'YAYASAN'}/${karyawan.id}/${karyawan.nik.substring(0, 8)}`}
-                    backUrl={route('karyawan.index')}
+                    backUrl={backUrl || route('karyawan.index')}
                 />
 
                 <div className="space-y-4 text-xs sm:text-sm">
@@ -112,7 +121,7 @@ export default function KaryawanCetak({ karyawan }: Props) {
                                 <tr className="border-b border-neutral-100">
                                     <td className="py-1.5 text-neutral-600">2. Peran / Jabatan</td>
                                     <td className="py-1.5">:</td>
-                                    <td className="py-1.5 uppercase font-semibold">{karyawan.role.replace('_', ' ')}</td>
+                                    <td className="py-1.5 uppercase font-semibold">{rolesDisplay}</td>
                                 </tr>
                                 <tr className="border-b border-neutral-100">
                                     <td className="py-1.5 text-neutral-600">3. Status Kepegawaian</td>

@@ -2,10 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import { toast } from 'sonner';
-import { Karyawan, PaginatedData, Unit } from '@/types';
+import { Karyawan, PaginatedData, PegawaiRole, Unit } from '@/types';
 import Pagination from '@/Components/Pagination';
 import CsvFileDropzone from '@/Components/CsvFileDropzone';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
@@ -120,7 +121,8 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
         tempat_lahir: '',
         tanggal_lahir: '',
         unit_id: units[0]?.id?.toString() || '',
-        role: 'guru' as Karyawan['role'],
+        role: 'staf' as PegawaiRole,
+        roles: ['staf'] as PegawaiRole[],
         status_kepegawaian: 'tetap' as Karyawan['status_kepegawaian'],
         telepon: '',
         email: '',
@@ -167,6 +169,12 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
         setHapusFoto(false);
         if (fileInputRef.current) fileInputRef.current.value = '';
         clearErrors();
+        const roleList =
+            item.role_list && item.role_list.length > 0
+                ? item.role_list
+                : [item.role];
+        const primaryNonGuru =
+            roleList.find((r) => r !== 'guru') ?? ('staf' as PegawaiRole);
         setData({
             nip: item.nip || '',
             nuptk: item.nuptk || '',
@@ -176,7 +184,8 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
             tempat_lahir: item.tempat_lahir || '',
             tanggal_lahir: item.tanggal_lahir ? item.tanggal_lahir.substring(0, 10) : '',
             unit_id: item.unit_id.toString(),
-            role: item.role,
+            role: primaryNonGuru,
+            roles: roleList,
             status_kepegawaian: item.status_kepegawaian,
             telepon: item.telepon,
             email: item.email,
@@ -279,7 +288,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                 <div className="flex items-center gap-2">
                     <Users className="h-5 w-5 text-muted-foreground" />
                     <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                        Master Data Karyawan & Guru
+                        Master Data Karyawan & Tendik
                     </h2>
                 </div>
             }
@@ -291,10 +300,10 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                     <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
                             <CardTitle className="text-base font-semibold">
-                                Direktori Tenaga Pendidik & Kependidikan
+                                Direktori Tenaga Kependidikan & Manajemen
                             </CardTitle>
                             <p className="text-xs text-muted-foreground">
-                                Data guru, kepala sekolah, dan staf operasional seluruh unit yayasan
+                                Data pustakawan, pimpinan, keuangan, administrasi, dan staf seluruh unit yayasan
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -368,7 +377,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Semua Peran</SelectItem>
-                                        <SelectItem value="guru">Guru</SelectItem>
+                                        <SelectItem value="pustakawan">Pustakawan</SelectItem>
                                         <SelectItem value="kepala_sekolah">Kepala Sekolah</SelectItem>
                                         <SelectItem value="ketua_yayasan">Ketua Yayasan</SelectItem>
                                         <SelectItem value="staf">Staf</SelectItem>
@@ -447,9 +456,20 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                                     </Badge>
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge variant="secondary" className="capitalize">
-                                                        {item.role.replace('_', ' ')}
-                                                    </Badge>
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {(item.role_list && item.role_list.length > 0
+                                                            ? item.role_list
+                                                            : [item.role]
+                                                        ).map((r) => (
+                                                            <Badge
+                                                                key={r}
+                                                                variant={r === 'guru' ? 'outline' : 'secondary'}
+                                                                className="capitalize"
+                                                            >
+                                                                {r.replace('_', ' ')}
+                                                            </Badge>
+                                                        ))}
+                                                    </div>
                                                 </TableCell>
                                                 <TableCell className="capitalize text-xs text-muted-foreground">
                                                     {item.status_kepegawaian}
@@ -547,8 +567,15 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                             <div className="flex items-center justify-between rounded-lg bg-muted p-3">
                                 <div>
                                     <div className="text-xs text-muted-foreground">Peran / Jabatan</div>
-                                    <div className="font-semibold text-foreground capitalize mt-0.5">
-                                        {viewingKaryawan.role.replace('_', ' ')}
+                                    <div className="flex flex-wrap gap-1 mt-1">
+                                        {(viewingKaryawan.role_list && viewingKaryawan.role_list.length > 0
+                                            ? viewingKaryawan.role_list
+                                            : [viewingKaryawan.role]
+                                        ).map((r) => (
+                                            <Badge key={r} variant="secondary" className="capitalize">
+                                                {r.replace('_', ' ')}
+                                            </Badge>
+                                        ))}
                                     </div>
                                 </div>
                                 <div className="text-right">
@@ -701,9 +728,9 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
             <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Impor Data Karyawan & Guru</DialogTitle>
+                        <DialogTitle>Impor Data Karyawan</DialogTitle>
                         <DialogDescription>
-                            Unggah berkas CSV data pendidik/tenaga kependidikan yayasan.
+                            Unggah berkas CSV data karyawan / tenaga kependidikan yayasan.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -893,13 +920,20 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                 <Label htmlFor="role">Peran / Posisi *</Label>
                                 <Select
                                     value={data.role}
-                                    onValueChange={(val: Karyawan['role']) => setData('role', val)}
+                                    onValueChange={(val: PegawaiRole) => {
+                                        const hasGuru = data.roles.includes('guru');
+                                        setData((prev) => ({
+                                            ...prev,
+                                            role: val,
+                                            roles: hasGuru ? [val, 'guru'] : [val],
+                                        }));
+                                    }}
                                 >
                                     <SelectTrigger id="role">
                                         <SelectValue placeholder="Pilih Role" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="guru">Guru</SelectItem>
+                                        <SelectItem value="pustakawan">Pustakawan</SelectItem>
                                         <SelectItem value="kepala_sekolah">Kepala Sekolah</SelectItem>
                                         <SelectItem value="ketua_yayasan">Ketua Yayasan</SelectItem>
                                         <SelectItem value="staf">Staf</SelectItem>
@@ -908,6 +942,28 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                     </SelectContent>
                                 </Select>
                             </div>
+                        </div>
+
+                        <div className="flex items-center space-x-2 rounded-md border p-2.5 bg-muted/30">
+                            <Checkbox
+                                id="also_guru"
+                                checked={data.roles.includes('guru')}
+                                onCheckedChange={(checked) => {
+                                    const isChecked = checked === true;
+                                    setData((prev) => ({
+                                        ...prev,
+                                        roles: isChecked
+                                            ? Array.from(new Set([prev.role, 'guru']))
+                                            : [prev.role],
+                                    }));
+                                }}
+                            />
+                            <Label
+                                htmlFor="also_guru"
+                                className="text-xs font-normal cursor-pointer leading-snug"
+                            >
+                                Juga bertugas sebagai <strong>Guru</strong> (dapat mengajar & ditunjuk sebagai wali kelas)
+                            </Label>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">

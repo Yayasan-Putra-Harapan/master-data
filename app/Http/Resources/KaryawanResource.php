@@ -26,6 +26,7 @@ class KaryawanResource extends JsonResource
             'unit_id' => $this->unit_id,
             'unit' => new UnitResource($this->whenLoaded('unit')),
             'role' => $this->role,
+            'roles' => $this->role_list,
             'status_kepegawaian' => $this->status_kepegawaian,
             'telepon' => $this->telepon,
             'email' => $this->email,

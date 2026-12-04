@@ -38,7 +38,7 @@ class KelasController extends Controller
         $kelas = $this->service->getPaginated($filters, $perPage);
 
         $unitsQuery = Unit::select('id', 'kode_unit', 'nama_unit', 'jenjang')->where('is_aktif', true);
-        $guruQuery = Karyawan::select('id', 'nama', 'nip', 'unit_id')->where('role', 'guru')->where('is_aktif', true);
+        $guruQuery = Karyawan::select('id', 'nama', 'nip', 'unit_id')->withRole('guru')->where('is_aktif', true);
 
         if ($user && $user->isOperator()) {
             $unitsQuery->where('id', $user->unit_id);

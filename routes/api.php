@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AuthApiController;
 use App\Http\Controllers\Api\V1\BangunanApiController;
 use App\Http\Controllers\Api\V1\DataQualityApiController;
 use App\Http\Controllers\Api\V1\EkstrakurikulerApiController;
+use App\Http\Controllers\Api\V1\GuruApiController;
 use App\Http\Controllers\Api\V1\KaryawanApiController;
 use App\Http\Controllers\Api\V1\KelasApiController;
 use App\Http\Controllers\Api\V1\MataPelajaranApiController;
@@ -35,6 +36,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function
     // Increment 1
     Route::apiResource('units', UnitApiController::class);
     Route::apiResource('orang-tua', OrangTuaApiController::class);
+    Route::apiResource('guru', GuruApiController::class);
     Route::apiResource('karyawan', KaryawanApiController::class);
     Route::apiResource('siswa', SiswaApiController::class);
 

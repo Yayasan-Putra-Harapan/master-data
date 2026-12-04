@@ -141,8 +141,8 @@ class MasterDataImportService
         }
     }
 
-    // ================= KARYAWAN =================
-    public function importKaryawan(UploadedFile $file): array
+    // ================= KARYAWAN & GURU =================
+    public function importKaryawan(UploadedFile $file, bool $forceGuru = false): array
     {
         $handle = fopen($file->getRealPath(), 'r');
         if (!$handle) {
@@ -158,7 +158,9 @@ class MasterDataImportService
         $header[0] = preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $header[0]);
         $header = array_map('trim', array_map('strtolower', $header));
 
-        $expected = ['nik', 'nama', 'jenis_kelamin', 'tanggal_lahir', 'kode_unit', 'role', 'telepon', 'email', 'tanggal_masuk'];
+        $expected = $forceGuru
+            ? ['nik', 'nama', 'jenis_kelamin', 'tanggal_lahir', 'kode_unit', 'telepon', 'email', 'tanggal_masuk']
+            : ['nik', 'nama', 'jenis_kelamin', 'tanggal_lahir', 'kode_unit', 'role', 'telepon', 'email', 'tanggal_masuk'];
         foreach ($expected as $exp) {
             if (!in_array($exp, $header)) {
                 fclose($handle);
@@ -186,13 +188,32 @@ class MasterDataImportService
                 $kodeUnit = strtoupper($data['kode_unit'] ?? '');
                 $unitId = $unitsCache[$kodeUnit] ?? null;
 
+                $rawRoles = !empty($data['roles'])
+                    ? preg_split('/[,;|]+/', (string) $data['roles'])
+                    : [];
+                $parsedRoles = array_values(array_unique(array_filter(array_map(
+                    fn ($r) => strtolower(trim((string) $r)),
+                    $rawRoles
+                ))));
+
+                $primaryRole = strtolower($data['role'] ?? ($forceGuru ? 'guru' : ($parsedRoles[0] ?? '')));
+                if ($forceGuru) {
+                    $primaryRole = 'guru';
+                    if (!in_array('guru', $parsedRoles, true)) {
+                        array_unshift($parsedRoles, 'guru');
+                    }
+                } elseif ($primaryRole && !in_array($primaryRole, $parsedRoles, true)) {
+                    array_unshift($parsedRoles, $primaryRole);
+                }
+
                 $validator = Validator::make([
                     'nik' => $data['nik'] ?? null,
                     'nama' => $data['nama'] ?? null,
                     'jenis_kelamin' => strtoupper($data['jenis_kelamin'] ?? ''),
                     'tanggal_lahir' => $data['tanggal_lahir'] ?? null,
                     'unit_id' => $unitId,
-                    'role' => strtolower($data['role'] ?? ''),
+                    'role' => $primaryRole,
+                    'roles' => $parsedRoles,
                     'status_kepegawaian' => strtolower($data['status_kepegawaian'] ?? 'tetap'),
                     'telepon' => $data['telepon'] ?? null,
                     'email' => $data['email'] ?? null,
@@ -203,7 +224,8 @@ class MasterDataImportService
                     'jenis_kelamin' => ['required', 'in:L,P'],
                     'tanggal_lahir' => ['required', 'date'],
                     'unit_id' => ['required', 'exists:units,id'],
-                    'role' => ['required', 'in:guru,staf,kepala_sekolah,ketua_yayasan,keuangan,administrasi'],
+                    'role' => ['required', \Illuminate\Validation\Rule::in(Karyawan::ALL_ROLES)],
+                    'roles.*' => [\Illuminate\Validation\Rule::in(Karyawan::ALL_ROLES)],
                     'status_kepegawaian' => ['required', 'in:tetap,kontrak,honorer'],
                     'telepon' => ['required', 'string'],
                     'email' => ['required', 'email', 'unique:karyawan,email'],
@@ -220,7 +242,7 @@ class MasterDataImportService
                     continue;
                 }
 
-                Karyawan::create([
+                $karyawan = Karyawan::create([
                     'nik' => $data['nik'],
                     'nip' => !empty($data['nip']) ? $data['nip'] : null,
                     'nuptk' => !empty($data['nuptk']) ? $data['nuptk'] : null,
@@ -229,7 +251,7 @@ class MasterDataImportService
                     'tempat_lahir' => $data['tempat_lahir'] ?? null,
                     'tanggal_lahir' => $data['tanggal_lahir'],
                     'unit_id' => $unitId,
-                    'role' => strtolower($data['role']),
+                    'role' => $primaryRole,
                     'status_kepegawaian' => strtolower($data['status_kepegawaian'] ?? 'tetap'),
                     'telepon' => $data['telepon'],
                     'email' => $data['email'],
@@ -238,6 +260,7 @@ class MasterDataImportService
                     'tanggal_masuk' => $data['tanggal_masuk'],
                     'is_aktif' => true,
                 ]);
+                $karyawan->syncRoles($parsedRoles);
 
                 $imported++;
             }
@@ -259,6 +282,11 @@ class MasterDataImportService
                 'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage()
             ];
         }
+    }
+
+    public function importGuru(UploadedFile $file): array
+    {
+        return $this->importKaryawan($file, true);
     }
 
     // ================= KELAS =================
@@ -289,7 +317,7 @@ class MasterDataImportService
         $errors = [];
         $unitsCache = Unit::pluck('id', 'kode_unit')->toArray();
         $taCache = TahunAjaran::pluck('id', 'kode')->toArray();
-        $karyawanCache = Karyawan::whereNotNull('nip')->pluck('id', 'nip')->toArray();
+        $karyawanCache = Karyawan::withRole('guru')->whereNotNull('nip')->pluck('id', 'nip')->toArray();
 
         DB::beginTransaction();
         try {

@@ -111,7 +111,7 @@ class BiAnalyticsService
         $karyawanBase = $this->karyawanQuery($scope);
         $totalKaryawan = (clone $karyawanBase)->count();
         $pendidikCount = (clone $karyawanBase)
-            ->whereIn('role', ['guru', 'kepala_sekolah'])
+            ->withAnyRole(['guru', 'kepala_sekolah'])
             ->count();
 
         $kelasBase = $this->kelasQuery($scope);
@@ -290,7 +290,7 @@ class BiAnalyticsService
         $totalKaryawan = (clone $karyawanBase)->count();
         $aktifKaryawan = (clone $karyawanBase)->where('is_aktif', true)->count();
         $pendidikCount = (clone $karyawanBase)
-            ->whereIn('role', ['guru', 'kepala_sekolah'])
+            ->withAnyRole(['guru', 'kepala_sekolah'])
             ->count();
         $tendikCount = $totalKaryawan - $pendidikCount;
 
@@ -304,7 +304,7 @@ class BiAnalyticsService
         $sdmCounts = (clone $karyawanBase)
             ->select('unit_id')
             ->selectRaw('COUNT(*) as total')
-            ->selectRaw("SUM(CASE WHEN role IN ('guru', 'kepala_sekolah') THEN 1 ELSE 0 END) as pendidik")
+            ->selectRaw("SUM(CASE WHEN role IN ('guru', 'kepala_sekolah') OR EXISTS (SELECT 1 FROM karyawan_roles kr WHERE kr.karyawan_id = karyawan.id AND kr.role IN ('guru', 'kepala_sekolah')) THEN 1 ELSE 0 END) as pendidik")
             ->groupBy('unit_id')
             ->get()
             ->keyBy('unit_id');

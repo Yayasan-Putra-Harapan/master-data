@@ -21,7 +21,7 @@ class KaryawanRequest extends FormRequest
             return true;
         }
 
-        $karyawan = $this->route('karyawan');
+        $karyawan = $this->route('karyawan') ?? $this->route('guru');
         if ($karyawan) {
             $karyawanModel = $karyawan instanceof \App\Models\Karyawan ? $karyawan : \App\Models\Karyawan::find($karyawan);
             if ($karyawanModel && !$user->canAccessUnit($karyawanModel->unit_id)) {
@@ -36,9 +36,39 @@ class KaryawanRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $roles = $this->input('roles');
+        $role = $this->input('role');
+
+        if (is_array($roles)) {
+            $roles = array_values(array_unique(array_filter(array_map(
+                fn ($r) => is_string($r) ? strtolower(trim($r)) : '',
+                $roles
+            ))));
+            if ($role && !in_array(strtolower(trim((string) $role)), $roles, true)) {
+                array_unshift($roles, strtolower(trim((string) $role)));
+            }
+            if (!$role && !empty($roles)) {
+                $role = $roles[0];
+            }
+            $this->merge([
+                'role' => $role,
+                'roles' => $roles,
+            ]);
+        } elseif (is_string($role) && $role !== '') {
+            $normalizedRole = strtolower(trim($role));
+            $this->merge([
+                'role' => $normalizedRole,
+                'roles' => [$normalizedRole],
+            ]);
+        }
+    }
+
     public function rules(): array
     {
-        $karyawanId = $this->route('karyawan') ? ($this->route('karyawan') instanceof \App\Models\Karyawan ? $this->route('karyawan')->id : $this->route('karyawan')) : null;
+        $routeModel = $this->route('karyawan') ?? $this->route('guru');
+        $karyawanId = $routeModel ? ($routeModel instanceof \App\Models\Karyawan ? $routeModel->id : $routeModel) : null;
 
         return [
             'nip' => ['nullable', 'string', 'max:30', \Illuminate\Validation\Rule::unique('karyawan', 'nip')->ignore($karyawanId)],
@@ -49,7 +79,9 @@ class KaryawanRequest extends FormRequest
             'tempat_lahir' => ['nullable', 'string', 'max:100'],
             'tanggal_lahir' => ['required', 'date', 'before_or_equal:-17 years'],
             'unit_id' => ['required', 'exists:units,id'],
-            'role' => ['required', \Illuminate\Validation\Rule::in(['guru', 'staf', 'kepala_sekolah', 'ketua_yayasan', 'keuangan', 'administrasi'])],
+            'role' => ['required', \Illuminate\Validation\Rule::in(\App\Models\Karyawan::ALL_ROLES)],
+            'roles' => ['nullable', 'array', 'min:1'],
+            'roles.*' => [\Illuminate\Validation\Rule::in(\App\Models\Karyawan::ALL_ROLES)],
             'status_kepegawaian' => ['required', \Illuminate\Validation\Rule::in(['tetap', 'kontrak', 'honorer'])],
             'telepon' => ['required', 'string', 'regex:/^(\+62|62|0)[0-9]{8,15}$/'],
             'email' => ['required', 'email', 'max:100', \Illuminate\Validation\Rule::unique('karyawan', 'email')->ignore($karyawanId)],

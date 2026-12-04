@@ -18,6 +18,9 @@ class KaryawanApiController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $filters = $request->only(['search', 'unit_id', 'role', 'is_aktif']);
+        if (!$request->boolean('include_guru') && empty($filters['role'])) {
+            $filters['scope'] = 'karyawan';
+        }
         $perPage = (int)$request->input('per_page', 15);
         $karyawan = $this->karyawanService->getPaginated($filters, $perPage);
 
@@ -28,21 +31,21 @@ class KaryawanApiController extends Controller
     {
         $item = $this->karyawanService->create($request->validated());
 
-        return (new KaryawanResource($item->load('unit')))
+        return (new KaryawanResource($item->load(['unit', 'roles'])))
             ->response()
             ->setStatusCode(201);
     }
 
     public function show(Karyawan $karyawan): KaryawanResource
     {
-        return new KaryawanResource($karyawan->load('unit'));
+        return new KaryawanResource($karyawan->load(['unit', 'roles']));
     }
 
     public function update(KaryawanRequest $request, Karyawan $karyawan): KaryawanResource
     {
         $updated = $this->karyawanService->update($karyawan, $request->validated());
 
-        return new KaryawanResource($updated->load('unit'));
+        return new KaryawanResource($updated->load(['unit', 'roles']));
     }
 
     public function destroy(Karyawan $karyawan): JsonResponse

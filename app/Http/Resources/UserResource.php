@@ -20,6 +20,7 @@ class UserResource extends JsonResource
             'username' => $this->username,
             'email' => $this->email,
             'role' => $this->role,
+            'roles' => $this->whenLoaded('karyawan', fn () => $this->karyawan?->role_list ?? [$this->role], [$this->role]),
             'unit_id' => $this->unit_id,
             'unit' => new UnitResource($this->whenLoaded('unit')),
             'is_aktif' => (bool) $this->is_aktif,

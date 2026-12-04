@@ -27,7 +27,8 @@ class DashboardController extends Controller
         $unitId = $isOperator ? $user->unit_id : null;
 
         $siswaQuery = Siswa::query();
-        $karyawanQuery = Karyawan::query();
+        $guruQuery = Karyawan::query()->withRole('guru');
+        $karyawanQuery = Karyawan::query()->withAnyRole(Karyawan::NON_GURU_ROLES);
         $kelasQuery = Kelas::query();
         $bangunanQuery = Bangunan::query();
         $ruangQuery = Ruang::query();
@@ -37,6 +38,7 @@ class DashboardController extends Controller
 
         if ($isOperator && $unitId) {
             $siswaQuery->where('unit_id', $unitId);
+            $guruQuery->where('unit_id', $unitId);
             $karyawanQuery->where('unit_id', $unitId);
             $kelasQuery->where('unit_id', $unitId);
             $bangunanQuery->where('unit_id', $unitId);
@@ -49,6 +51,7 @@ class DashboardController extends Controller
         $metrics = [
             'total_units' => $isOperator ? 1 : Unit::count(),
             'total_siswa' => $siswaQuery->count(),
+            'total_guru' => $guruQuery->count(),
             'total_karyawan' => $karyawanQuery->count(),
             'total_orang_tua' => OrangTua::count(),
             'total_tahun_ajaran' => TahunAjaran::count(),
@@ -60,7 +63,15 @@ class DashboardController extends Controller
             'total_vendor' => Vendor::count(),
         ];
 
-        $unitsSummary = $unitsQuery->withCount(['siswa', 'karyawan', 'kelas', 'bangunan', 'mataPelajaran', 'ekstrakurikuler'])
+        $unitsSummary = $unitsQuery->withCount([
+            'siswa',
+            'karyawan as guru_count' => fn ($q) => $q->withRole('guru'),
+            'karyawan as karyawan_count' => fn ($q) => $q->withAnyRole(Karyawan::NON_GURU_ROLES),
+            'kelas',
+            'bangunan',
+            'mataPelajaran',
+            'ekstrakurikuler',
+        ])
             ->get()
             ->map(function ($unit) {
                 return [
@@ -69,6 +80,7 @@ class DashboardController extends Controller
                     'nama_unit' => $unit->nama_unit,
                     'jenjang' => $unit->jenjang,
                     'siswa_count' => $unit->siswa_count,
+                    'guru_count' => $unit->guru_count,
                     'karyawan_count' => $unit->karyawan_count,
                     'kelas_count' => $unit->kelas_count,
                     'bangunan_count' => $unit->bangunan_count,

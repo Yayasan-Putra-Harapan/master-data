@@ -1,9 +1,19 @@
+export type PegawaiRole =
+    | 'guru'
+    | 'pustakawan'
+    | 'ketua_yayasan'
+    | 'kepala_sekolah'
+    | 'staf'
+    | 'keuangan'
+    | 'administrasi';
+
 export interface User {
     id: number;
     name: string;
     username?: string | null;
     email: string;
     role: string;
+    roles?: string[];
     unit_id?: number | null;
     unit?: Unit | null;
     is_aktif?: boolean;
@@ -67,7 +77,9 @@ export interface Karyawan {
     tanggal_lahir: string;
     unit_id: number;
     unit?: Unit;
-    role: 'guru' | 'staf' | 'kepala_sekolah' | 'ketua_yayasan' | 'keuangan' | 'administrasi';
+    role: PegawaiRole;
+    roles?: PegawaiRole[];
+    role_list?: PegawaiRole[];
     status_kepegawaian: 'tetap' | 'kontrak' | 'honorer';
     telepon: string;
     email: string;

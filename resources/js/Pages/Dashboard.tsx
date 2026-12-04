@@ -23,6 +23,7 @@ interface Props {
     metrics: {
         total_units: number;
         total_siswa: number;
+        total_guru: number;
         total_karyawan: number;
         total_orang_tua: number;
         total_tahun_ajaran: number;
@@ -39,6 +40,7 @@ interface Props {
         nama_unit: string;
         jenjang: string;
         siswa_count: number;
+        guru_count: number;
         karyawan_count: number;
         kelas_count: number;
         bangunan_count: number;
@@ -68,9 +70,18 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
             bg: 'bg-emerald-50 dark:bg-emerald-950/40',
         },
         {
-            title: 'Karyawan & Guru',
+            title: 'Data Guru',
+            value: metrics.total_guru,
+            desc: 'Tenaga pendidik',
+            icon: UserCheck,
+            href: route('guru.index'),
+            color: 'text-indigo-600 dark:text-indigo-400',
+            bg: 'bg-indigo-50 dark:bg-indigo-950/40',
+        },
+        {
+            title: 'Data Karyawan',
             value: metrics.total_karyawan,
-            desc: 'Tenaga pendidik & staf',
+            desc: 'Pustakawan & tendik',
             icon: Users,
             href: route('karyawan.index'),
             color: 'text-purple-600 dark:text-purple-400',
@@ -137,7 +148,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
             header={
                 <div className="flex items-center gap-2">
                     <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                        Dashboard Ikhtisar MDM (11 Entitas)
+                        Dashboard Ikhtisar MDM (12 Entitas)
                     </h2>
                 </div>
             }
@@ -150,7 +161,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                         Entitas Utama (Core)
                     </h3>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                         {coreStats.map((item) => {
                             const Icon = item.icon;
                             return (
@@ -234,6 +245,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
                                         <TableHead>Nama Unit Pendidikan</TableHead>
                                         <TableHead>Jenjang</TableHead>
                                         <TableHead className="text-right">Siswa</TableHead>
+                                        <TableHead className="text-right">Guru</TableHead>
                                         <TableHead className="text-right">Karyawan</TableHead>
                                         <TableHead className="text-right">Rombel</TableHead>
                                         <TableHead className="text-right">Gedung</TableHead>
@@ -253,6 +265,9 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
                                             </TableCell>
                                             <TableCell className="text-right font-semibold">
                                                 {unit.siswa_count}
+                                            </TableCell>
+                                            <TableCell className="text-right font-semibold">
+                                                {unit.guru_count}
                                             </TableCell>
                                             <TableCell className="text-right font-semibold">
                                                 {unit.karyawan_count}

@@ -95,7 +95,13 @@ export default function AuthenticatedLayout({
             current: route().current('siswa.*'),
         },
         {
-            name: 'Karyawan & Guru',
+            name: 'Data Guru',
+            href: route('guru.index'),
+            icon: UserCheck,
+            current: route().current('guru.*'),
+        },
+        {
+            name: 'Data Karyawan',
             href: route('karyawan.index'),
             icon: Users,
             current: route().current('karyawan.*'),
@@ -103,7 +109,7 @@ export default function AuthenticatedLayout({
         {
             name: 'Orang Tua / Wali',
             href: route('orang-tua.index'),
-            icon: UserCheck,
+            icon: UserIcon,
             current: route().current('orang-tua.*'),
         },
     ];
@@ -199,6 +205,8 @@ export default function AuthenticatedLayout({
                 return unitKode ? `Operator ${unitKode}` : 'Operator Unit';
             case 'guru':
                 return unitKode ? `Guru ${unitKode}` : 'Guru';
+            case 'pustakawan':
+                return unitKode ? `Pustakawan ${unitKode}` : 'Pustakawan';
             case 'staf':
                 return unitKode ? `Staf ${unitKode}` : 'Staf Unit';
             case 'administrasi':

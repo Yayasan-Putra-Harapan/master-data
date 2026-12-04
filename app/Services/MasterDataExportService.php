@@ -100,23 +100,33 @@ class MasterDataExportService
     // ================= KARYAWAN =================
     public function exportKaryawan(array $filters = []): StreamedResponse
     {
-        $query = Karyawan::query()->with('unit');
+        $query = Karyawan::query()->with(['unit', 'roles:id,karyawan_id,role']);
 
         if (!empty($filters['unit_id'])) {
             $query->where('unit_id', $filters['unit_id']);
         }
+        if (!empty($filters['scope'])) {
+            if ($filters['scope'] === 'guru') {
+                $query->withRole('guru');
+            } elseif ($filters['scope'] === 'karyawan') {
+                $query->withAnyRole(Karyawan::NON_GURU_ROLES);
+            }
+        }
         if (!empty($filters['role'])) {
-            $query->where('role', $filters['role']);
+            $query->withRole($filters['role']);
         }
         if (!empty($filters['search'])) {
             $s = $filters['search'];
             $query->where(function ($q) use ($s) {
                 $q->where('nama', 'like', "%{$s}%")
+                  ->orWhere('nip', 'like', "%{$s}%")
+                  ->orWhere('nuptk', 'like', "%{$s}%")
                   ->orWhere('nik', 'like', "%{$s}%");
             });
         }
 
-        $filename = 'data-karyawan-' . date('Y-m-d-His') . '.csv';
+        $prefix = ($filters['scope'] ?? '') === 'guru' ? 'data-guru-' : 'data-karyawan-';
+        $filename = $prefix . date('Y-m-d-His') . '.csv';
 
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
@@ -125,7 +135,7 @@ class MasterDataExportService
             fputcsv($out, [
                 'ID', 'NIK', 'NIP', 'NUPTK', 'Nama Lengkap', 'Gender',
                 'Tempat Lahir', 'Tanggal Lahir', 'Kode Unit', 'Unit Sekolah',
-                'Peran', 'Status Kerja', 'Telepon', 'Email', 'Pendidikan', 'Tanggal Masuk', 'Status Aktif'
+                'Peran', 'Semua Peran', 'Status Kerja', 'Telepon', 'Email', 'Pendidikan', 'Tanggal Masuk', 'Status Aktif'
             ]);
 
             $query->chunk(500, function ($rows) use ($out) {
@@ -142,6 +152,7 @@ class MasterDataExportService
                         $k->unit?->kode_unit ?: '',
                         $k->unit?->nama_unit ?: '',
                         $k->role,
+                        implode(',', $k->role_list),
                         $k->status_kepegawaian,
                         $k->telepon,
                         $k->email,
@@ -165,7 +176,35 @@ class MasterDataExportService
             fputs($out, "\xEF\xBB\xBF");
             fputcsv($out, [
                 'nik', 'nip', 'nuptk', 'nama', 'jenis_kelamin', 'tempat_lahir',
-                'tanggal_lahir', 'kode_unit', 'role', 'status_kepegawaian', 'telepon', 'email',
+                'tanggal_lahir', 'kode_unit', 'role', 'roles', 'status_kepegawaian', 'telepon', 'email',
+                'pendidikan_terakhir', 'tanggal_masuk', 'alamat'
+            ]);
+            fputcsv($out, [
+                '3302010101850002', '198501012010011002', '', 'Budi Santoso, S.Sos.', 'L', 'Banyumas',
+                '1985-04-15', 'SMP', 'pustakawan', 'pustakawan', 'tetap', '081234567891', 'budi.pustakawan@yayasan.ac.id',
+                'S1 Ilmu Perpustakaan', '2018-08-01', 'Jl. Suparno No. 45, Purwokerto'
+            ]);
+            fclose($out);
+        }, 'template-impor-karyawan.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    public function exportGuru(array $filters = []): StreamedResponse
+    {
+        $filters['scope'] = 'guru';
+
+        return $this->exportKaryawan($filters);
+    }
+
+    public function templateGuru(): StreamedResponse
+    {
+        return response()->streamDownload(function () {
+            $out = fopen('php://output', 'w');
+            fputs($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'nik', 'nip', 'nuptk', 'nama', 'jenis_kelamin', 'tempat_lahir',
+                'tanggal_lahir', 'kode_unit', 'roles', 'status_kepegawaian', 'telepon', 'email',
                 'pendidikan_terakhir', 'tanggal_masuk', 'alamat'
             ]);
             fputcsv($out, [
@@ -174,7 +213,7 @@ class MasterDataExportService
                 'S1 Pendidikan Matematika', '2015-08-01', 'Jl. Suparno No. 45, Purwokerto'
             ]);
             fclose($out);
-        }, 'template-impor-karyawan.csv', [
+        }, 'template-impor-guru.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }

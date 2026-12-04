@@ -27,6 +27,7 @@ class KaryawanController extends Controller
     {
         $user = $request->user();
         $filters = $request->only(['search', 'unit_id', 'role', 'is_aktif', 'per_page']);
+        $filters['scope'] = 'karyawan';
 
         if ($user && $user->isOperator()) {
             $filters['unit_id'] = (string) $user->unit_id;
@@ -97,6 +98,7 @@ class KaryawanController extends Controller
     public function export(Request $request): StreamedResponse
     {
         $filters = $request->all();
+        $filters['scope'] = 'karyawan';
         if ($request->user() && $request->user()->isOperator()) {
             $filters['unit_id'] = $request->user()->unit_id;
         }
@@ -136,7 +138,7 @@ class KaryawanController extends Controller
     {
         abort_if(!$request->user()->canAccessUnit($karyawan->unit_id), 403, 'Akses ditolak. Anda tidak memiliki wewenang pada data unit ini.');
 
-        $karyawan->load('unit');
+        $karyawan->load(['unit', 'roles']);
 
         return Inertia::render('Karyawan/Cetak', [
             'karyawan' => $karyawan,

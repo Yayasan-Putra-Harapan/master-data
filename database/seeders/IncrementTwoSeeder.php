@@ -150,7 +150,7 @@ class IncrementTwoSeeder extends Seeder
             $taYear = $ta->tanggal_mulai->format('Y');
 
             foreach ($units as $unit) {
-                $guruList = Karyawan::where('unit_id', $unit->id)->where('role', 'guru')->get();
+                $guruList = Karyawan::where('unit_id', $unit->id)->withRole('guru')->get();
                 $tingkatOptions = match ($unit->jenjang) {
                     'PG' => [1],
                     'TK' => [1, 2],
