@@ -21,8 +21,6 @@ class Karyawan extends Model
         'ketua_yayasan',
         'kepala_sekolah',
         'staf',
-        'keuangan',
-        'administrasi',
     ];
 
     public const NON_GURU_ROLES = [
@@ -30,8 +28,6 @@ class Karyawan extends Model
         'ketua_yayasan',
         'kepala_sekolah',
         'staf',
-        'keuangan',
-        'administrasi',
     ];
 
     protected $table = 'karyawan';

@@ -86,8 +86,6 @@ const EXTRA_ROLES: { value: PegawaiRole; label: string }[] = [
     { value: 'kepala_sekolah', label: 'Kepala Sekolah' },
     { value: 'ketua_yayasan', label: 'Ketua Yayasan' },
     { value: 'staf', label: 'Staf' },
-    { value: 'keuangan', label: 'Keuangan' },
-    { value: 'administrasi', label: 'Administrasi' },
 ];
 
 export default function GuruIndex({ guru, units, filters }: Props) {

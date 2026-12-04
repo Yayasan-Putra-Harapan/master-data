@@ -209,14 +209,10 @@ export default function AuthenticatedLayout({
                 return unitKode ? `Pustakawan ${unitKode}` : 'Pustakawan';
             case 'staf':
                 return unitKode ? `Staf ${unitKode}` : 'Staf Unit';
-            case 'administrasi':
-                return unitKode ? `Administrasi ${unitKode}` : 'Staf Administrasi';
             case 'kepala_sekolah':
                 return unitKode ? `Kepala Sekolah ${unitKode}` : 'Kepala Sekolah';
             case 'ketua_yayasan':
                 return 'Ketua Yayasan';
-            case 'keuangan':
-                return unitKode ? `Keuangan ${unitKode}` : 'Keuangan';
             case 'siswa':
                 return unitKode ? `Siswa ${unitKode}` : 'Siswa';
             case 'orang_tua':

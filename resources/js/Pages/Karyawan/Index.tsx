@@ -303,7 +303,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                 Direktori Tenaga Kependidikan & Manajemen
                             </CardTitle>
                             <p className="text-xs text-muted-foreground">
-                                Data pustakawan, pimpinan, keuangan, administrasi, dan staf seluruh unit yayasan
+                                Data pustakawan, pimpinan, dan staf kependidikan seluruh unit yayasan
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -381,8 +381,6 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                         <SelectItem value="kepala_sekolah">Kepala Sekolah</SelectItem>
                                         <SelectItem value="ketua_yayasan">Ketua Yayasan</SelectItem>
                                         <SelectItem value="staf">Staf</SelectItem>
-                                        <SelectItem value="keuangan">Keuangan</SelectItem>
-                                        <SelectItem value="administrasi">Administrasi</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -937,8 +935,6 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                         <SelectItem value="kepala_sekolah">Kepala Sekolah</SelectItem>
                                         <SelectItem value="ketua_yayasan">Ketua Yayasan</SelectItem>
                                         <SelectItem value="staf">Staf</SelectItem>
-                                        <SelectItem value="keuangan">Keuangan</SelectItem>
-                                        <SelectItem value="administrasi">Administrasi</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>

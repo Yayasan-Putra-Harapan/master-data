@@ -122,7 +122,7 @@ export default function BiSdm({
                     <BiKpiCard
                         title="Tenaga Kependidikan"
                         value={formatNumber(kpis.tendik_count)}
-                        description="Administrasi, keuangan, & staf"
+                        description="Pustakawan, ketua yayasan, & staf"
                         icon={Briefcase}
                     />
                     <BiKpiCard

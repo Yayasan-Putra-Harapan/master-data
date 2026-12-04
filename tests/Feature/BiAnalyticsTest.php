@@ -118,7 +118,7 @@ test('bi analytics service accurately aggregates occupancy, sdm, and sarpras acr
     ]);
     Karyawan::factory()->create([
         'unit_id' => $unit->id,
-        'role' => 'administrasi',
+        'role' => 'staf',
         'status_kepegawaian' => 'kontrak',
         'pendidikan_terakhir' => 'D3',
         'is_aktif' => true,

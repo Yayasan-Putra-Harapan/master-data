@@ -30,7 +30,7 @@ class KaryawanFactory extends Factory
             'tempat_lahir' => $this->faker->city(),
             'tanggal_lahir' => $this->faker->dateTimeBetween('-55 years', '-23 years')->format('Y-m-d'),
             'unit_id' => \App\Models\Unit::inRandomOrder()->value('id') ?? \App\Models\Unit::factory(),
-            'role' => $this->faker->randomElement(['guru', 'pustakawan', 'staf', 'kepala_sekolah', 'keuangan', 'administrasi']),
+            'role' => $this->faker->randomElement(['guru', 'pustakawan', 'staf', 'kepala_sekolah']),
             'status_kepegawaian' => $this->faker->randomElement(['tetap', 'kontrak', 'honorer']),
             'telepon' => $this->faker->numerify('08##########'),
             'email' => $this->faker->unique()->safeEmail(),

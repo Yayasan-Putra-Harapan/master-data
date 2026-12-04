@@ -3,9 +3,7 @@ export type PegawaiRole =
     | 'pustakawan'
     | 'ketua_yayasan'
     | 'kepala_sekolah'
-    | 'staf'
-    | 'keuangan'
-    | 'administrasi';
+    | 'staf';
 
 export interface User {
     id: number;
