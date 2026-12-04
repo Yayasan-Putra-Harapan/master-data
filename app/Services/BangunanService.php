@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Bangunan;
+use App\Rules\PoligonGeoJson;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class BangunanService
@@ -32,13 +33,23 @@ class BangunanService
 
     public function create(array $data): Bangunan
     {
-        return Bangunan::create($data);
+        return Bangunan::create($this->normalisasiArea($data));
     }
 
     public function update(Bangunan $item, array $data): Bangunan
     {
-        $item->update($data);
+        $item->update($this->normalisasiArea($data));
         return $item;
+    }
+
+    /** Area yang sudah divalidasi disimpan dalam bentuk baku (angka float, 7 desimal). */
+    private function normalisasiArea(array $data): array
+    {
+        if (array_key_exists('area', $data)) {
+            $data['area'] = PoligonGeoJson::normalisasi($data['area']);
+        }
+
+        return $data;
     }
 
     public function delete(Bangunan $item): bool

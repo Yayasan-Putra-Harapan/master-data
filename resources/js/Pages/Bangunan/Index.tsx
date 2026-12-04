@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Bangunan, PaginatedData } from '@/types';
 import Pagination from '@/Components/Pagination';
 import CsvFileDropzone from '@/Components/CsvFileDropzone';
@@ -52,6 +52,7 @@ import {
     Download,
     Upload,
     MapPin,
+    Map as IkonPeta,
 } from 'lucide-react';
 
 interface Props {
@@ -97,7 +98,8 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
         unit_id: units[0]?.id?.toString() || '',
         jumlah_lantai: 1,
         luas: '' as string | number,
-        koordinat: '',
+        latitude: '' as string | number,
+        longitude: '' as string | number,
         kondisi: 'baik' as Bangunan['kondisi'],
         keterangan: '',
     });
@@ -136,7 +138,8 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
             unit_id: item.unit_id.toString(),
             jumlah_lantai: item.jumlah_lantai,
             luas: item.luas || '',
-            koordinat: item.koordinat || '',
+            latitude: item.latitude ?? '',
+            longitude: item.longitude ?? '',
             kondisi: item.kondisi,
             keterangan: item.keterangan || '',
         });
@@ -324,7 +327,7 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                                         <TableHead>Unit</TableHead>
                                         <TableHead className="text-center">Lantai</TableHead>
                                         <TableHead>Luas Bangunan</TableHead>
-                                        <TableHead>Koordinat</TableHead>
+                                        <TableHead>Lokasi</TableHead>
                                         <TableHead className="text-center">Ruangan</TableHead>
                                         <TableHead>Kondisi</TableHead>
                                         <TableHead className="text-right">Aksi</TableHead>
@@ -363,20 +366,31 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                                                     {item.luas ? `${item.luas} m²` : '-'}
                                                 </TableCell>
                                                 <TableCell className="text-xs">
-                                                    {item.koordinat ? (
+                                                    {item.latitude != null && item.longitude != null ? (
                                                         <a
-                                                            href={`https://www.google.com/maps?q=${encodeURIComponent(item.koordinat)}`}
+                                                            href={`https://www.google.com/maps?q=${item.latitude},${item.longitude}`}
                                                             target="_blank"
                                                             rel="noreferrer"
                                                             className="inline-flex items-center gap-1 font-mono text-primary hover:underline"
                                                             title="Buka di Google Maps"
                                                         >
                                                             <MapPin className="h-3 w-3 shrink-0" />
-                                                            <span>{item.koordinat}</span>
+                                                            <span>
+                                                                {item.latitude}, {item.longitude}
+                                                            </span>
                                                         </a>
                                                     ) : (
-                                                        <span className="text-muted-foreground">-</span>
+                                                        <span className="text-muted-foreground">Titik belum diisi</span>
                                                     )}
+                                                    <div className="mt-1">
+                                                        {item.area ? (
+                                                            <Badge variant="secondary" className="text-[10px]">
+                                                                Area {item.area.coordinates[0].length - 1} titik
+                                                            </Badge>
+                                                        ) : (
+                                                            <span className="text-muted-foreground">Area belum digambar</span>
+                                                        )}
+                                                    </div>
                                                 </TableCell>
                                                 <TableCell className="text-center font-medium">
                                                     {item.ruang_count ?? 0} Ruang
@@ -384,6 +398,17 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                                                 <TableCell>{getKondisiBadge(item.kondisi)}</TableCell>
                                                 <TableCell className="text-right">
                                                     <div className="flex justify-end gap-1">
+                                                        <Button
+                                                            asChild
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                                            title="Atur area di peta"
+                                                        >
+                                                            <Link href={route('bangunan.area', item.id)}>
+                                                                <IkonPeta className="h-4 w-4" />
+                                                            </Link>
+                                                        </Button>
                                                         <Button
                                                             variant="ghost"
                                                             size="icon"
@@ -571,17 +596,38 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="space-y-1">
-                            <Label htmlFor="koordinat">Koordinat (Lat, Lng)</Label>
-                            <Input
-                                id="koordinat"
-                                placeholder="Contoh: -7.4243, 109.2396"
-                                value={data.koordinat}
-                                onChange={(e) => setData('koordinat', e.target.value)}
-                            />
-                            {errors.koordinat && (
-                                <p className="text-xs text-destructive">{errors.koordinat}</p>
-                            )}
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-1">
+                                <Label htmlFor="latitude">Latitude</Label>
+                                <Input
+                                    id="latitude"
+                                    type="number"
+                                    step="any"
+                                    placeholder="Contoh: -7.4243"
+                                    value={data.latitude}
+                                    onChange={(e) => setData('latitude', e.target.value)}
+                                />
+                                {errors.latitude && (
+                                    <p className="text-xs text-destructive">{errors.latitude}</p>
+                                )}
+                            </div>
+                            <div className="space-y-1">
+                                <Label htmlFor="longitude">Longitude</Label>
+                                <Input
+                                    id="longitude"
+                                    type="number"
+                                    step="any"
+                                    placeholder="Contoh: 109.2396"
+                                    value={data.longitude}
+                                    onChange={(e) => setData('longitude', e.target.value)}
+                                />
+                                {errors.longitude && (
+                                    <p className="text-xs text-destructive">{errors.longitude}</p>
+                                )}
+                            </div>
+                            <p className="col-span-2 text-xs text-muted-foreground">
+                                Titik penanda bangunan. Batas area digambar lewat tombol peta di tabel.
+                            </p>
                         </div>
 
                         <div className="space-y-1">

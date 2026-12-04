@@ -17,7 +17,11 @@ class BangunanResource extends JsonResource
             'unit' => new UnitResource($this->whenLoaded('unit')),
             'jumlah_lantai' => $this->jumlah_lantai,
             'luas' => $this->luas,
-            'koordinat' => $this->koordinat,
+            // Titik penanda bangunan.
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
+            // Batas bangunan: GeoJSON Polygon (RFC 7946), posisi [longitude, latitude], ring tertutup.
+            'area' => $this->area,
             'kondisi' => $this->kondisi,
             'keterangan' => $this->keterangan,
             'total_ruang' => $this->whenCounted('ruang'),

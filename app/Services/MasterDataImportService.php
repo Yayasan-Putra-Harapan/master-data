@@ -12,6 +12,7 @@ use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use App\Models\Unit;
 use App\Models\Vendor;
+use App\Rules\PoligonGeoJson;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -471,21 +472,25 @@ class MasterDataImportService
 
                 $unitId = $unitsCache[strtoupper($data['kode_unit'] ?? '')] ?? null;
                 $kondisi = strtolower($data['kondisi'] ?? 'baik');
+                $lokasi = $this->lokasiBangunan($data);
 
                 $validator = Validator::make([
                     'kode_bangunan' => $data['kode_bangunan'] ?? null,
                     'nama_bangunan' => $data['nama_bangunan'] ?? null,
                     'unit_id' => $unitId,
                     'jumlah_lantai' => (int)($data['jumlah_lantai'] ?? 1),
-                    'koordinat' => !empty($data['koordinat']) ? $data['koordinat'] : null,
                     'kondisi' => $kondisi,
-                ], [
+                ] + $lokasi, [
                     'kode_bangunan' => ['required', 'string', 'max:30', 'unique:bangunan,kode_bangunan'],
                     'nama_bangunan' => ['required', 'string', 'max:100'],
                     'unit_id' => ['required', 'exists:units,id'],
                     'jumlah_lantai' => ['required', 'integer', 'between:1,10'],
-                    'koordinat' => ['nullable', 'string', 'max:100'],
+                    'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+                    'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+                    'area' => ['nullable', 'array', new PoligonGeoJson],
                     'kondisi' => ['required', 'in:baik,rusak_ringan,rusak_berat'],
+                ], [
+                    'area.array' => 'Kolom area harus berisi GeoJSON Polygon yang valid.',
                 ]);
 
                 if ($validator->fails()) {
@@ -499,7 +504,9 @@ class MasterDataImportService
                     'unit_id' => $unitId,
                     'jumlah_lantai' => (int)$data['jumlah_lantai'],
                     'luas' => !empty($data['luas']) ? (float)$data['luas'] : null,
-                    'koordinat' => !empty($data['koordinat']) ? $data['koordinat'] : null,
+                    'latitude' => $lokasi['latitude'],
+                    'longitude' => $lokasi['longitude'],
+                    'area' => is_array($lokasi['area']) ? PoligonGeoJson::normalisasi($lokasi['area']) : null,
                     'kondisi' => $kondisi,
                     'keterangan' => $data['keterangan'] ?? null,
                 ]);
@@ -515,6 +522,32 @@ class MasterDataImportService
             fclose($handle);
             return ['success' => false, 'message' => $e->getMessage()];
         }
+    }
+
+    /**
+     * Lokasi bangunan dari baris CSV: kolom latitude & longitude, atau kolom lama `koordinat`
+     * ("lat, lng") dari template sebelumnya. Kolom `area` berisi teks GeoJSON Polygon.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{latitude: mixed, longitude: mixed, area: mixed}
+     */
+    private function lokasiBangunan(array $data): array
+    {
+        $lat = ($data['latitude'] ?? '') !== '' ? $data['latitude'] : null;
+        $lng = ($data['longitude'] ?? '') !== '' ? $data['longitude'] : null;
+
+        if ($lat === null && $lng === null && !empty($data['koordinat'])
+            && preg_match('/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/', (string) $data['koordinat'], $m)) {
+            [$lat, $lng] = [$m[1], $m[2]];
+        }
+
+        $area = null;
+        if (!empty($data['area'])) {
+            // Teks yang bukan JSON dibiarkan apa adanya agar ditolak validasi dengan pesan yang jelas.
+            $area = json_decode((string) $data['area'], true) ?? $data['area'];
+        }
+
+        return ['latitude' => $lat, 'longitude' => $lng, 'area' => $area];
     }
 
     // ================= RUANG =================

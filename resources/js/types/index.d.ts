@@ -129,6 +129,15 @@ export interface Kelas {
     kapasitas: number;
 }
 
+/**
+ * GeoJSON Polygon (RFC 7946) dengan satu ring. Posisi [longitude, latitude], titik terakhir sama dengan
+ * titik pertama. Format kolom bangunan.area dan field `area` di API.
+ */
+export interface GeoJsonPolygon {
+    type: 'Polygon';
+    coordinates: [number, number][][];
+}
+
 export interface Bangunan {
     id: number;
     kode_bangunan: string;
@@ -137,7 +146,11 @@ export interface Bangunan {
     unit?: Unit;
     jumlah_lantai: number;
     luas?: number;
-    koordinat?: string | null;
+    /** Titik penanda bangunan. */
+    latitude?: number | null;
+    longitude?: number | null;
+    /** Batas bangunan (GeoJSON Polygon, posisi [lng, lat], ring tertutup). */
+    area?: GeoJsonPolygon | null;
     kondisi: 'baik' | 'rusak_ringan' | 'rusak_berat';
     keterangan?: string;
     ruang_count?: number;

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\PoligonGeoJson;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -45,7 +46,11 @@ class BangunanRequest extends FormRequest
             'unit_id' => ['required', 'exists:units,id'],
             'jumlah_lantai' => ['required', 'integer', 'between:1,10'],
             'luas' => ['nullable', 'numeric', 'min:0'],
-            'koordinat' => ['nullable', 'string', 'max:100'],
+            // Titik penanda; keduanya diisi atau keduanya kosong.
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            // Batas bangunan (GeoJSON Polygon). Tidak dikirim = tidak diubah; null = dihapus.
+            'area' => ['nullable', 'array', new PoligonGeoJson],
             'kondisi' => ['required', Rule::in(['baik', 'rusak_ringan', 'rusak_berat'])],
             'keterangan' => ['nullable', 'string', 'max:500'],
         ];
@@ -57,6 +62,10 @@ class BangunanRequest extends FormRequest
             'kode_bangunan.required' => 'Kode bangunan wajib diisi.',
             'kode_bangunan.unique' => 'Kode bangunan sudah digunakan.',
             'unit_id.exists' => 'Unit pendidikan yang dipilih tidak ditemukan.',
+            'latitude.between' => 'Latitude harus di antara -90 dan 90.',
+            'longitude.between' => 'Longitude harus di antara -180 dan 180.',
+            'latitude.required_with' => 'Latitude wajib diisi bila longitude diisi.',
+            'longitude.required_with' => 'Longitude wajib diisi bila latitude diisi.',
         ];
     }
 }

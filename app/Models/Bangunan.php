@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Lokasi bangunan:
+ *  - latitude & longitude: titik penanda (peta, tautan Google Maps).
+ *  - area: batas bangunan, GeoJSON Polygon (RFC 7946) dengan posisi [longitude, latitude] dan ring
+ *    tertutup, mis. {"type": "Polygon", "coordinates": [[[110.42, -6.99], ..., [110.42, -6.99]]]}.
+ *    Dipakai aplikasi lain (SiBoard, Presensi Pegawai) untuk geofencing presensi.
+ */
 class Bangunan extends Model
 {
     /** @use HasFactory<\Database\Factories\BangunanFactory> */
@@ -21,7 +28,9 @@ class Bangunan extends Model
         'unit_id',
         'jumlah_lantai',
         'luas',
-        'koordinat',
+        'latitude',
+        'longitude',
+        'area',
         'kondisi',
         'keterangan',
     ];
@@ -29,6 +38,9 @@ class Bangunan extends Model
     protected $casts = [
         'jumlah_lantai' => 'integer',
         'luas' => 'float',
+        'latitude' => 'float',
+        'longitude' => 'float',
+        'area' => 'array',
     ];
 
     public function unit(): BelongsTo

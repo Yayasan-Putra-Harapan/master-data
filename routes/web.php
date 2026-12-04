@@ -73,6 +73,8 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     Route::get('bangunan/export', [BangunanController::class, 'export'])->name('bangunan.export');
     Route::get('bangunan/template', [BangunanController::class, 'template'])->name('bangunan.template');
     Route::post('bangunan/import', [BangunanController::class, 'import'])->name('bangunan.import');
+    Route::get('bangunan/{bangunan}/area', [BangunanController::class, 'area'])->name('bangunan.area');
+    Route::put('bangunan/{bangunan}/area', [BangunanController::class, 'updateArea'])->name('bangunan.area.update');
     Route::resource('bangunan', BangunanController::class)->except(['create', 'edit', 'show']);
 
     // Ruang Bulk Import & Export

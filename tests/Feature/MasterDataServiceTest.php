@@ -302,12 +302,14 @@ test('authenticated user can export and import bangunan', function () {
     $this->actingAs($user)->get('/bangunan/export')->assertStatus(200);
     $this->actingAs($user)->get('/bangunan/template')->assertStatus(200);
 
-    $csv = "kode_bangunan,nama_bangunan,kode_unit,jumlah_lantai,luas,koordinat,kondisi,keterangan\n";
-    $csv .= "GDG-TEST-1,Gedung Uji Impor,{$unit->kode_unit},2,500,\"-7.4243, 109.2396\",baik,Catatan Uji\n";
+    $csv = "kode_bangunan,nama_bangunan,kode_unit,jumlah_lantai,luas,latitude,longitude,kondisi,keterangan\n";
+    $csv .= "GDG-TEST-1,Gedung Uji Impor,{$unit->kode_unit},2,500,-7.4243,109.2396,baik,Catatan Uji\n";
     $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('bangunan_test.csv', $csv);
 
     $this->actingAs($user)->post('/bangunan/import', ['file' => $file])->assertRedirect('/bangunan');
-    $this->assertDatabaseHas('bangunan', ['kode_bangunan' => 'GDG-TEST-1', 'koordinat' => '-7.4243, 109.2396']);
+    $bangunan = \App\Models\Bangunan::where('kode_bangunan', 'GDG-TEST-1')->sole();
+    expect($bangunan->latitude)->toBe(-7.4243)
+        ->and($bangunan->longitude)->toBe(109.2396);
 });
 
 test('authenticated user can export and import ruang', function () {

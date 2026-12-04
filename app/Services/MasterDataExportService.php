@@ -396,7 +396,7 @@ class MasterDataExportService
 
             fputcsv($out, [
                 'ID', 'Kode Bangunan', 'Nama Bangunan', 'Kode Unit', 'Unit Sekolah',
-                'Jumlah Lantai', 'Luas (m2)', 'Koordinat', 'Kondisi', 'Jumlah Ruang', 'Keterangan'
+                'Jumlah Lantai', 'Luas (m2)', 'Latitude', 'Longitude', 'Area (GeoJSON)', 'Kondisi', 'Jumlah Ruang', 'Keterangan'
             ]);
 
             $query->chunk(500, function ($rows) use ($out) {
@@ -409,7 +409,9 @@ class MasterDataExportService
                         $b->unit?->nama_unit ?: '',
                         $b->jumlah_lantai,
                         $b->luas ?: '',
-                        $b->koordinat ?: '',
+                        $b->latitude ?? '',
+                        $b->longitude ?? '',
+                        $b->area ? json_encode($b->area) : '',
                         $b->kondisi,
                         $b->ruang_count ?? 0,
                         $b->keterangan ?: '',
@@ -429,10 +431,13 @@ class MasterDataExportService
             $out = fopen('php://output', 'w');
             fputs($out, "\xEF\xBB\xBF");
             fputcsv($out, [
-                'kode_bangunan', 'nama_bangunan', 'kode_unit', 'jumlah_lantai', 'luas', 'koordinat', 'kondisi', 'keterangan'
+                'kode_bangunan', 'nama_bangunan', 'kode_unit', 'jumlah_lantai', 'luas', 'latitude', 'longitude', 'area', 'kondisi', 'keterangan'
             ]);
+            // area opsional: GeoJSON Polygon, posisi [longitude, latitude], titik akhir = titik awal.
             fputcsv($out, [
-                'GDG-SMP-B', 'Gedung Olahraga & Serbaguna', 'SMP', '2', '850', '-7.4243, 109.2396', 'baik', 'Fasilitas Indoor'
+                'GDG-SMP-B', 'Gedung Olahraga & Serbaguna', 'SMP', '2', '850', '-7.4243', '109.2396',
+                '{"type":"Polygon","coordinates":[[[109.2394,-7.4245],[109.2398,-7.4245],[109.2398,-7.4241],[109.2394,-7.4241],[109.2394,-7.4245]]]}',
+                'baik', 'Fasilitas Indoor'
             ]);
             fclose($out);
         }, 'template-impor-bangunan.csv', [
