@@ -1,6 +1,7 @@
 export type PegawaiRole =
     | 'guru'
     | 'pustakawan'
+    | 'musyrif'
     | 'ketua_yayasan'
     | 'kepala_sekolah'
     | 'staf';

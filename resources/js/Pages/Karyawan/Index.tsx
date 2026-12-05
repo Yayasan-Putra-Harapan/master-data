@@ -303,7 +303,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                 Direktori Tenaga Kependidikan & Manajemen
                             </CardTitle>
                             <p className="text-xs text-muted-foreground">
-                                Data pustakawan, pimpinan, dan staf kependidikan seluruh unit yayasan
+                                Data pustakawan, musyrif, pimpinan, dan staf kependidikan seluruh unit yayasan
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -378,6 +378,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                     <SelectContent>
                                         <SelectItem value="all">Semua Peran</SelectItem>
                                         <SelectItem value="pustakawan">Pustakawan</SelectItem>
+                                        <SelectItem value="musyrif">Musyrif</SelectItem>
                                         <SelectItem value="kepala_sekolah">Kepala Sekolah</SelectItem>
                                         <SelectItem value="ketua_yayasan">Ketua Yayasan</SelectItem>
                                         <SelectItem value="staf">Staf</SelectItem>
@@ -932,6 +933,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="pustakawan">Pustakawan</SelectItem>
+                                        <SelectItem value="musyrif">Musyrif</SelectItem>
                                         <SelectItem value="kepala_sekolah">Kepala Sekolah</SelectItem>
                                         <SelectItem value="ketua_yayasan">Ketua Yayasan</SelectItem>
                                         <SelectItem value="staf">Staf</SelectItem>

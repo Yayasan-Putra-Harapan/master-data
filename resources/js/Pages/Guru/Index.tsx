@@ -83,6 +83,7 @@ interface Props {
 
 const EXTRA_ROLES: { value: PegawaiRole; label: string }[] = [
     { value: 'pustakawan', label: 'Pustakawan' },
+    { value: 'musyrif', label: 'Musyrif' },
     { value: 'kepala_sekolah', label: 'Kepala Sekolah' },
     { value: 'ketua_yayasan', label: 'Ketua Yayasan' },
     { value: 'staf', label: 'Staf' },
@@ -977,7 +978,7 @@ export default function GuruIndex({ guru, units, filters }: Props) {
                                     Tugas / Peran Tambahan di Karyawan (Opsional)
                                 </div>
                                 <p className="text-[11px] text-muted-foreground">
-                                    Centang jika guru ini juga merangkap sebagai karyawan/staf (misal Pustakawan atau Kepala Sekolah).
+                                    Centang jika guru ini juga merangkap sebagai karyawan/staf (misal Pustakawan, Musyrif, atau Kepala Sekolah).
                                 </p>
                             </div>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">

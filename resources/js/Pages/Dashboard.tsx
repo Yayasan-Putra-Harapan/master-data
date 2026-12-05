@@ -81,7 +81,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
         {
             title: 'Data Karyawan',
             value: metrics.total_karyawan,
-            desc: 'Pustakawan & tendik',
+            desc: 'Pustakawan, musyrif, & tendik',
             icon: Users,
             href: route('karyawan.index'),
             color: 'text-purple-600 dark:text-purple-400',

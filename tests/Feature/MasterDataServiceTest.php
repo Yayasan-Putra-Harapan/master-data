@@ -1038,3 +1038,81 @@ test('guru and karyawan separation with pustakawan and multi-role works cleanly'
     expect(collect($karyawanApi)->pluck('nik'))->toContain('3302010101850099');
     expect(collect($karyawanApi)->pluck('nik'))->toContain('3302010101880077');
 });
+
+test('musyrif role works across karyawan, guru multi-role, api, import, and user provisioning', function () {
+    $admin = User::factory()->create(['role' => 'superadmin']);
+    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'BOARDING', 'jenjang' => 'BOARDING']);
+
+    // 1. Karyawan khusus Musyrif
+    $this->actingAs($admin)->post('/karyawan', [
+        'nik' => '3302010101900088',
+        'nama' => 'Ustadz Hasan Musyrif',
+        'jenis_kelamin' => 'L',
+        'tanggal_lahir' => '1990-02-14',
+        'unit_id' => $unit->id,
+        'role' => 'musyrif',
+        'roles' => ['musyrif'],
+        'status_kepegawaian' => 'tetap',
+        'telepon' => '081234567888',
+        'email' => 'hasan.musyrif@putraharapan.my.id',
+        'tanggal_masuk' => '2023-07-01',
+        'password' => 'rahasia123',
+    ])->assertRedirect('/karyawan');
+
+    $musyrif = Karyawan::where('nik', '3302010101900088')->firstOrFail();
+    $musyrifUser = User::where('karyawan_id', $musyrif->id)->firstOrFail();
+
+    expect($musyrif->role)->toBe('musyrif')
+        ->and($musyrif->hasRole('musyrif'))->toBeTrue()
+        ->and($musyrifUser->role)->toBe('musyrif');
+
+    // 2. Guru merangkap Musyrif
+    $this->actingAs($admin)->post('/guru', [
+        'nik' => '3302010101910099',
+        'nip' => '199103152020011099',
+        'nuptk' => '1234567890123488',
+        'nama' => 'Ustadz Faruq Guru Musyrif',
+        'jenis_kelamin' => 'L',
+        'tanggal_lahir' => '1991-03-15',
+        'unit_id' => $unit->id,
+        'role' => 'guru',
+        'roles' => ['guru', 'musyrif'],
+        'status_kepegawaian' => 'tetap',
+        'telepon' => '081234567889',
+        'email' => 'faruq.gurumusyrif@putraharapan.my.id',
+        'tanggal_masuk' => '2021-07-01',
+        'password' => 'rahasia123',
+    ])->assertRedirect('/guru');
+
+    $guruMusyrif = Karyawan::where('nik', '3302010101910099')->firstOrFail();
+    expect($guruMusyrif->hasRole('guru'))->toBeTrue()
+        ->and($guruMusyrif->hasRole('musyrif'))->toBeTrue();
+
+    // 3. Filter Web & API
+    $karyawanPage = $this->actingAs($admin)->get('/karyawan?role=musyrif')->assertStatus(200)->viewData('page');
+    $karyawanNiks = collect($karyawanPage['props']['karyawan']['data'])->pluck('nik');
+    expect($karyawanNiks)->toContain('3302010101900088')
+        ->and($karyawanNiks)->toContain('3302010101910099');
+
+    $token = $admin->createToken('test-token')->plainTextToken;
+    $client = $this->withHeader('Authorization', "Bearer {$token}");
+
+    $guruApi = $client->getJson('/api/v1/guru')->assertStatus(200)->json('data');
+    $musyrifApi = $client->getJson('/api/v1/karyawan?role=musyrif')->assertStatus(200)->json('data');
+
+    expect(collect($guruApi)->pluck('nik'))->toContain('3302010101910099')
+        ->and(collect($guruApi)->pluck('nik'))->not->toContain('3302010101900088')
+        ->and(collect($musyrifApi)->pluck('nik'))->toContain('3302010101900088')
+        ->and(collect($musyrifApi)->pluck('nik'))->toContain('3302010101910099');
+
+    // 4. Impor CSV dengan role musyrif
+    $csvContent = "nik,nip,nuptk,nama,jenis_kelamin,tempat_lahir,tanggal_lahir,kode_unit,role,roles,status_kepegawaian,telepon,email,pendidikan_terakhir,tanggal_masuk,alamat\n";
+    $csvContent .= "3302010101920077,,,Ustadzah Aisyah Musyrifah,P,Purwokerto,1992-06-20,{$unit->kode_unit},musyrif,musyrif,tetap,081234567876,aisyah.musyrif@putraharapan.my.id,S1 PAI,2024-01-10,Jl. Asrama Putri\n";
+    $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('musyrif_import.csv', $csvContent);
+
+    $this->actingAs($admin)->post('/karyawan/import', ['file' => $file])->assertRedirect('/karyawan');
+    $this->assertDatabaseHas('karyawan', [
+        'nik' => '3302010101920077',
+        'role' => 'musyrif',
+    ]);
+});

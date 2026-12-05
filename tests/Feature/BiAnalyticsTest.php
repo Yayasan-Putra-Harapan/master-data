@@ -206,3 +206,26 @@ test('bi analytics service accurately aggregates occupancy, sdm, and sarpras acr
         ->and($sarpras['kpis']['total_kapasitas_ruang'])->toBe(32)
         ->and($sarpras['kpis']['active_vendor'])->toBe(1);
 });
+
+test('musyrif is counted as tendik by default and pendidik when dual-roled with guru in bi sdm', function () {
+    $superadmin = User::factory()->create(['role' => 'superadmin']);
+    $unit = Unit::factory()->create(['kode_unit' => 'BOARDING', 'jenjang' => 'BOARDING']);
+
+    Karyawan::factory()->create([
+        'unit_id' => $unit->id,
+        'role' => 'musyrif',
+        'is_aktif' => true,
+    ]);
+
+    $guruMusyrif = Karyawan::factory()->create([
+        'unit_id' => $unit->id,
+        'role' => 'guru',
+        'is_aktif' => true,
+    ]);
+    $guruMusyrif->syncRoles(['guru', 'musyrif']);
+
+    $sdm = $this->actingAs($superadmin)->get('/bi/sdm')->viewData('page')['props'];
+    expect($sdm['kpis']['total_karyawan'])->toBe(2)
+        ->and($sdm['kpis']['pendidik_count'])->toBe(1)
+        ->and($sdm['kpis']['tendik_count'])->toBe(1);
+});

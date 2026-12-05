@@ -207,6 +207,8 @@ export default function AuthenticatedLayout({
                 return unitKode ? `Guru ${unitKode}` : 'Guru';
             case 'pustakawan':
                 return unitKode ? `Pustakawan ${unitKode}` : 'Pustakawan';
+            case 'musyrif':
+                return unitKode ? `Musyrif ${unitKode}` : 'Musyrif';
             case 'staf':
                 return unitKode ? `Staf ${unitKode}` : 'Staf Unit';
             case 'kepala_sekolah':

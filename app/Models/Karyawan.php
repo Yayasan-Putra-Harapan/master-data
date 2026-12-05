@@ -18,6 +18,7 @@ class Karyawan extends Model
     public const ALL_ROLES = [
         'guru',
         'pustakawan',
+        'musyrif',
         'ketua_yayasan',
         'kepala_sekolah',
         'staf',
@@ -25,6 +26,7 @@ class Karyawan extends Model
 
     public const NON_GURU_ROLES = [
         'pustakawan',
+        'musyrif',
         'ketua_yayasan',
         'kepala_sekolah',
         'staf',
