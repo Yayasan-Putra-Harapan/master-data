@@ -82,6 +82,22 @@ interface Props {
     };
 }
 
+const NON_GURU_ROLE_PRIORITY: PegawaiRole[] = [
+    'ketua_yayasan',
+    'kepala_sekolah',
+    'musyrif',
+    'pustakawan',
+    'staf',
+];
+
+const EXTRA_NON_GURU_ROLES: { value: PegawaiRole; label: string }[] = [
+    { value: 'pustakawan', label: 'Pustakawan' },
+    { value: 'musyrif', label: 'Musyrif' },
+    { value: 'kepala_sekolah', label: 'Kepala Sekolah' },
+    { value: 'ketua_yayasan', label: 'Ketua Yayasan' },
+    { value: 'staf', label: 'Staf' },
+];
+
 export default function KaryawanIndex({ karyawan, units, filters }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [unitFilter, setUnitFilter] = useState(filters.unit_id || 'all');
@@ -174,7 +190,9 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                 ? item.role_list
                 : [item.role];
         const primaryNonGuru =
-            roleList.find((r) => r !== 'guru') ?? ('staf' as PegawaiRole);
+            NON_GURU_ROLE_PRIORITY.find((r) => roleList.includes(r)) ??
+            roleList.find((r) => r !== 'guru') ??
+            ('staf' as PegawaiRole);
         setData({
             nip: item.nip || '',
             nuptk: item.nuptk || '',
@@ -198,6 +216,24 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
             password: '',
         });
         setIsFormOpen(true);
+    };
+
+    const toggleExtraRole = (extraRole: PegawaiRole, checked: boolean) => {
+        setData((prev) => {
+            const withoutTarget = prev.roles.filter((r) => r !== extraRole);
+            const nextRoles = checked
+                ? Array.from(new Set([prev.role, ...withoutTarget, extraRole]))
+                : Array.from(
+                      new Set([
+                          prev.role,
+                          ...withoutTarget.filter((r) => r !== prev.role),
+                      ])
+                  );
+            return {
+                ...prev,
+                roles: nextRoles,
+            };
+        });
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -920,12 +956,16 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                 <Select
                                     value={data.role}
                                     onValueChange={(val: PegawaiRole) => {
-                                        const hasGuru = data.roles.includes('guru');
-                                        setData((prev) => ({
-                                            ...prev,
-                                            role: val,
-                                            roles: hasGuru ? [val, 'guru'] : [val],
-                                        }));
+                                        setData((prev) => {
+                                            const extras = prev.roles.filter(
+                                                (r) => r !== prev.role && r !== val
+                                            );
+                                            return {
+                                                ...prev,
+                                                role: val,
+                                                roles: Array.from(new Set([val, ...extras])),
+                                            };
+                                        });
                                     }}
                                 >
                                     <SelectTrigger id="role">
@@ -942,26 +982,51 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="flex items-center space-x-2 rounded-md border p-2.5 bg-muted/30">
-                            <Checkbox
-                                id="also_guru"
-                                checked={data.roles.includes('guru')}
-                                onCheckedChange={(checked) => {
-                                    const isChecked = checked === true;
-                                    setData((prev) => ({
-                                        ...prev,
-                                        roles: isChecked
-                                            ? Array.from(new Set([prev.role, 'guru']))
-                                            : [prev.role],
-                                    }));
-                                }}
-                            />
-                            <Label
-                                htmlFor="also_guru"
-                                className="text-xs font-normal cursor-pointer leading-snug"
-                            >
-                                Juga bertugas sebagai <strong>Guru</strong> (dapat mengajar & ditunjuk sebagai wali kelas)
-                            </Label>
+                        <div className="rounded-md border p-3 bg-muted/20 space-y-2.5">
+                            <div>
+                                <div className="text-xs font-semibold text-foreground">
+                                    Peran / Tugas Tambahan (Opsional)
+                                </div>
+                                <p className="text-[11px] text-muted-foreground">
+                                    Centang jika karyawan ini juga merangkap sebagai guru atau memiliki peran tambahan lainnya.
+                                </p>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <Checkbox
+                                    id="also_guru"
+                                    checked={data.roles.includes('guru')}
+                                    onCheckedChange={(checked) =>
+                                        toggleExtraRole('guru', checked === true)
+                                    }
+                                />
+                                <Label
+                                    htmlFor="also_guru"
+                                    className="text-xs font-normal cursor-pointer leading-snug"
+                                >
+                                    Juga bertugas sebagai <strong>Guru</strong> (dapat mengajar & ditunjuk sebagai wali kelas)
+                                </Label>
+                            </div>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-border/60">
+                                {EXTRA_NON_GURU_ROLES.filter((r) => r.value !== data.role).map(
+                                    (item) => {
+                                        const checked = data.roles.includes(item.value);
+                                        return (
+                                            <label
+                                                key={item.value}
+                                                className="flex items-center gap-2 text-xs cursor-pointer select-none"
+                                            >
+                                                <Checkbox
+                                                    checked={checked}
+                                                    onCheckedChange={(val) =>
+                                                        toggleExtraRole(item.value, val === true)
+                                                    }
+                                                />
+                                                <span>{item.label}</span>
+                                            </label>
+                                        );
+                                    }
+                                )}
+                            </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">

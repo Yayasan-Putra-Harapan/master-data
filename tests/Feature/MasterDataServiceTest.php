@@ -1116,3 +1116,94 @@ test('musyrif role works across karyawan, guru multi-role, api, import, and user
         'role' => 'musyrif',
     ]);
 });
+
+test('primary role is resolved by priority regardless of guru or karyawan entry point and import', function () {
+    $admin = User::factory()->create(['role' => 'superadmin']);
+    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
+
+    // 1. Kepala Sekolah merangkap Guru diinput lewat halaman Guru -> tetap kepala_sekolah & bisa akses BI
+    $this->actingAs($admin)->post('/guru', [
+        'nik' => '3302010101800101',
+        'nip' => '198001012010011101',
+        'nuptk' => '1234567890123101',
+        'nama' => 'Kepala Sekolah Pengajar',
+        'jenis_kelamin' => 'L',
+        'tanggal_lahir' => '1980-01-01',
+        'unit_id' => $unit->id,
+        'role' => 'guru',
+        'roles' => ['guru', 'kepala_sekolah'],
+        'status_kepegawaian' => 'tetap',
+        'telepon' => '081234567101',
+        'email' => 'kepsek.guru@putraharapan.my.id',
+        'tanggal_masuk' => '2015-07-01',
+        'password' => 'rahasia123',
+    ])->assertRedirect('/guru');
+
+    $kepsek = Karyawan::where('nik', '3302010101800101')->firstOrFail();
+    $kepsekUser = User::where('karyawan_id', $kepsek->id)->firstOrFail();
+
+    expect($kepsek->role)->toBe('kepala_sekolah')
+        ->and($kepsek->role_list)->toBe(['kepala_sekolah', 'guru'])
+        ->and($kepsekUser->role)->toBe('kepala_sekolah');
+
+    $this->actingAs($kepsekUser)->get('/bi')->assertStatus(200);
+
+    // 2. Edit lewat halaman Guru (tambah musyrif) tidak menurunkan jabatan utama ke guru
+    $this->actingAs($admin)->put("/guru/{$kepsek->id}", [
+        'nik' => $kepsek->nik,
+        'nip' => $kepsek->nip,
+        'nuptk' => $kepsek->nuptk,
+        'nama' => 'Kepala Sekolah Pengajar Update',
+        'jenis_kelamin' => 'L',
+        'tanggal_lahir' => '1980-01-01',
+        'unit_id' => $unit->id,
+        'role' => 'guru',
+        'roles' => ['guru', 'kepala_sekolah', 'musyrif'],
+        'status_kepegawaian' => 'tetap',
+        'telepon' => '081234567101',
+        'email' => 'kepsek.guru@putraharapan.my.id',
+        'tanggal_masuk' => '2015-07-01',
+    ])->assertRedirect('/guru');
+
+    $kepsek->refresh();
+    $kepsekUser->refresh();
+    expect($kepsek->role)->toBe('kepala_sekolah')
+        ->and($kepsek->role_list)->toBe(['kepala_sekolah', 'guru', 'musyrif'])
+        ->and($kepsekUser->role)->toBe('kepala_sekolah');
+
+    // 3. Impor Guru dengan roles berisi ketua_yayasan -> jabatan utama otomatis ketua_yayasan
+    $csvContent = "nik,nip,nuptk,nama,jenis_kelamin,tempat_lahir,tanggal_lahir,kode_unit,roles,status_kepegawaian,telepon,email,pendidikan_terakhir,tanggal_masuk,alamat\n";
+    $csvContent .= "3302010101750102,197501012005011102,1234567890123102,Ketua Yayasan Mengajar,L,Purwokerto,1975-05-05,{$unit->kode_unit},\"guru,ketua_yayasan\",tetap,081234567102,ketua.guru@putraharapan.my.id,S2 Pendidikan,2010-07-01,Jl. Yayasan\n";
+    $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('guru_ketua_import.csv', $csvContent);
+
+    $this->actingAs($admin)->post('/guru/import', ['file' => $file])->assertRedirect('/guru');
+
+    $ketua = Karyawan::where('nik', '3302010101750102')->firstOrFail();
+    $ketuaUser = User::where('karyawan_id', $ketua->id)->firstOrFail();
+
+    expect($ketua->role)->toBe('ketua_yayasan')
+        ->and($ketua->role_list)->toBe(['ketua_yayasan', 'guru'])
+        ->and($ketuaUser->role)->toBe('ketua_yayasan');
+
+    $this->actingAs($ketuaUser)->get('/bi')->assertStatus(200);
+
+    // 4. Multi-role musyrif + staf + guru lewat endpoint Karyawan
+    $this->actingAs($admin)->post('/karyawan', [
+        'nik' => '3302010101930103',
+        'nama' => 'Pegawai Tiga Peran',
+        'jenis_kelamin' => 'L',
+        'tanggal_lahir' => '1993-04-04',
+        'unit_id' => $unit->id,
+        'role' => 'musyrif',
+        'roles' => ['musyrif', 'staf', 'guru'],
+        'status_kepegawaian' => 'tetap',
+        'telepon' => '081234567103',
+        'email' => 'tiga.peran@putraharapan.my.id',
+        'tanggal_masuk' => '2024-01-01',
+        'password' => 'rahasia123',
+    ])->assertRedirect('/karyawan');
+
+    $multi = Karyawan::where('nik', '3302010101930103')->firstOrFail();
+    expect($multi->role)->toBe('guru')
+        ->and($multi->role_list)->toBe(['guru', 'musyrif', 'staf']);
+});

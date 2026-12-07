@@ -149,11 +149,17 @@ class UserProvisioningService
             $user->password = Hash::make($password);
         }
 
+        $hasProtectedRole = $user->exists && in_array($user->role, User::PROTECTED_ADMIN_ROLES, true);
+
         $user->name = $karyawan->nama;
         $user->username = $username;
         $user->email = $email;
-        $user->role = $karyawan->role;
-        $user->unit_id = $karyawan->unit_id;
+        if (! $hasProtectedRole) {
+            $user->role = $karyawan->role;
+        }
+        if (! ($hasProtectedRole && $user->isSuperadmin())) {
+            $user->unit_id = $karyawan->unit_id;
+        }
         $user->is_aktif = (bool) $karyawan->is_aktif;
         $user->karyawan_id = $karyawan->id;
         $user->save();

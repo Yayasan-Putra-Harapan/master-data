@@ -55,7 +55,11 @@ class KaryawanService
     {
         $customUsername = $data['username'] ?? null;
         $customPassword = $data['password'] ?? null;
-        $roles = $data['roles'] ?? [$data['role']];
+        $roles = Karyawan::sortRolesByPriority($data['roles'] ?? (!empty($data['role']) ? [$data['role']] : []));
+        $resolvedPrimary = Karyawan::resolvePrimaryRole($roles, $data['role'] ?? null);
+        if ($resolvedPrimary) {
+            $data['role'] = $resolvedPrimary;
+        }
         unset($data['username'], $data['password'], $data['roles']);
 
         if (isset($data['foto']) && $data['foto'] instanceof UploadedFile) {
@@ -82,6 +86,20 @@ class KaryawanService
         $customPassword = $data['password'] ?? null;
         $roles = $data['roles'] ?? null;
         unset($data['username'], $data['password'], $data['roles']);
+
+        if (is_array($roles)) {
+            $roles = Karyawan::sortRolesByPriority($roles);
+            $resolvedPrimary = Karyawan::resolvePrimaryRole($roles, $data['role'] ?? $karyawan->role);
+            if ($resolvedPrimary) {
+                $data['role'] = $resolvedPrimary;
+            }
+        } elseif (!empty($data['role'])) {
+            $roles = Karyawan::sortRolesByPriority([$data['role']]);
+            $resolvedPrimary = Karyawan::resolvePrimaryRole($roles, $data['role']);
+            if ($resolvedPrimary) {
+                $data['role'] = $resolvedPrimary;
+            }
+        }
 
         if (isset($data['foto']) && $data['foto'] instanceof UploadedFile) {
             if ($karyawan->foto && Storage::disk('public')->exists($karyawan->foto)) {

@@ -22,6 +22,11 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    public const PROTECTED_ADMIN_ROLES = [
+        'superadmin',
+        'operator',
+    ];
+
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class, 'unit_id');

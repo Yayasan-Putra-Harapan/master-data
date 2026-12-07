@@ -32,7 +32,8 @@ class GuruApiController extends Controller
         if (!in_array('guru', $roles, true)) {
             array_unshift($roles, 'guru');
         }
-        $validated['role'] = 'guru';
+        $roles = Karyawan::sortRolesByPriority($roles);
+        $validated['role'] = Karyawan::resolvePrimaryRole($roles, 'guru') ?? 'guru';
         $validated['roles'] = $roles;
 
         $item = $this->karyawanService->create($validated);
@@ -54,7 +55,8 @@ class GuruApiController extends Controller
         if (!in_array('guru', $roles, true)) {
             array_unshift($roles, 'guru');
         }
-        $validated['role'] = 'guru';
+        $roles = Karyawan::sortRolesByPriority($roles);
+        $validated['role'] = Karyawan::resolvePrimaryRole($roles, 'guru') ?? 'guru';
         $validated['roles'] = $roles;
 
         $updated = $this->karyawanService->update($guru, $validated);

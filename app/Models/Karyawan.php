@@ -32,6 +32,15 @@ class Karyawan extends Model
         'staf',
     ];
 
+    public const ROLE_PRIORITY = [
+        'ketua_yayasan',
+        'kepala_sekolah',
+        'guru',
+        'musyrif',
+        'pustakawan',
+        'staf',
+    ];
+
     protected $table = 'karyawan';
 
     protected $fillable = [
@@ -70,15 +79,51 @@ class Karyawan extends Model
         return $this->foto ? asset('storage/' . $this->foto) : null;
     }
 
+    public static function sortRolesByPriority(array $roles): array
+    {
+        $normalized = array_values(array_unique(array_filter(
+            array_map(fn ($r) => is_string($r) ? strtolower(trim($r)) : '', $roles),
+            fn ($r) => in_array($r, self::ALL_ROLES, true)
+        )));
+
+        usort($normalized, function (string $a, string $b): int {
+            $posA = array_search($a, self::ROLE_PRIORITY, true);
+            $posB = array_search($b, self::ROLE_PRIORITY, true);
+            $posA = $posA === false ? PHP_INT_MAX : $posA;
+            $posB = $posB === false ? PHP_INT_MAX : $posB;
+
+            return $posA <=> $posB;
+        });
+
+        return $normalized;
+    }
+
+    public static function resolvePrimaryRole(array $roles, ?string $fallback = null): ?string
+    {
+        $sorted = self::sortRolesByPriority($roles);
+        if (!empty($sorted)) {
+            return $sorted[0];
+        }
+
+        if (is_string($fallback)) {
+            $normalized = strtolower(trim($fallback));
+            if (in_array($normalized, self::ALL_ROLES, true)) {
+                return $normalized;
+            }
+        }
+
+        return null;
+    }
+
     public function getRoleListAttribute(): array
     {
         if ($this->relationLoaded('roles') && $this->roles->isNotEmpty()) {
-            return $this->roles->pluck('role')->values()->all();
+            return self::sortRolesByPriority($this->roles->pluck('role')->values()->all());
         }
 
         $roles = $this->roles()->pluck('role')->values()->all();
         if (!empty($roles)) {
-            return $roles;
+            return self::sortRolesByPriority($roles);
         }
 
         return $this->role ? [$this->role] : [];
@@ -106,10 +151,7 @@ class Karyawan extends Model
 
     public function syncRoles(array $roles): void
     {
-        $normalized = array_values(array_unique(array_filter(
-            array_map(fn ($r) => is_string($r) ? strtolower(trim($r)) : '', $roles),
-            fn ($r) => in_array($r, self::ALL_ROLES, true)
-        )));
+        $normalized = self::sortRolesByPriority($roles);
 
         if (empty($normalized) && $this->role) {
             $normalized = [$this->role];
@@ -119,6 +161,11 @@ class Karyawan extends Model
 
         foreach ($normalized as $role) {
             $this->roles()->firstOrCreate(['role' => $role]);
+        }
+
+        $resolvedPrimary = self::resolvePrimaryRole($normalized);
+        if ($resolvedPrimary && $this->role !== $resolvedPrimary) {
+            $this->update(['role' => $resolvedPrimary]);
         }
 
         $this->unsetRelation('roles');

@@ -61,7 +61,8 @@ class GuruController extends Controller
         if (!in_array('guru', $roles, true)) {
             array_unshift($roles, 'guru');
         }
-        $validated['role'] = 'guru';
+        $roles = Karyawan::sortRolesByPriority($roles);
+        $validated['role'] = Karyawan::resolvePrimaryRole($roles, 'guru') ?? 'guru';
         $validated['roles'] = $roles;
 
         if ($request->hasFile('foto')) {
@@ -86,7 +87,8 @@ class GuruController extends Controller
         if (!in_array('guru', $roles, true)) {
             array_unshift($roles, 'guru');
         }
-        $validated['role'] = 'guru';
+        $roles = Karyawan::sortRolesByPriority($roles);
+        $validated['role'] = Karyawan::resolvePrimaryRole($roles, 'guru') ?? 'guru';
         $validated['roles'] = $roles;
 
         if ($request->hasFile('foto')) {

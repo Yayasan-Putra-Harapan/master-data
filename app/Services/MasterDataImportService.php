@@ -196,15 +196,17 @@ class MasterDataImportService
                     $rawRoles
                 ))));
 
-                $primaryRole = strtolower($data['role'] ?? ($forceGuru ? 'guru' : ($parsedRoles[0] ?? '')));
+                $rawRole = strtolower(trim((string) ($data['role'] ?? '')));
                 if ($forceGuru) {
-                    $primaryRole = 'guru';
                     if (!in_array('guru', $parsedRoles, true)) {
                         array_unshift($parsedRoles, 'guru');
                     }
-                } elseif ($primaryRole && !in_array($primaryRole, $parsedRoles, true)) {
-                    array_unshift($parsedRoles, $primaryRole);
+                } elseif ($rawRole !== '' && !in_array($rawRole, $parsedRoles, true)) {
+                    array_unshift($parsedRoles, $rawRole);
                 }
+
+                $primaryRole = Karyawan::resolvePrimaryRole($parsedRoles, $forceGuru ? 'guru' : $rawRole)
+                    ?? ($forceGuru ? 'guru' : ($rawRole !== '' ? $rawRole : ($parsedRoles[0] ?? '')));
 
                 $validator = Validator::make([
                     'nik' => $data['nik'] ?? null,

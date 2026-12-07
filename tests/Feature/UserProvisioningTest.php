@@ -234,3 +234,82 @@ test('creating orang tua requires email and password for login account', functio
         ->and($user->role)->toBe('orang_tua')
         ->and(Hash::check('sandiOrtu123', $user->password))->toBeTrue();
 });
+
+test('editing karyawan does not overwrite superadmin or operator user role', function () {
+    $admin = User::factory()->create(['role' => 'superadmin']);
+    $unit = Unit::factory()->create(['kode_unit' => 'SD', 'jenjang' => 'SD']);
+
+    // 1. Staf dijadikan operator, lalu data pegawainya diedit -> role user tetap operator
+    $this->actingAs($admin)->post('/karyawan', [
+        'nik' => '3302010101890201',
+        'nama' => 'Operator Dari Staf',
+        'jenis_kelamin' => 'L',
+        'tanggal_lahir' => '1989-02-01',
+        'unit_id' => $unit->id,
+        'role' => 'staf',
+        'roles' => ['staf'],
+        'status_kepegawaian' => 'tetap',
+        'telepon' => '081234567201',
+        'email' => 'operator.staf@putraharapan.my.id',
+        'tanggal_masuk' => '2022-01-01',
+        'password' => 'rahasia123',
+    ])->assertRedirect('/karyawan');
+
+    $karyawanOp = Karyawan::where('nik', '3302010101890201')->firstOrFail();
+    $operatorUser = User::where('karyawan_id', $karyawanOp->id)->firstOrFail();
+
+    $this->actingAs($admin)->put("/users/{$operatorUser->id}", [
+        'name' => $operatorUser->name,
+        'email' => $operatorUser->email,
+        'role' => 'operator',
+        'unit_id' => $unit->id,
+        'is_aktif' => true,
+    ])->assertRedirect('/users');
+
+    expect($operatorUser->fresh()->role)->toBe('operator');
+
+    $this->actingAs($admin)->put("/karyawan/{$karyawanOp->id}", [
+        'nik' => $karyawanOp->nik,
+        'nama' => 'Operator Dari Staf Diperbarui',
+        'jenis_kelamin' => 'L',
+        'tanggal_lahir' => '1989-02-01',
+        'unit_id' => $unit->id,
+        'role' => 'musyrif',
+        'roles' => ['musyrif', 'staf'],
+        'status_kepegawaian' => 'tetap',
+        'telepon' => '081234567299',
+        'email' => 'operator.staf@putraharapan.my.id',
+        'tanggal_masuk' => '2022-01-01',
+    ])->assertRedirect('/karyawan');
+
+    expect($operatorUser->fresh()->role)->toBe('operator')
+        ->and($operatorUser->fresh()->name)->toBe('Operator Dari Staf Diperbarui')
+        ->and($karyawanOp->fresh()->role)->toBe('musyrif');
+
+    // 2. Superadmin yang terhubung ke data karyawan tetap superadmin dengan unit_id null
+    $superUser = User::factory()->create([
+        'role' => 'superadmin',
+        'unit_id' => null,
+        'email' => 'super.pegawai@putraharapan.my.id',
+    ]);
+
+    $this->actingAs($admin)->post('/karyawan', [
+        'nik' => '3302010101870202',
+        'nama' => 'Superadmin Pegawai',
+        'jenis_kelamin' => 'P',
+        'tanggal_lahir' => '1987-03-01',
+        'unit_id' => $unit->id,
+        'role' => 'staf',
+        'roles' => ['staf'],
+        'status_kepegawaian' => 'tetap',
+        'telepon' => '081234567202',
+        'email' => 'super.pegawai@putraharapan.my.id',
+        'tanggal_masuk' => '2020-01-01',
+        'password' => 'rahasia123',
+    ])->assertRedirect('/karyawan');
+
+    $superUser->refresh();
+    expect($superUser->role)->toBe('superadmin')
+        ->and($superUser->unit_id)->toBeNull()
+        ->and($superUser->karyawan_id)->not->toBeNull();
+});
