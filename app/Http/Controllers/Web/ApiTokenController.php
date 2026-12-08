@@ -12,13 +12,22 @@ class ApiTokenController extends Controller
 {
     public function index(Request $request): Response
     {
-        $tokens = $request->user()->tokens()
-            ->select('id', 'name', 'last_used_at', 'created_at')
-            ->orderByDesc('id')
-            ->get()
-            ->map(function ($t) {
-                $tz = config('app.timezone', 'Asia/Jakarta');
+        $filters = $request->only(['search', 'per_page']);
+        $perPage = max(1, min(100, (int) $request->input('per_page', 10)));
+        $tz = config('app.timezone', 'Asia/Jakarta');
 
+        $query = $request->user()->tokens()
+            ->select('id', 'name', 'last_used_at', 'created_at');
+
+        if (!empty($filters['search'])) {
+            $search = $filters['search'];
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        $tokens = $query->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString()
+            ->through(function ($t) use ($tz) {
                 return [
                     'id' => $t->id,
                     'name' => $t->name,
@@ -33,6 +42,7 @@ class ApiTokenController extends Controller
 
         return Inertia::render('ApiTokens/Index', [
             'tokens' => $tokens,
+            'filters' => $filters,
         ]);
     }
 

@@ -478,7 +478,39 @@ test('api tokens display created_at in Asia/Jakarta WIB timezone', function () {
     $response->assertStatus(200);
 
     $tokens = $response->viewData('page')['props']['tokens'];
-    expect($tokens[0]['created_at'])->toBe($expectedWib);
+    expect($tokens['data'][0]['created_at'])->toBe($expectedWib);
+});
+
+test('api tokens page supports pagination, per_page, and search filtering', function () {
+    $user = User::factory()->create();
+
+    for ($i = 1; $i <= 11; $i++) {
+        $user->createToken("Token Mitra {$i}");
+    }
+    $user->createToken('Token Khusus SiBoard');
+
+    // Page 1 (default 10 per page)
+    $page1 = $this->actingAs($user)->get('/api-tokens')->assertStatus(200)->viewData('page')['props']['tokens'];
+    expect($page1['total'])->toBe(12)
+        ->and($page1['per_page'])->toBe(10)
+        ->and($page1['current_page'])->toBe(1)
+        ->and($page1['last_page'])->toBe(2)
+        ->and($page1['data'])->toHaveCount(10);
+
+    // Page 2
+    $page2 = $this->actingAs($user)->get('/api-tokens?page=2')->assertStatus(200)->viewData('page')['props']['tokens'];
+    expect($page2['current_page'])->toBe(2)
+        ->and($page2['data'])->toHaveCount(2);
+
+    // Custom per_page=25
+    $pageAll = $this->actingAs($user)->get('/api-tokens?per_page=25')->assertStatus(200)->viewData('page')['props']['tokens'];
+    expect($pageAll['per_page'])->toBe(25)
+        ->and($pageAll['data'])->toHaveCount(12);
+
+    // Search filter + preserves query string
+    $filtered = $this->actingAs($user)->get('/api-tokens?search=Khusus&per_page=25')->assertStatus(200)->viewData('page')['props']['tokens'];
+    expect($filtered['total'])->toBe(1)
+        ->and($filtered['data'][0]['name'])->toBe('Token Khusus SiBoard');
 });
 
 test('api documentation renders branded scalar ui with foundation logo and blue accent', function () {

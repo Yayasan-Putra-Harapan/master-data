@@ -1,13 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { ApiToken, PageProps } from '@/types';
+import { ApiToken, PageProps, PaginatedData } from '@/types';
+import Pagination from '@/Components/Pagination';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
-import { Badge } from '@/Components/ui/badge';
 import StatusBadge from '@/Components/StatusBadge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/Components/ui/select';
 import {
     Table,
     TableBody,
@@ -37,6 +44,7 @@ import {
 import {
     KeyRound,
     Plus,
+    Search,
     Trash2,
     Copy,
     Check,
@@ -48,20 +56,53 @@ import {
 import { toast } from 'sonner';
 
 interface Props {
-    tokens: ApiToken[];
+    tokens: PaginatedData<ApiToken>;
+    filters?: {
+        search?: string;
+        per_page?: string;
+    };
 }
 
-export default function ApiTokensIndex({ tokens }: Props) {
+export default function ApiTokensIndex({ tokens, filters = {} }: Props) {
     const { flash } = usePage<PageProps>().props;
 
+    const [search, setSearch] = useState(filters.search || '');
+    const [perPage, setPerPage] = useState(filters.per_page || '10');
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [freshToken, setFreshToken] = useState<string | null>(null);
     const [isCopied, setIsCopied] = useState(false);
     const [deletingToken, setDeletingToken] = useState<ApiToken | null>(null);
 
+    const isInitialSearch = useRef(true);
+
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
     });
+
+    const applyFilter = (params: Record<string, string | undefined>) => {
+        router.get(
+            route('api-tokens.index'),
+            {
+                search: search || undefined,
+                per_page: perPage !== '10' ? perPage : undefined,
+                ...params,
+            },
+            { preserveState: true, preserveScroll: true, replace: true }
+        );
+    };
+
+    useEffect(() => {
+        if (isInitialSearch.current) {
+            isInitialSearch.current = false;
+            return;
+        }
+
+        const timer = setTimeout(() => {
+            applyFilter({ search: search || undefined });
+        }, 300);
+
+        return () => clearTimeout(timer);
+    }, [search]);
 
     // Capture newly created token from flash
     useEffect(() => {
@@ -218,7 +259,40 @@ export default function ApiTokensIndex({ tokens }: Props) {
                         </Button>
                     </CardHeader>
 
-                    <CardContent>
+                    <CardContent className="space-y-4">
+                        {/* Filters */}
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
+                                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    placeholder="Cari nama token..."
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    className="pl-9"
+                                />
+                            </div>
+
+                            <div className="w-full sm:w-32">
+                                <Select
+                                    value={perPage}
+                                    onValueChange={(val) => {
+                                        setPerPage(val);
+                                        applyFilter({ per_page: val !== '10' ? val : undefined });
+                                    }}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Tampilkan" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="10">10 Baris</SelectItem>
+                                        <SelectItem value="25">25 Baris</SelectItem>
+                                        <SelectItem value="50">50 Baris</SelectItem>
+                                        <SelectItem value="100">100 Baris</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
                         <div className="rounded-md border overflow-hidden">
                             <Table>
                                 <TableHeader>
@@ -231,14 +305,16 @@ export default function ApiTokensIndex({ tokens }: Props) {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {tokens.length === 0 ? (
+                                    {tokens.data.length === 0 ? (
                                         <TableRow>
                                             <TableCell colSpan={5} className="h-28 text-center text-muted-foreground">
-                                                Belum ada API token yang diterbitkan. Klik tombol "Terbitkan Token Baru" di atas.
+                                                {search
+                                                    ? 'Tidak ada API token yang cocok dengan pencarian.'
+                                                    : 'Belum ada API token yang diterbitkan. Klik tombol "Terbitkan Token Baru" di atas.'}
                                             </TableCell>
                                         </TableRow>
                                     ) : (
-                                        tokens.map((token) => (
+                                        tokens.data.map((token) => (
                                             <TableRow key={token.id}>
                                                 <TableCell className="font-medium text-foreground">
                                                     <div className="flex items-center gap-2">
@@ -277,6 +353,14 @@ export default function ApiTokensIndex({ tokens }: Props) {
                                 </TableBody>
                             </Table>
                         </div>
+
+                        {/* Pagination */}
+                        <Pagination
+                            links={tokens.links}
+                            from={tokens.from}
+                            to={tokens.to}
+                            total={tokens.total}
+                        />
                     </CardContent>
                 </Card>
             </div>
