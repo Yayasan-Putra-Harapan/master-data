@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'sso' => [
+        'enabled' => (bool) env('SSO_ENABLED', false),
+        'base_url' => rtrim((string) env('SSO_BASE_URL', 'https://sso.putraharapan.my.id'), '/'),
+        'internal_url' => rtrim((string) env('SSO_INTERNAL_URL', env('SSO_BASE_URL', 'https://sso.putraharapan.my.id')), '/'),
+        'client_id' => env('SSO_CLIENT_ID'),
+        'client_secret' => env('SSO_CLIENT_SECRET'),
+        'redirect' => env('SSO_REDIRECT_URI'),
+    ],
+
 ];
