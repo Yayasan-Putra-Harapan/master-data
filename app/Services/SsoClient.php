@@ -118,9 +118,10 @@ class SsoClient
         return $claims;
     }
 
-    public function logoutUrl(?string $postLogoutRedirectUri = null): string
+    public function logoutUrl(?string $postLogoutRedirectUri = null, ?string $idTokenHint = null): string
     {
         $params = array_filter([
+            'id_token_hint' => $idTokenHint,
             'client_id' => $this->clientId() ?: null,
             'post_logout_redirect_uri' => $postLogoutRedirectUri,
         ], fn ($value) => is_string($value) && $value !== '');

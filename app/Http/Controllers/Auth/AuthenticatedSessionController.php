@@ -54,6 +54,8 @@ class AuthenticatedSessionController extends Controller
             ActivityLogger::log('logout', "Logout web untuk pengguna: {$user->name} ({$user->email})", $user);
         }
 
+        $idTokenHint = $request->session()->pull('sso_id_token');
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
@@ -61,7 +63,10 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerateToken();
 
         if ($sso->isEnabled()) {
-            return Inertia::location($sso->logoutUrl($sso->redirectUri()));
+            return Inertia::location($sso->logoutUrl(
+                $sso->redirectUri(),
+                is_string($idTokenHint) ? $idTokenHint : null,
+            ));
         }
 
         return redirect('/');

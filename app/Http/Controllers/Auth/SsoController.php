@@ -98,6 +98,7 @@ class SsoController extends Controller
 
         Auth::login($user, true);
         $request->session()->regenerate();
+        $request->session()->put('sso_id_token', (string) $tokenResponse['id_token']);
 
         ActivityLogger::log('login', "Login SSO berhasil untuk pengguna: {$user->name} ({$user->email})", $user);
 

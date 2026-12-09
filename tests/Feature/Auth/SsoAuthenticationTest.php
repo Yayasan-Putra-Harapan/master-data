@@ -163,6 +163,7 @@ test('sso callback authenticates superadmin with RS256 token missing kid header 
 
     $response->assertRedirect(route('dashboard', absolute: false));
     $this->assertAuthenticatedAs($user);
+    expect(session('sso_id_token'))->toBe($idToken);
     expect($user->fresh()->email_verified_at)->not->toBeNull();
     expect(ActivityLog::where('action', 'login')->where('user_id', $user->id)->exists())->toBeTrue();
 });
@@ -333,6 +334,7 @@ test('logout destroys local session and sends Inertia location to SSO logout end
     $user = User::factory()->create(['role' => 'superadmin', 'is_aktif' => true]);
 
     $response = $this->actingAs($user)
+        ->withSession(['sso_id_token' => 'sample-id-token'])
         ->withHeader('X-Inertia', 'true')
         ->post('/logout');
 
@@ -340,6 +342,6 @@ test('logout destroys local session and sends Inertia location to SSO logout end
     $response->assertStatus(409);
     $response->assertHeader(
         'X-Inertia-Location',
-        'https://sso.putraharapan.my.id/oauth/logout?client_id=mdm-client-id&post_logout_redirect_uri=https%3A%2F%2Fmdm.putraharapan.my.id%2Fauth%2Fcallback'
+        'https://sso.putraharapan.my.id/oauth/logout?id_token_hint=sample-id-token&client_id=mdm-client-id&post_logout_redirect_uri=https%3A%2F%2Fmdm.putraharapan.my.id%2Fauth%2Fcallback'
     );
 });
