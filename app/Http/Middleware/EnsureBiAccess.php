@@ -33,7 +33,7 @@ class EnsureBiAccess
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'email' => "Akun Anda bertipe '{$user?->role}'. Anda tidak memiliki otoritas mengakses portal Master Data & Business Intelligence.",
+                'email' => 'Maaf, akun Anda tidak memiliki izin untuk membuka halaman laporan pimpinan ini.',
             ]);
         }
 

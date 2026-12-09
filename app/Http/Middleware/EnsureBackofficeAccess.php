@@ -33,7 +33,7 @@ class EnsureBackofficeAccess
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'email' => "Akun Anda bertipe '{$user?->role}'. Web Master Data khusus untuk Administrator, Operator, Ketua Yayasan, dan Kepala Sekolah. Silakan masuk melalui sistem satelit terkait (SIAKAD/LMS/Portal).",
+                'email' => 'Maaf, akun Anda tidak memiliki izin untuk membuka halaman Master Data. Halaman ini khusus untuk Admin, Operator Sekolah, Kepala Sekolah, dan Ketua Yayasan. Silakan buka layanan lain yang sesuai (seperti LMS atau Portal Wali Murid).',
             ]);
         }
 

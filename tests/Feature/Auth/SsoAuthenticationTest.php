@@ -216,7 +216,9 @@ test('sso callback rejects non-portal roles cleanly without authenticating', fun
         'sso_nonce' => 'test-nonce',
     ])->get('/auth/callback?code=auth-code-3&state=valid-state')
         ->assertRedirect(route('login'))
-        ->assertSessionHasErrors('sso');
+        ->assertSessionHasErrors([
+            'sso' => 'Maaf, akun Anda tidak memiliki izin untuk membuka halaman Master Data. Halaman ini khusus untuk Admin, Operator Sekolah, Kepala Sekolah, dan Ketua Yayasan. Silakan buka layanan lain yang sesuai (seperti LMS atau Portal Wali Murid).',
+        ]);
 
     $this->assertGuest();
 });

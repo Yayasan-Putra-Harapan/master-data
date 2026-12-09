@@ -29,7 +29,7 @@ class EnsurePortalAccess
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'email' => "Akun Anda bertipe '{$user?->role}'. Silakan masuk melalui sistem satelit terkait.",
+                'email' => 'Maaf, akun Anda tidak memiliki izin untuk membuka halaman Master Data. Silakan kembali ke layanan lain yang sesuai.',
             ]);
         }
 
