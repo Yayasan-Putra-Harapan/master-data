@@ -22,5 +22,15 @@ class Vendor extends Model
         'email',
         'alamat',
         'status',
+        'logo',
     ];
+
+    protected $appends = [
+        'logo_url',
+    ];
+
+    public function getLogoUrlAttribute(): ?string
+    {
+        return $this->logo ? asset('storage/' . $this->logo) : null;
+    }
 }

@@ -27,7 +27,25 @@ class VendorRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:100'],
             'alamat' => ['nullable', 'string', 'max:500'],
             'status' => ['required', Rule::in(['aktif', 'non_aktif'])],
+            'logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'hapus_logo' => ['nullable', 'boolean'],
         ];
+    }
+
+    /**
+     * Ekstrak payload tervalidasi dengan penanganan file upload dan penghapusan logo secara seragam.
+     */
+    public function validatedPayload(bool $isUpdate = false): array
+    {
+        $data = $this->safe()->except(['logo', 'hapus_logo']);
+
+        if ($this->hasFile('logo')) {
+            $data['logo'] = $this->file('logo');
+        } elseif ($isUpdate && $this->boolean('hapus_logo')) {
+            $data['logo'] = null;
+        }
+
+        return $data;
     }
 
     public function messages(): array
@@ -35,8 +53,13 @@ class VendorRequest extends FormRequest
         return [
             'kode_vendor.required' => 'Kode vendor wajib diisi.',
             'kode_vendor.unique' => 'Kode vendor sudah digunakan.',
+            'nama_vendor.required' => 'Nama perusahaan / vendor wajib diisi.',
             'telepon.required' => 'Nomor kontak telepon vendor wajib diisi.',
             'telepon.regex' => 'Format nomor telepon tidak valid.',
+            'email.email' => 'Format alamat email vendor tidak valid.',
+            'logo.image' => 'Berkas logo vendor harus berupa gambar.',
+            'logo.mimes' => 'Format logo vendor harus berupa jpeg, jpg, png, atau webp.',
+            'logo.max' => 'Ukuran logo vendor maksimal 2MB.',
         ];
     }
 }

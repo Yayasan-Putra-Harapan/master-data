@@ -36,14 +36,14 @@ class VendorController extends Controller
 
     public function store(VendorRequest $request): RedirectResponse
     {
-        $this->service->create($request->validated());
+        $this->service->create($request->validatedPayload());
 
         return redirect()->route('vendor.index')->with('success', 'Data mitra/vendor berhasil ditambahkan.');
     }
 
     public function update(VendorRequest $request, Vendor $vendor): RedirectResponse
     {
-        $this->service->update($vendor, $request->validated());
+        $this->service->update($vendor, $request->validatedPayload(true));
 
         return redirect()->route('vendor.index')->with('success', 'Data mitra/vendor berhasil diperbarui.');
     }

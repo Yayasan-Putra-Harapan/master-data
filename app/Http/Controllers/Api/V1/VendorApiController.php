@@ -26,7 +26,7 @@ class VendorApiController extends Controller
 
     public function store(VendorRequest $request): JsonResponse
     {
-        $item = $this->service->create($request->validated());
+        $item = $this->service->create($request->validatedPayload());
 
         return (new VendorResource($item))
             ->response()
@@ -40,7 +40,7 @@ class VendorApiController extends Controller
 
     public function update(VendorRequest $request, Vendor $vendor): VendorResource
     {
-        $updated = $this->service->update($vendor, $request->validated());
+        $updated = $this->service->update($vendor, $request->validatedPayload(true));
 
         return new VendorResource($updated);
     }

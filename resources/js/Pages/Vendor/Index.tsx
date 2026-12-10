@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router, useForm } from '@inertiajs/react';
+import { toast } from 'sonner';
 import { PaginatedData, Vendor } from '@/types';
 import Pagination from '@/Components/Pagination';
 import CsvFileDropzone from '@/Components/CsvFileDropzone';
@@ -54,6 +55,8 @@ import {
     MapPin,
     Download,
     Upload,
+    ImagePlus,
+    Building2,
 } from 'lucide-react';
 
 interface Props {
@@ -76,8 +79,32 @@ export default function VendorIndex({ vendors, filters }: Props) {
     const [isImportOpen, setIsImportOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<Vendor | null>(null);
     const [deletingItem, setDeletingItem] = useState<Vendor | null>(null);
+    const [logoPreview, setLogoPreview] = useState<string | null>(null);
+    const [hapusLogo, setHapusLogo] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const objectUrlRef = useRef<string | null>(null);
 
     const isInitialSearch = useRef(true);
+
+    const revokePendingObjectUrl = () => {
+        if (objectUrlRef.current) {
+            URL.revokeObjectURL(objectUrlRef.current);
+            objectUrlRef.current = null;
+        }
+    };
+
+    const resetLogoUi = (existingUrl: string | null = null) => {
+        revokePendingObjectUrl();
+        setLogoPreview(existingUrl);
+        setHapusLogo(false);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+    };
+
+    useEffect(() => {
+        return () => revokePendingObjectUrl();
+    }, []);
 
     useEffect(() => {
         if (isInitialSearch.current) {
@@ -92,7 +119,7 @@ export default function VendorIndex({ vendors, filters }: Props) {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, processing, errors, reset, clearErrors, transform } = useForm({
         kode_vendor: '',
         nama_vendor: '',
         kategori: 'sarana_prasarana' as Vendor['kategori'],
@@ -101,6 +128,7 @@ export default function VendorIndex({ vendors, filters }: Props) {
         email: '',
         alamat: '',
         status: 'aktif' as Vendor['status'],
+        logo: null as File | null,
     });
 
     const importForm = useForm({
@@ -123,6 +151,7 @@ export default function VendorIndex({ vendors, filters }: Props) {
 
     const openCreateModal = () => {
         setEditingItem(null);
+        resetLogoUi(null);
         reset();
         clearErrors();
         setIsFormOpen(true);
@@ -130,6 +159,7 @@ export default function VendorIndex({ vendors, filters }: Props) {
 
     const openEditModal = (item: Vendor) => {
         setEditingItem(item);
+        resetLogoUi(item.logo_url || null);
         clearErrors();
         setData({
             kode_vendor: item.kode_vendor,
@@ -140,6 +170,7 @@ export default function VendorIndex({ vendors, filters }: Props) {
             email: item.email || '',
             alamat: item.alamat || '',
             status: item.status,
+            logo: null,
         });
         setIsFormOpen(true);
     };
@@ -147,14 +178,49 @@ export default function VendorIndex({ vendors, filters }: Props) {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (editingItem) {
-            put(route('vendor.update', editingItem.id), {
-                onSuccess: () => setIsFormOpen(false),
-            });
-        } else {
-            post(route('vendor.store'), {
+            transform((currentData) => ({
+                ...currentData,
+                _method: 'put',
+                hapus_logo: hapusLogo ? 1 : 0,
+            }));
+
+            post(route('vendor.update', editingItem.id), {
+                forceFormData: true,
+                preserveScroll: true,
+                headers: {
+                    'X-HTTP-Method-Override': 'PUT',
+                },
                 onSuccess: () => {
                     setIsFormOpen(false);
+                    resetLogoUi(null);
                     reset();
+                },
+                onError: (errs) => {
+                    const firstMsg = Object.values(errs)[0];
+                    if (firstMsg) {
+                        toast.error(String(firstMsg));
+                    }
+                },
+            });
+        } else {
+            transform((currentData) => ({
+                ...currentData,
+                hapus_logo: 0,
+            }));
+
+            post(route('vendor.store'), {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    setIsFormOpen(false);
+                    resetLogoUi(null);
+                    reset();
+                },
+                onError: (errs) => {
+                    const firstMsg = Object.values(errs)[0];
+                    if (firstMsg) {
+                        toast.error(String(firstMsg));
+                    }
                 },
             });
         }
@@ -353,12 +419,27 @@ export default function VendorIndex({ vendors, filters }: Props) {
                                                     {item.kode_vendor}
                                                 </TableCell>
                                                 <TableCell className="font-medium">
-                                                    <div>{item.nama_vendor}</div>
-                                                    {item.nama_kontak && (
-                                                        <div className="text-xs text-muted-foreground">
-                                                            PIC: {item.nama_kontak}
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-md border border-border bg-white dark:bg-muted flex items-center justify-center p-0.5">
+                                                            {item.logo_url ? (
+                                                                <img
+                                                                    src={item.logo_url}
+                                                                    alt={`Logo ${item.nama_vendor}`}
+                                                                    className="h-full w-full object-contain"
+                                                                />
+                                                            ) : (
+                                                                <Building2 className="h-4 w-4 text-muted-foreground" />
+                                                            )}
                                                         </div>
-                                                    )}
+                                                        <div className="min-w-0">
+                                                            <div className="truncate">{item.nama_vendor}</div>
+                                                            {item.nama_kontak && (
+                                                                <div className="text-xs text-muted-foreground truncate">
+                                                                    PIC: {item.nama_kontak}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
                                                 </TableCell>
                                                 <TableCell>{getKategoriBadge(item.kategori)}</TableCell>
                                                 <TableCell className="text-xs">
@@ -468,8 +549,17 @@ export default function VendorIndex({ vendors, filters }: Props) {
             </Dialog>
 
             {/* Dialog Form */}
-            <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-                <DialogContent className="sm:max-w-md">
+            <Dialog
+                open={isFormOpen}
+                onOpenChange={(open) => {
+                    setIsFormOpen(open);
+                    if (!open) {
+                        resetLogoUi(null);
+                        clearErrors();
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>
                             {editingItem ? 'Ubah Data Vendor' : 'Tambah Vendor Baru'}
@@ -480,6 +570,68 @@ export default function VendorIndex({ vendors, filters }: Props) {
                     </DialogHeader>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
+                        {/* Logo Perusahaan / Vendor */}
+                        <div className="flex items-center gap-4 rounded-lg border p-3 bg-muted/20">
+                            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-white dark:bg-muted flex items-center justify-center p-1">
+                                {logoPreview ? (
+                                    <img
+                                        src={logoPreview}
+                                        alt="Pratinjau Logo Vendor"
+                                        className="h-full w-full object-contain"
+                                    />
+                                ) : (
+                                    <ImagePlus className="h-5 w-5 text-muted-foreground" />
+                                )}
+                            </div>
+                            <div className="flex-1 min-w-0 space-y-1">
+                                <div className="flex items-center justify-between gap-2">
+                                    <Label htmlFor="vendor-logo" className="text-xs">
+                                        Logo Rekanan / Vendor (Opsional, Maks 2MB)
+                                    </Label>
+                                    {logoPreview && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (editingItem) setHapusLogo(true);
+                                                revokePendingObjectUrl();
+                                                setData('logo', null);
+                                                setLogoPreview(null);
+                                                if (fileInputRef.current) fileInputRef.current.value = '';
+                                            }}
+                                            className="text-[11px] text-destructive hover:underline cursor-pointer shrink-0"
+                                        >
+                                            Hapus Logo
+                                        </button>
+                                    )}
+                                </div>
+                                <Input
+                                    ref={fileInputRef}
+                                    id="vendor-logo"
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/jpg,image/webp"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0] || null;
+                                        revokePendingObjectUrl();
+                                        if (file) {
+                                            const previewUrl = URL.createObjectURL(file);
+                                            objectUrlRef.current = previewUrl;
+                                            setData('logo', file);
+                                            setHapusLogo(false);
+                                            setLogoPreview(previewUrl);
+                                        } else {
+                                            setData('logo', null);
+                                            setHapusLogo(false);
+                                            setLogoPreview(editingItem?.logo_url || null);
+                                        }
+                                    }}
+                                    className="text-xs cursor-pointer"
+                                />
+                                {errors.logo && (
+                                    <p className="text-xs text-destructive">{errors.logo}</p>
+                                )}
+                            </div>
+                        </div>
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">
                                 <Label htmlFor="kode_vendor">Kode Vendor *</Label>
@@ -513,6 +665,9 @@ export default function VendorIndex({ vendors, filters }: Props) {
                                         <SelectItem value="lainnya">Lainnya</SelectItem>
                                     </SelectContent>
                                 </Select>
+                                {errors.kategori && (
+                                    <p className="text-xs text-destructive">{errors.kategori}</p>
+                                )}
                             </div>
                         </div>
 
@@ -538,6 +693,9 @@ export default function VendorIndex({ vendors, filters }: Props) {
                                     value={data.nama_kontak}
                                     onChange={(e) => setData('nama_kontak', e.target.value)}
                                 />
+                                {errors.nama_kontak && (
+                                    <p className="text-xs text-destructive">{errors.nama_kontak}</p>
+                                )}
                             </div>
 
                             <div className="space-y-1">
@@ -554,6 +712,9 @@ export default function VendorIndex({ vendors, filters }: Props) {
                                         <SelectItem value="non_aktif">Non-Aktif</SelectItem>
                                     </SelectContent>
                                 </Select>
+                                {errors.status && (
+                                    <p className="text-xs text-destructive">{errors.status}</p>
+                                )}
                             </div>
                         </div>
 
@@ -580,6 +741,9 @@ export default function VendorIndex({ vendors, filters }: Props) {
                                     value={data.email}
                                     onChange={(e) => setData('email', e.target.value)}
                                 />
+                                {errors.email && (
+                                    <p className="text-xs text-destructive">{errors.email}</p>
+                                )}
                             </div>
                         </div>
 
@@ -591,6 +755,9 @@ export default function VendorIndex({ vendors, filters }: Props) {
                                 value={data.alamat}
                                 onChange={(e) => setData('alamat', e.target.value)}
                             />
+                            {errors.alamat && (
+                                <p className="text-xs text-destructive">{errors.alamat}</p>
+                            )}
                         </div>
 
                         <DialogFooter className="pt-2">

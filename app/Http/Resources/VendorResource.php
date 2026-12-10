@@ -19,6 +19,7 @@ class VendorResource extends JsonResource
             'email' => $this->email,
             'alamat' => $this->alamat,
             'status' => $this->status,
+            'logo_url' => $this->logo_url,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

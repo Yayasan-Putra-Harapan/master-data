@@ -1239,3 +1239,178 @@ test('primary role is resolved by priority regardless of guru or karyawan entry 
     expect($multi->role)->toBe('guru')
         ->and($multi->role_list)->toBe(['guru', 'musyrif', 'staf']);
 });
+
+test('can create, update, replace, and delete vendor logo via web and cleans up on destroy', function () {
+    \Illuminate\Support\Facades\Storage::fake('public');
+    $user = User::factory()->create(['role' => 'superadmin']);
+
+    $logo1 = \Illuminate\Http\UploadedFile::fake()->image('vendor_logo_1.png');
+
+    // 1. Create vendor with logo
+    $res = $this->actingAs($user)->post('/vendor', [
+        'kode_vendor' => 'VND-LOGO-01',
+        'nama_vendor' => 'PT Mitra Berlogo',
+        'kategori' => 'teknologi',
+        'nama_kontak' => 'Rudi Hartono',
+        'telepon' => '081234567890',
+        'email' => 'rudi@mitralogo.id',
+        'alamat' => 'Jl. Sudirman No. 1',
+        'status' => 'aktif',
+        'logo' => $logo1,
+    ]);
+
+    $res->assertRedirect('/vendor');
+    $res->assertSessionHasNoErrors();
+
+    $vendor = \App\Models\Vendor::where('kode_vendor', 'VND-LOGO-01')->firstOrFail();
+    expect($vendor->logo)->not->toBeNull()
+        ->and($vendor->logo_url)->toBe(asset('storage/' . $vendor->logo));
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists($vendor->logo);
+    $firstLogoPath = $vendor->logo;
+
+    // 2. Update metadata without logo keeps existing logo intact
+    $resKeep = $this->actingAs($user)->post("/vendor/{$vendor->id}", [
+        'kode_vendor' => 'VND-LOGO-01',
+        'nama_vendor' => 'PT Mitra Berlogo Nusantara',
+        'kategori' => 'teknologi',
+        'nama_kontak' => 'Rudi Hartono',
+        'telepon' => '081234567890',
+        'email' => 'rudi@mitralogo.id',
+        'alamat' => 'Jl. Sudirman No. 2',
+        'status' => 'aktif',
+        'hapus_logo' => 0,
+    ], [
+        'X-HTTP-Method-Override' => 'PUT',
+    ]);
+
+    $resKeep->assertSessionHasNoErrors();
+    $vendor->refresh();
+    expect($vendor->nama_vendor)->toBe('PT Mitra Berlogo Nusantara')
+        ->and($vendor->logo)->toBe($firstLogoPath);
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists($firstLogoPath);
+
+    // 3. Replace logo with new file removes the old file
+    $logo2 = \Illuminate\Http\UploadedFile::fake()->image('vendor_logo_2.jpg');
+    $resReplace = $this->actingAs($user)->post("/vendor/{$vendor->id}", [
+        'kode_vendor' => 'VND-LOGO-01',
+        'nama_vendor' => 'PT Mitra Berlogo Nusantara',
+        'kategori' => 'teknologi',
+        'telepon' => '081234567890',
+        'status' => 'aktif',
+        'logo' => $logo2,
+    ], [
+        'X-HTTP-Method-Override' => 'PUT',
+    ]);
+
+    $resReplace->assertSessionHasNoErrors();
+    $vendor->refresh();
+    expect($vendor->logo)->not->toBe($firstLogoPath);
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists($vendor->logo);
+    \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($firstLogoPath);
+    $secondLogoPath = $vendor->logo;
+
+    // 4. Reject invalid non-image upload
+    $invalidFile = \Illuminate\Http\UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf');
+    $resInvalid = $this->actingAs($user)->post("/vendor/{$vendor->id}", [
+        'kode_vendor' => 'VND-LOGO-01',
+        'nama_vendor' => 'PT Mitra Berlogo Nusantara',
+        'kategori' => 'teknologi',
+        'telepon' => '081234567890',
+        'status' => 'aktif',
+        'logo' => $invalidFile,
+    ], [
+        'X-HTTP-Method-Override' => 'PUT',
+    ]);
+    $resInvalid->assertSessionHasErrors(['logo']);
+
+    // 5. Remove logo via hapus_logo
+    $resDeleteLogo = $this->actingAs($user)->post("/vendor/{$vendor->id}", [
+        'kode_vendor' => 'VND-LOGO-01',
+        'nama_vendor' => 'PT Mitra Berlogo Nusantara',
+        'kategori' => 'teknologi',
+        'telepon' => '081234567890',
+        'status' => 'aktif',
+        'hapus_logo' => 1,
+    ], [
+        'X-HTTP-Method-Override' => 'PUT',
+    ]);
+
+    $resDeleteLogo->assertSessionHasNoErrors();
+    $vendor->refresh();
+    expect($vendor->logo)->toBeNull()
+        ->and($vendor->logo_url)->toBeNull();
+    \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($secondLogoPath);
+
+    // 6. Re-upload logo and verify vendor destroy deletes logo file
+    $logo3 = \Illuminate\Http\UploadedFile::fake()->image('vendor_logo_3.webp');
+    $this->actingAs($user)->post("/vendor/{$vendor->id}", [
+        'kode_vendor' => 'VND-LOGO-01',
+        'nama_vendor' => 'PT Mitra Berlogo Nusantara',
+        'kategori' => 'teknologi',
+        'telepon' => '081234567890',
+        'status' => 'aktif',
+        'logo' => $logo3,
+    ], [
+        'X-HTTP-Method-Override' => 'PUT',
+    ])->assertSessionHasNoErrors();
+
+    $vendor->refresh();
+    $thirdLogoPath = $vendor->logo;
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists($thirdLogoPath);
+
+    $this->actingAs($user)->delete("/vendor/{$vendor->id}")->assertRedirect('/vendor');
+    $this->assertSoftDeleted('vendor', ['id' => $vendor->id]);
+    \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($thirdLogoPath);
+});
+
+test('vendor api v1 supports logo upload, preserves logo on json update, and deletes via hapus_logo', function () {
+    \Illuminate\Support\Facades\Storage::fake('public');
+    $user = User::factory()->create(['role' => 'superadmin']);
+    \Laravel\Sanctum\Sanctum::actingAs($user);
+
+    $logo = \Illuminate\Http\UploadedFile::fake()->image('api_vendor_logo.png');
+
+    $createRes = $this->postJson('/api/v1/vendor', [
+        'kode_vendor' => 'VND-API-LOGO',
+        'nama_vendor' => 'PT API Partner',
+        'kategori' => 'sarana_prasarana',
+        'telepon' => '081299998888',
+        'status' => 'aktif',
+        'logo' => $logo,
+    ]);
+
+    $createRes->assertStatus(201);
+    $vendorId = $createRes->json('data.id');
+    $vendor = \App\Models\Vendor::findOrFail($vendorId);
+    expect($vendor->logo)->not->toBeNull()
+        ->and($createRes->json('data.logo_url'))->toBe(asset('storage/' . $vendor->logo));
+    $storedPath = $vendor->logo;
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists($storedPath);
+
+    // JSON update without logo or hapus_logo must preserve existing logo
+    $updateRes = $this->putJson("/api/v1/vendor/{$vendorId}", [
+        'kode_vendor' => 'VND-API-LOGO',
+        'nama_vendor' => 'PT API Partner Updated',
+        'kategori' => 'sarana_prasarana',
+        'telepon' => '081299998888',
+        'status' => 'non_aktif',
+    ]);
+
+    $updateRes->assertStatus(200)
+        ->assertJsonPath('data.nama_vendor', 'PT API Partner Updated')
+        ->assertJsonPath('data.logo_url', asset('storage/' . $storedPath));
+
+    // Delete logo via API hapus_logo=true
+    $clearRes = $this->putJson("/api/v1/vendor/{$vendorId}", [
+        'kode_vendor' => 'VND-API-LOGO',
+        'nama_vendor' => 'PT API Partner Updated',
+        'kategori' => 'sarana_prasarana',
+        'telepon' => '081299998888',
+        'status' => 'non_aktif',
+        'hapus_logo' => true,
+    ]);
+
+    $clearRes->assertStatus(200)
+        ->assertJsonPath('data.logo_url', null);
+    \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($storedPath);
+});

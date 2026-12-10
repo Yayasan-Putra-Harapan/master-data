@@ -257,6 +257,8 @@ export interface Vendor {
     email?: string;
     alamat?: string;
     status: 'aktif' | 'non_aktif';
+    logo?: string | null;
+    logo_url?: string | null;
 }
 
 export interface AnggotaKelas {

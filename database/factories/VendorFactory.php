@@ -39,6 +39,7 @@ class VendorFactory extends Factory
             'email' => $this->faker->unique()->safeEmail(),
             'alamat' => $this->faker->address(),
             'status' => 'aktif',
+            'logo' => null,
         ];
     }
 }
