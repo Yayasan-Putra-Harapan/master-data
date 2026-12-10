@@ -33,4 +33,14 @@ class TahunAjaran extends Model
     {
         return $this->hasMany(Kelas::class, 'tahun_ajaran_id');
     }
+
+    public function guruMapel(): HasMany
+    {
+        return $this->hasMany(GuruMapel::class, 'tahun_ajaran_id');
+    }
+
+    public function jadwalPelajaran(): HasMany
+    {
+        return $this->hasMany(JadwalPelajaran::class, 'tahun_ajaran_id');
+    }
 }

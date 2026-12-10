@@ -36,6 +36,8 @@ import {
     Building,
     DoorOpen,
     BookOpen,
+    ClipboardList,
+    Clock,
     Trophy,
     Truck,
     Code2,
@@ -144,6 +146,18 @@ export default function AuthenticatedLayout({
             href: route('mata-pelajaran.index'),
             icon: BookOpen,
             current: route().current('mata-pelajaran.*'),
+        },
+        {
+            name: 'Plotting Guru Mapel',
+            href: route('guru-mapel.index'),
+            icon: ClipboardList,
+            current: route().current('guru-mapel.*'),
+        },
+        {
+            name: 'Jadwal Pelajaran',
+            href: route('jadwal-pelajaran.index'),
+            icon: Clock,
+            current: route().current('jadwal-pelajaran.*'),
         },
         {
             name: 'Ekstrakurikuler',

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Ruang extends Model
@@ -33,5 +34,10 @@ class Ruang extends Model
     public function bangunan(): BelongsTo
     {
         return $this->belongsTo(Bangunan::class, 'bangunan_id');
+    }
+
+    public function jadwalPelajaran(): HasMany
+    {
+        return $this->hasMany(JadwalPelajaran::class, 'ruang_id');
     }
 }

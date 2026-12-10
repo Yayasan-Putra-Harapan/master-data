@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Bangunan;
 use App\Models\Ekstrakurikuler;
+use App\Models\GuruMapel;
 use App\Models\Karyawan;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -821,6 +822,104 @@ class MasterDataImportService
                     'kuota_default' => $kuota,
                     'is_aktif' => $isAktif,
                     'deskripsi' => $data['deskripsi'] ?? null,
+                ]);
+
+                $imported++;
+            }
+
+            DB::commit();
+            fclose($handle);
+            return ['success' => true, 'imported' => $imported, 'errors' => $errors, 'total_rows' => $rowNum - 1];
+        } catch (\Exception $e) {
+            DB::rollBack();
+            fclose($handle);
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    // ================= GURU MAPEL =================
+    public function importGuruMapel(UploadedFile $file, ?int $restrictedUnitId = null): array
+    {
+        $handle = fopen($file->getRealPath(), 'r');
+        if (!$handle) return ['success' => false, 'message' => 'Gagal membaca berkas CSV.'];
+
+        $header = fgetcsv($handle);
+        if (!$header) {
+            fclose($handle);
+            return ['success' => false, 'message' => 'Berkas CSV kosong.'];
+        }
+
+        $header[0] = preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $header[0]);
+        $header = array_map('trim', array_map('strtolower', $header));
+
+        $expected = ['kode_kelas', 'kode_mapel', 'nip_guru'];
+        foreach ($expected as $exp) {
+            if (!in_array($exp, $header)) {
+                fclose($handle);
+                return ['success' => false, 'message' => "Kolom wajib '{$exp}' tidak ditemukan."];
+            }
+        }
+
+        $rowNum = 1;
+        $imported = 0;
+        $errors = [];
+        $kelasCache = Kelas::all()->keyBy(fn ($k) => strtoupper($k->kode_kelas));
+        $mapelCache = MataPelajaran::all()->keyBy(fn ($m) => strtoupper($m->kode_mapel));
+        $guruByNip = Karyawan::withRole('guru')->whereNotNull('nip')->get()->keyBy('nip');
+        $guruByNik = Karyawan::withRole('guru')->whereNotNull('nik')->get()->keyBy('nik');
+        $service = app(GuruMapelService::class);
+
+        DB::beginTransaction();
+        try {
+            while (($row = fgetcsv($handle)) !== false) {
+                $rowNum++;
+                if (empty(array_filter($row))) continue;
+
+                $data = array_combine($header, array_pad($row, count($header), null));
+                $data = array_map(fn ($v) => is_string($v) ? trim($v) : $v, $data);
+
+                $kodeKelas = strtoupper($data['kode_kelas'] ?? '');
+                $kodeMapel = strtoupper($data['kode_mapel'] ?? '');
+                $guruIdent = (string) ($data['nip_guru'] ?? '');
+
+                $kelas = $kelasCache->get($kodeKelas);
+                $mapel = $mapelCache->get($kodeMapel);
+                $guru = $guruByNip->get($guruIdent) ?? $guruByNik->get($guruIdent);
+
+                if (!$kelas) {
+                    $errors[] = "Baris {$rowNum}: Kelas '{$kodeKelas}' tidak ditemukan.";
+                    continue;
+                }
+                if ($restrictedUnitId && (int) $kelas->unit_id !== $restrictedUnitId) {
+                    $errors[] = "Baris {$rowNum}: Kelas '{$kodeKelas}' berada di luar unit tugas Anda.";
+                    continue;
+                }
+                if (!$mapel) {
+                    $errors[] = "Baris {$rowNum}: Mata pelajaran '{$kodeMapel}' tidak ditemukan.";
+                    continue;
+                }
+                if (!$guru) {
+                    $errors[] = "Baris {$rowNum}: Guru dengan NIP/NIK '{$guruIdent}' tidak ditemukan.";
+                    continue;
+                }
+
+                $validationErrors = $service->validateAssignment([
+                    'kelas_id' => $kelas->id,
+                    'mata_pelajaran_id' => $mapel->id,
+                    'guru_id' => $guru->id,
+                ]);
+
+                if (!empty($validationErrors)) {
+                    $errors[] = "Baris {$rowNum}: " . implode(', ', array_values($validationErrors));
+                    continue;
+                }
+
+                $service->create([
+                    'kelas_id' => $kelas->id,
+                    'mata_pelajaran_id' => $mapel->id,
+                    'guru_id' => $guru->id,
+                    'keterangan' => $data['keterangan'] ?? null,
+                    'is_aktif' => true,
                 ]);
 
                 $imported++;

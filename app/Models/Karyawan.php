@@ -144,6 +144,16 @@ class Karyawan extends Model
         return $this->hasMany(KaryawanRole::class, 'karyawan_id');
     }
 
+    public function guruMapel(): HasMany
+    {
+        return $this->hasMany(GuruMapel::class, 'guru_id');
+    }
+
+    public function jadwalPelajaran(): HasMany
+    {
+        return $this->hasMany(JadwalPelajaran::class, 'guru_id');
+    }
+
     public function hasRole(string $role): bool
     {
         return in_array($role, $this->role_list, true);

@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\V1\BangunanApiController;
 use App\Http\Controllers\Api\V1\DataQualityApiController;
 use App\Http\Controllers\Api\V1\EkstrakurikulerApiController;
 use App\Http\Controllers\Api\V1\GuruApiController;
+use App\Http\Controllers\Api\V1\GuruMapelApiController;
+use App\Http\Controllers\Api\V1\JadwalPelajaranApiController;
 use App\Http\Controllers\Api\V1\KaryawanApiController;
 use App\Http\Controllers\Api\V1\KelasApiController;
 use App\Http\Controllers\Api\V1\MataPelajaranApiController;
@@ -46,10 +48,14 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function
     Route::post('kelas/{kelas}/siswa', [AnggotaKelasApiController::class, 'store'])->name('kelas.siswa.store');
     Route::delete('kelas/{kelas}/siswa/{siswa}', [AnggotaKelasApiController::class, 'destroy'])->name('kelas.siswa.destroy');
     Route::post('kelas/{kelas}/transfer', [AnggotaKelasApiController::class, 'transfer'])->name('kelas.siswa.transfer');
+    Route::get('kelas/{kelas}/guru-mapel', [GuruMapelApiController::class, 'byKelas'])->name('kelas.guru-mapel.index');
+    Route::get('kelas/{kelas}/jadwal', [JadwalPelajaranApiController::class, 'byKelas'])->name('kelas.jadwal.index');
     Route::apiResource('kelas', KelasApiController::class);
     Route::apiResource('bangunan', BangunanApiController::class);
     Route::apiResource('ruang', RuangApiController::class);
     Route::apiResource('mata-pelajaran', MataPelajaranApiController::class);
+    Route::apiResource('guru-mapel', GuruMapelApiController::class);
+    Route::apiResource('jadwal-pelajaran', JadwalPelajaranApiController::class);
     Route::apiResource('ekstrakurikuler', EkstrakurikulerApiController::class);
     Route::apiResource('vendor', VendorApiController::class);
 

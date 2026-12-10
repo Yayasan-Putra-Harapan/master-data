@@ -49,6 +49,8 @@ import {
     Trash2,
     Layers,
     Users,
+    BookOpen,
+    CalendarDays,
     Download,
     Upload,
     Printer,
@@ -375,6 +377,38 @@ export default function KelasIndex({ kelas, units, tahunAjaranList, guruList, fi
                                                                 title="Kelola Siswa / Anggota Rombel"
                                                             >
                                                                 <Users className="h-4 w-4" />
+                                                            </Button>
+                                                        </Link>
+                                                        <Link
+                                                            href={route('guru-mapel.index', {
+                                                                kelas_id: item.id,
+                                                                unit_id: item.unit_id,
+                                                                tahun_ajaran_id: item.tahun_ajaran_id,
+                                                            })}
+                                                        >
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                                                title="Plotting Guru Pengampu Mapel"
+                                                            >
+                                                                <BookOpen className="h-4 w-4" />
+                                                            </Button>
+                                                        </Link>
+                                                        <Link
+                                                            href={route('jadwal-pelajaran.index', {
+                                                                kelas_id: item.id,
+                                                                unit_id: item.unit_id,
+                                                                tahun_ajaran_id: item.tahun_ajaran_id,
+                                                            })}
+                                                        >
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                                                title="Jadwal Pelajaran Kelas"
+                                                            >
+                                                                <CalendarDays className="h-4 w-4" />
                                                             </Button>
                                                         </Link>
                                                         <a

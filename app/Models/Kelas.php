@@ -57,4 +57,14 @@ class Kelas extends Model
             ->withPivot(['tahun_ajaran_id', 'status', 'tanggal_masuk', 'keterangan'])
             ->withTimestamps();
     }
+
+    public function guruMapel(): HasMany
+    {
+        return $this->hasMany(GuruMapel::class, 'kelas_id');
+    }
+
+    public function jadwalPelajaran(): HasMany
+    {
+        return $this->hasMany(JadwalPelajaran::class, 'kelas_id');
+    }
 }

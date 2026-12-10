@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Bangunan;
 use App\Models\Ekstrakurikuler;
+use App\Models\GuruMapel;
+use App\Models\JadwalPelajaran;
 use App\Models\Karyawan;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -692,6 +694,169 @@ class MasterDataExportService
             ]);
             fclose($out);
         }, 'template-impor-ekstrakurikuler.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    // ================= GURU MAPEL =================
+    public function exportGuruMapel(array $filters = []): StreamedResponse
+    {
+        $query = GuruMapel::query()->with([
+            'kelas.unit',
+            'tahunAjaran',
+            'mataPelajaran',
+            'guru',
+        ]);
+
+        if (!empty($filters['unit_id'])) {
+            $unitId = (int) $filters['unit_id'];
+            $query->whereHas('kelas', fn ($q) => $q->where('unit_id', $unitId));
+        }
+        if (!empty($filters['tahun_ajaran_id'])) {
+            $query->where('tahun_ajaran_id', (int) $filters['tahun_ajaran_id']);
+        }
+        if (!empty($filters['kelas_id'])) {
+            $query->where('kelas_id', (int) $filters['kelas_id']);
+        }
+        if (!empty($filters['guru_id'])) {
+            $query->where('guru_id', (int) $filters['guru_id']);
+        }
+        if (!empty($filters['mata_pelajaran_id'])) {
+            $query->where('mata_pelajaran_id', (int) $filters['mata_pelajaran_id']);
+        }
+
+        $filename = 'data-guru-mapel-' . date('Y-m-d-His') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            fputs($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, [
+                'ID', 'Kode Unit', 'Kode TA', 'Kode Kelas', 'Nama Kelas',
+                'Kode Mapel', 'Nama Mata Pelajaran', 'NIP Guru', 'NIK Guru', 'Nama Guru', 'Status', 'Keterangan'
+            ]);
+
+            $query->latest('id')->chunk(500, function ($rows) use ($out) {
+                foreach ($rows as $gm) {
+                    fputcsv($out, [
+                        $gm->id,
+                        $gm->kelas?->unit?->kode_unit ?: '',
+                        $gm->tahunAjaran?->kode ?: '',
+                        $gm->kelas?->kode_kelas ?: '',
+                        $gm->kelas?->nama_kelas ?: '',
+                        $gm->mataPelajaran?->kode_mapel ?: '',
+                        $gm->mataPelajaran?->nama_mapel ?: '',
+                        $gm->guru?->nip ?: '',
+                        $gm->guru?->nik ?: '',
+                        $gm->guru?->nama ?: '',
+                        $gm->is_aktif ? 'Aktif' : 'Non-aktif',
+                        $gm->keterangan ?: '',
+                    ]);
+                }
+            });
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    public function templateGuruMapel(): StreamedResponse
+    {
+        return response()->streamDownload(function () {
+            $out = fopen('php://output', 'w');
+            fputs($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'kode_kelas', 'kode_mapel', 'nip_guru', 'keterangan'
+            ]);
+            fputcsv($out, [
+                'KLS-SMP-7A-2026', 'MAT-SMP', '198501012010011001', 'Pengampu Utama (boleh pakai NIP atau NIK guru)'
+            ]);
+            fclose($out);
+        }, 'template-impor-guru-mapel.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    // ================= JADWAL PELAJARAN =================
+    public function exportJadwalPelajaran(array $filters = []): StreamedResponse
+    {
+        $query = JadwalPelajaran::query()->with([
+            'kelas.unit',
+            'tahunAjaran',
+            'mataPelajaran',
+            'guru',
+            'ruang',
+        ]);
+
+        if (!empty($filters['unit_id'])) {
+            $unitId = (int) $filters['unit_id'];
+            $query->whereHas('kelas', fn ($q) => $q->where('unit_id', $unitId));
+        }
+        if (!empty($filters['tahun_ajaran_id'])) {
+            $query->where('tahun_ajaran_id', (int) $filters['tahun_ajaran_id']);
+        }
+        if (!empty($filters['kelas_id'])) {
+            $query->where('kelas_id', (int) $filters['kelas_id']);
+        }
+        if (!empty($filters['guru_id'])) {
+            $query->where('guru_id', (int) $filters['guru_id']);
+        }
+        if (!empty($filters['ruang_id'])) {
+            $query->where('ruang_id', (int) $filters['ruang_id']);
+        }
+        if (!empty($filters['hari'])) {
+            $query->where('hari', strtolower((string) $filters['hari']));
+        }
+
+        $filename = 'data-jadwal-pelajaran-' . date('Y-m-d-His') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            fputs($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, [
+                'ID', 'Kode Unit', 'Kode TA', 'Hari', 'Jam Ke', 'Jam Mulai', 'Jam Selesai',
+                'Kode Kelas', 'Nama Kelas', 'Kode Mapel', 'Mata Pelajaran', 'NIP Guru', 'Nama Guru',
+                'Kode Ruang', 'Nama Ruang', 'Status', 'Keterangan'
+            ]);
+
+            $query->orderByRaw("CASE hari
+                WHEN 'senin' THEN 1
+                WHEN 'selasa' THEN 2
+                WHEN 'rabu' THEN 3
+                WHEN 'kamis' THEN 4
+                WHEN 'jumat' THEN 5
+                WHEN 'sabtu' THEN 6
+                WHEN 'minggu' THEN 7
+                ELSE 8 END")
+                ->orderBy('jam_mulai')
+                ->chunk(500, function ($rows) use ($out) {
+                    foreach ($rows as $j) {
+                        fputcsv($out, [
+                            $j->id,
+                            $j->kelas?->unit?->kode_unit ?: '',
+                            $j->tahunAjaran?->kode ?: '',
+                            JadwalPelajaran::HARI_LABELS[$j->hari] ?? $j->hari,
+                            $j->jam_ke ?? '',
+                            JadwalPelajaran::formatTimeShort($j->jam_mulai) ?: '',
+                            JadwalPelajaran::formatTimeShort($j->jam_selesai) ?: '',
+                            $j->kelas?->kode_kelas ?: '',
+                            $j->kelas?->nama_kelas ?: '',
+                            $j->mataPelajaran?->kode_mapel ?: '',
+                            $j->mataPelajaran?->nama_mapel ?: '',
+                            $j->guru?->nip ?: '',
+                            $j->guru?->nama ?: '',
+                            $j->ruang?->kode_ruang ?: '',
+                            $j->ruang?->nama_ruang ?: '',
+                            $j->is_aktif ? 'Aktif' : 'Non-aktif',
+                            $j->keterangan ?: '',
+                        ]);
+                    }
+                });
+
+            fclose($out);
+        }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }

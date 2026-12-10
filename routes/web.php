@@ -10,6 +10,8 @@ use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DataQualityAuditController;
 use App\Http\Controllers\Web\EkstrakurikulerController;
 use App\Http\Controllers\Web\GuruController;
+use App\Http\Controllers\Web\GuruMapelController;
+use App\Http\Controllers\Web\JadwalPelajaranController;
 use App\Http\Controllers\Web\KaryawanController;
 use App\Http\Controllers\Web\KelasController;
 use App\Http\Controllers\Web\MataPelajaranController;
@@ -96,6 +98,18 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     Route::get('mata-pelajaran/template', [MataPelajaranController::class, 'template'])->name('mata-pelajaran.template');
     Route::post('mata-pelajaran/import', [MataPelajaranController::class, 'import'])->name('mata-pelajaran.import');
     Route::resource('mata-pelajaran', MataPelajaranController::class)->except(['create', 'edit', 'show']);
+
+    // Plotting Guru Mapel (Pengampu Mata Pelajaran)
+    Route::get('guru-mapel/export', [GuruMapelController::class, 'export'])->name('guru-mapel.export');
+    Route::get('guru-mapel/template', [GuruMapelController::class, 'template'])->name('guru-mapel.template');
+    Route::post('guru-mapel/import', [GuruMapelController::class, 'import'])->name('guru-mapel.import');
+    Route::post('guru-mapel/bulk', [GuruMapelController::class, 'bulkStore'])->name('guru-mapel.bulk');
+    Route::resource('guru-mapel', GuruMapelController::class)->except(['create', 'edit', 'show']);
+
+    // Jadwal Pelajaran Induk
+    Route::get('jadwal-pelajaran/export', [JadwalPelajaranController::class, 'export'])->name('jadwal-pelajaran.export');
+    Route::get('jadwal-pelajaran/cetak', [JadwalPelajaranController::class, 'cetak'])->name('jadwal-pelajaran.cetak');
+    Route::resource('jadwal-pelajaran', JadwalPelajaranController::class)->except(['create', 'edit', 'show']);
 
     // Ekstrakurikuler Bulk Import & Export
     Route::get('ekstrakurikuler/export', [EkstrakurikulerController::class, 'export'])->name('ekstrakurikuler.export');

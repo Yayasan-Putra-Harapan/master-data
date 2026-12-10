@@ -191,6 +191,50 @@ export interface MataPelajaran {
     keterangan?: string;
 }
 
+export type HariJadwal =
+    | 'senin'
+    | 'selasa'
+    | 'rabu'
+    | 'kamis'
+    | 'jumat'
+    | 'sabtu'
+    | 'minggu';
+
+export interface GuruMapel {
+    id: number;
+    kelas_id: number;
+    kelas?: Kelas;
+    mata_pelajaran_id: number;
+    mata_pelajaran?: MataPelajaran;
+    guru_id: number;
+    guru?: Karyawan;
+    tahun_ajaran_id: number;
+    tahun_ajaran?: TahunAjaran;
+    is_aktif: boolean;
+    keterangan?: string | null;
+}
+
+export interface JadwalPelajaran {
+    id: number;
+    kelas_id: number;
+    kelas?: Kelas;
+    tahun_ajaran_id: number;
+    tahun_ajaran?: TahunAjaran;
+    mata_pelajaran_id: number;
+    mata_pelajaran?: MataPelajaran;
+    guru_id: number;
+    guru?: Karyawan;
+    guru_mapel_id?: number | null;
+    ruang_id?: number | null;
+    ruang?: Ruang | null;
+    hari: HariJadwal;
+    jam_ke?: number | null;
+    jam_mulai: string;
+    jam_selesai: string;
+    is_aktif: boolean;
+    keterangan?: string | null;
+}
+
 export interface Ekstrakurikuler {
     id: number;
     kode_ekskul: string;
