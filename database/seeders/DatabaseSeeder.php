@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             MasterDataSeeder::class,
             IncrementTwoSeeder::class,
             EkstrakurikulerSeeder::class,
+            AkademikPlottingSeeder::class,
         ]);
     }
 }

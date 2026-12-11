@@ -147,35 +147,9 @@ class IncrementTwoSeeder extends Seeder
 
         // 4. Kelas (Rombel) per Unit per Tahun Ajaran
         foreach (TahunAjaran::orderBy('tanggal_mulai')->get() as $ta) {
-            $taYear = $ta->tanggal_mulai->format('Y');
-
             foreach ($units as $unit) {
                 $guruList = Karyawan::where('unit_id', $unit->id)->withRole('guru')->get();
-                $tingkatOptions = match ($unit->jenjang) {
-                    'PG' => [1],
-                    'TK' => [1, 2],
-                    'SD' => [1, 2, 3, 4, 5, 6],
-                    'SMP' => [7, 8, 9],
-                    'SMA', 'BOARDING' => [10, 11, 12],
-                    default => [1],
-                };
-
-                foreach ($tingkatOptions as $tingkat) {
-                    foreach (['A', 'B'] as $paralel) {
-                        $wali = $guruList->isNotEmpty() ? $guruList->random()->id : null;
-                        Kelas::firstOrCreate(
-                            ['kode_kelas' => "KLS-{$unit->kode_unit}-{$tingkat}{$paralel}-{$taYear}"],
-                            [
-                                'nama_kelas' => "Kelas {$tingkat}{$paralel} - {$unit->nama_unit} ({$taYear})",
-                                'tingkat' => $tingkat,
-                                'unit_id' => $unit->id,
-                                'tahun_ajaran_id' => $ta->id,
-                                'wali_kelas_id' => $wali,
-                                'kapasitas' => 30,
-                            ]
-                        );
-                    }
-                }
+                self::seedClassesForUnitAndYear($unit, $ta, $guruList);
             }
         }
 
@@ -264,21 +238,30 @@ class IncrementTwoSeeder extends Seeder
             Vendor::firstOrCreate(['kode_vendor' => $v['kode_vendor']], $v);
         }
 
-        // 7. Plotting Siswa ke Rombel Kelas Aktif
+        // 7. Plotting Siswa ke Rombel Kelas Aktif (1 siswa = 1 rombel aktif per TA)
         foreach ($units as $unit) {
             $unitClasses = Kelas::where('unit_id', $unit->id)
                 ->where('tahun_ajaran_id', $activeTA->id)
+                ->orderBy('tingkat')
+                ->orderBy('kode_kelas')
                 ->get();
 
-            if ($unitClasses->isEmpty()) continue;
+            if ($unitClasses->isEmpty()) {
+                continue;
+            }
 
-            $unitStudents = Siswa::where('unit_id', $unit->id)->get();
+            $unitStudents = Siswa::where('unit_id', $unit->id)
+                ->where('status', 'aktif')
+                ->whereDoesntHave('anggotaKelas', fn ($q) => $q
+                    ->where('tahun_ajaran_id', $activeTA->id)
+                    ->where('status', 'aktif'))
+                ->orderBy('id')
+                ->get();
 
             foreach ($unitStudents as $idx => $student) {
-                // Distribute students across classes
                 $targetClass = $unitClasses[$idx % $unitClasses->count()];
 
-                AnggotaKelas::firstOrCreate(
+                AnggotaKelas::withTrashed()->updateOrCreate(
                     [
                         'siswa_id' => $student->id,
                         'kelas_id' => $targetClass->id,
@@ -288,6 +271,51 @@ class IncrementTwoSeeder extends Seeder
                         'tanggal_masuk' => $activeTA->tanggal_mulai,
                         'status' => 'aktif',
                         'keterangan' => 'Penempatan awal tahun ajaran ' . $activeTA->nama,
+                        'deleted_at' => null,
+                    ]
+                );
+            }
+        }
+    }
+
+    public static function seedClassesForUnitAndYear(Unit $unit, TahunAjaran $ta, ?\Illuminate\Support\Collection $guruList = null): void
+    {
+        $guruList ??= Karyawan::where('unit_id', $unit->id)->withRole('guru')->get();
+        $taYear = $ta->tanggal_mulai->format('Y');
+        $semCode = $ta->semester === 'ganjil' ? 'GAN' : 'GEN';
+        $semLabel = ucfirst((string) $ta->semester);
+
+        $tingkatOptions = match ($unit->jenjang) {
+            'TPA', 'PG' => [1],
+            'TK' => [1, 2],
+            'SD' => [1, 2, 3, 4, 5, 6],
+            'SMP' => [7, 8, 9],
+            'SMA', 'BOARDING' => [10, 11, 12],
+            default => [1],
+        };
+
+        foreach ($tingkatOptions as $tingkat) {
+            foreach (['A', 'B'] as $paralel) {
+                $existingClass = Kelas::where('unit_id', $unit->id)
+                    ->where('tahun_ajaran_id', $ta->id)
+                    ->where('tingkat', $tingkat)
+                    ->where('kode_kelas', 'like', "KLS-{$unit->kode_unit}-{$tingkat}{$paralel}-%")
+                    ->exists();
+
+                if ($existingClass) {
+                    continue;
+                }
+
+                $wali = $guruList->isNotEmpty() ? $guruList->random()->id : null;
+                Kelas::firstOrCreate(
+                    ['kode_kelas' => "KLS-{$unit->kode_unit}-{$tingkat}{$paralel}-{$taYear}-{$semCode}"],
+                    [
+                        'nama_kelas' => "Kelas {$tingkat}{$paralel} - {$unit->nama_unit} ({$taYear} {$semLabel})",
+                        'tingkat' => $tingkat,
+                        'unit_id' => $unit->id,
+                        'tahun_ajaran_id' => $ta->id,
+                        'wali_kelas_id' => $wali,
+                        'kapasitas' => 30,
                     ]
                 );
             }

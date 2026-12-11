@@ -345,3 +345,112 @@ test('operator unit scoping restricts guru mapel and jadwal pelajaran to assigne
         'jam_selesai' => '08:00',
     ])->assertStatus(403);
 });
+
+test('database seeder and akademik plotting seeder populate rombel, guru mapel, and conflict-free jadwal idempotently', function () {
+    $this->seed(\Database\Seeders\DatabaseSeeder::class);
+
+    $activeTA = TahunAjaran::where('is_aktif', true)->firstOrFail();
+    $activeClasses = Kelas::where('tahun_ajaran_id', $activeTA->id)->get();
+
+    expect($activeClasses)->not->toBeEmpty();
+
+    // 1. Setiap kelas di tahun ajaran aktif punya minimal 1 siswa & tidak ada siswa ganda aktif di >1 kelas
+    foreach ($activeClasses as $kelas) {
+        $activeCount = \App\Models\AnggotaKelas::where('kelas_id', $kelas->id)
+            ->where('tahun_ajaran_id', $activeTA->id)
+            ->where('status', 'aktif')
+            ->count();
+        expect($activeCount)->toBeGreaterThanOrEqual(1);
+    }
+
+    $duplicateActiveEnrollments = \App\Models\AnggotaKelas::query()
+        ->selectRaw('siswa_id, COUNT(*) as total')
+        ->where('tahun_ajaran_id', $activeTA->id)
+        ->where('status', 'aktif')
+        ->groupBy('siswa_id')
+        ->havingRaw('COUNT(*) > 1')
+        ->count();
+    expect($duplicateActiveEnrollments)->toBe(0);
+
+    // 2. Plotting Guru Mapel (termasuk team teaching) terisi di setiap kelas tanpa pelanggaran unit
+    foreach ($activeClasses as $kelas) {
+        $gmCount = GuruMapel::where('kelas_id', $kelas->id)
+            ->where('tahun_ajaran_id', $activeTA->id)
+            ->where('is_aktif', true)
+            ->count();
+        expect($gmCount)->toBeGreaterThanOrEqual(1);
+    }
+
+    $hasTeamTeaching = GuruMapel::query()
+        ->selectRaw('kelas_id, mata_pelajaran_id, COUNT(*) as total')
+        ->where('tahun_ajaran_id', $activeTA->id)
+        ->where('is_aktif', true)
+        ->groupBy('kelas_id', 'mata_pelajaran_id')
+        ->havingRaw('COUNT(*) >= 2')
+        ->exists();
+    expect($hasTeamTeaching)->toBeTrue();
+
+    // 3. Jadwal Pelajaran terisi untuk tiap kelas & 100% bebas bentrok kelas/guru/ruang + unit valid
+    $jadwalService = app(\App\Services\JadwalPelajaranService::class);
+    $seededSchedules = JadwalPelajaran::where('tahun_ajaran_id', $activeTA->id)->get();
+    expect($seededSchedules)->not->toBeEmpty();
+
+    foreach ($activeClasses as $kelas) {
+        $classJadwalCount = JadwalPelajaran::where('kelas_id', $kelas->id)
+            ->where('tahun_ajaran_id', $activeTA->id)
+            ->where('is_aktif', true)
+            ->count();
+        expect($classJadwalCount)->toBeGreaterThanOrEqual(1);
+    }
+
+    foreach ($seededSchedules as $jadwal) {
+        expect($jadwal->guru_mapel_id)->not->toBeNull();
+        $errors = $jadwalService->validateSchedule([
+            'kelas_id' => $jadwal->kelas_id,
+            'mata_pelajaran_id' => $jadwal->mata_pelajaran_id,
+            'guru_id' => $jadwal->guru_id,
+            'guru_mapel_id' => $jadwal->guru_mapel_id,
+            'ruang_id' => $jadwal->ruang_id,
+            'hari' => $jadwal->hari,
+            'jam_mulai' => $jadwal->jam_mulai,
+            'jam_selesai' => $jadwal->jam_selesai,
+            'is_aktif' => $jadwal->is_aktif,
+        ], $jadwal->id);
+        expect($errors)->toBe([]);
+    }
+
+    // 4. Jalankan ulang AkademikPlottingSeeder -> idempoten (tidak menggandakan data)
+    $snapshot = [
+        'siswa' => \App\Models\Siswa::count(),
+        'karyawan' => Karyawan::count(),
+        'anggota' => \App\Models\AnggotaKelas::count(),
+        'guru_mapel' => GuruMapel::count(),
+        'jadwal' => JadwalPelajaran::count(),
+    ];
+
+    $this->seed(\Database\Seeders\AkademikPlottingSeeder::class);
+
+    expect(\App\Models\Siswa::count())->toBe($snapshot['siswa'])
+        ->and(Karyawan::count())->toBe($snapshot['karyawan'])
+        ->and(\App\Models\AnggotaKelas::count())->toBe($snapshot['anggota'])
+        ->and(GuruMapel::count())->toBe($snapshot['guru_mapel'])
+        ->and(JadwalPelajaran::count())->toBe($snapshot['jadwal']);
+
+    // 5. Siswa aktif baru yang belum masuk rombel otomatis di-plot saat seeder dijalankan ulang
+    $sdUnit = Unit::where('kode_unit', 'SD')->firstOrFail();
+    $newStudent = \App\Models\Siswa::factory()->create([
+        'unit_id' => $sdUnit->id,
+        'status' => 'aktif',
+    ]);
+
+    $this->seed(\Database\Seeders\AkademikPlottingSeeder::class);
+
+    $newEnrollment = \App\Models\AnggotaKelas::where('siswa_id', $newStudent->id)
+        ->where('tahun_ajaran_id', $activeTA->id)
+        ->where('status', 'aktif')
+        ->with('kelas')
+        ->first();
+
+    expect($newEnrollment)->not->toBeNull()
+        ->and((int) $newEnrollment->kelas?->unit_id)->toBe((int) $sdUnit->id);
+});
