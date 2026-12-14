@@ -14,11 +14,14 @@ import {
     YAxis,
 } from 'recharts';
 import {
+    BookOpen,
     Building2,
+    CalendarDays,
     Download,
     GraduationCap,
     School,
     ShieldCheck,
+    Sparkles,
     TrendingUp,
     Users,
 } from 'lucide-react';
@@ -26,6 +29,7 @@ import BiFilterBar from '@/Components/Bi/BiFilterBar';
 import BiKpiCard from '@/Components/Bi/BiKpiCard';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
+import { formatJenjangLabel } from '@/lib/utils';
 import {
     Card,
     CardContent,
@@ -56,6 +60,9 @@ interface OverviewProps extends BiBaseProps {
         okupansi_persen: number;
         total_bangunan: number;
         total_ruang: number;
+        total_guru_mapel: number;
+        total_jadwal: number;
+        total_ekskul: number;
         data_quality_score: number;
     };
     unitDistribution: BiUnitDistributionItem[];
@@ -181,6 +188,37 @@ export default function BiOverview({
                     </Link>
                 </div>
 
+                {/* Operational Academic Readiness Summary */}
+                <div className="grid gap-4 sm:grid-cols-3">
+                    <Link href={route('bi.akademik')} className="block">
+                        <BiKpiCard
+                            title="Plotting Guru Mapel"
+                            value={formatNumber(kpis.total_guru_mapel ?? 0)}
+                            description="Penugasan pengampu aktif per rombel"
+                            icon={BookOpen}
+                            className="h-full transition-colors hover:border-primary/50"
+                        />
+                    </Link>
+                    <Link href={route('bi.akademik')} className="block">
+                        <BiKpiCard
+                            title="Jadwal Pelajaran Induk"
+                            value={formatNumber(kpis.total_jadwal ?? 0)}
+                            description="Sesi mingguan terjadwal bebas bentrok"
+                            icon={CalendarDays}
+                            className="h-full transition-colors hover:border-primary/50"
+                        />
+                    </Link>
+                    <Link href={route('bi.akademik')} className="block">
+                        <BiKpiCard
+                            title="Ekstrakurikuler Aktif"
+                            value={formatNumber(kpis.total_ekskul ?? 0)}
+                            description="Program pengembangan minat & bakat"
+                            icon={Sparkles}
+                            className="h-full transition-colors hover:border-primary/50"
+                        />
+                    </Link>
+                </div>
+
                 {/* Charts Row 1 */}
                 <div className="grid gap-4 lg:grid-cols-7">
                     <Card className="shadow-xs lg:col-span-4">
@@ -196,7 +234,7 @@ export default function BiOverview({
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={unitDistribution}>
                                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                                    <XAxis dataKey="jenjang" fontSize={12} />
+                                    <XAxis dataKey="jenjang_label" fontSize={11} />
                                     <YAxis fontSize={12} />
                                     <Tooltip />
                                     <Legend />
@@ -326,7 +364,9 @@ export default function BiOverview({
                                     {unitDistribution.map((u) => (
                                         <TableRow key={u.id}>
                                             <TableCell>
-                                                <Badge variant="outline">{u.jenjang}</Badge>
+                                                <Badge variant="outline">
+                                                    {u.jenjang_label || formatJenjangLabel(u.jenjang)}
+                                                </Badge>
                                             </TableCell>
                                             <TableCell className="font-medium">{u.nama_unit}</TableCell>
                                             <TableCell className="text-right">{formatNumber(u.siswa)}</TableCell>

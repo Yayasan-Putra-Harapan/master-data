@@ -11,6 +11,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import StatusBadge from '@/Components/StatusBadge';
+import { formatJenjangLabel } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -615,7 +616,7 @@ export default function GuruIndex({ guru, units, filters }: Props) {
                                     <School className="h-3.5 w-3.5" /> Unit Penempatan
                                 </div>
                                 <div className="text-foreground font-medium">
-                                    {viewingGuru.unit?.nama_unit} ({viewingGuru.unit?.jenjang})
+                                    {viewingGuru.unit?.nama_unit} ({formatJenjangLabel(viewingGuru.unit?.jenjang)})
                                 </div>
                                 <div className="text-xs text-muted-foreground">
                                     Kode Unit: {viewingGuru.unit?.kode_unit}

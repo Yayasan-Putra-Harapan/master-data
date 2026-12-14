@@ -43,6 +43,7 @@ import {
     SelectValue,
 } from '@/Components/ui/select';
 import { Plus, Search, Edit2, Trash2, School } from 'lucide-react';
+import { formatJenjangLabel } from '@/lib/utils';
 
 interface Props {
     units: PaginatedData<Unit>;
@@ -220,7 +221,8 @@ export default function UnitsIndex({ units, filters, isOperator = false }: Props
                                         <SelectItem value="SD">SD</SelectItem>
                                         <SelectItem value="SMP">SMP</SelectItem>
                                         <SelectItem value="SMA">SMA</SelectItem>
-                                        <SelectItem value="BOARDING">Boarding School</SelectItem>
+                                        <SelectItem value="SMP_BOARDING">SMP Boarding</SelectItem>
+                                        <SelectItem value="SMA_BOARDING">SMA Boarding</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -259,7 +261,7 @@ export default function UnitsIndex({ units, filters, isOperator = false }: Props
                                                     {unit.nama_unit}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge variant="outline">{unit.jenjang}</Badge>
+                                                    <Badge variant="outline">{formatJenjangLabel(unit.jenjang)}</Badge>
                                                 </TableCell>
                                                 <TableCell className="text-neutral-600 dark:text-neutral-400">
                                                     {unit.kepala_sekolah || '-'}
@@ -362,7 +364,8 @@ export default function UnitsIndex({ units, filters, isOperator = false }: Props
                                         <SelectItem value="SD">SD</SelectItem>
                                         <SelectItem value="SMP">SMP</SelectItem>
                                         <SelectItem value="SMA">SMA</SelectItem>
-                                        <SelectItem value="BOARDING">Boarding School</SelectItem>
+                                        <SelectItem value="SMP_BOARDING">SMP Boarding</SelectItem>
+                                        <SelectItem value="SMA_BOARDING">SMA Boarding</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 {errors.jenjang && (

@@ -56,7 +56,7 @@ class BusinessIntelligenceController extends Controller
             foreach ($rows as $row) {
                 fputcsv($handle, [
                     $row['kode_unit'],
-                    $row['jenjang'],
+                    $row['jenjang_label'] ?? $row['jenjang'],
                     $row['nama_unit'],
                     $row['siswa'],
                     $row['karyawan'],

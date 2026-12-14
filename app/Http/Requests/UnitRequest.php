@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Unit;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UnitRequest extends FormRequest
 {
@@ -20,9 +22,9 @@ class UnitRequest extends FormRequest
         $unitId = $this->route('unit') ? ($this->route('unit') instanceof \App\Models\Unit ? $this->route('unit')->id : $this->route('unit')) : null;
 
         return [
-            'kode_unit' => ['required', 'string', 'max:20', 'uppercase', \Illuminate\Validation\Rule::unique('units', 'kode_unit')->ignore($unitId)],
+            'kode_unit' => ['required', 'string', 'max:20', 'uppercase', Rule::unique('units', 'kode_unit')->ignore($unitId)],
             'nama_unit' => ['required', 'string', 'max:100'],
-            'jenjang' => ['required', \Illuminate\Validation\Rule::in(['TPA', 'PG', 'TK', 'SD', 'SMP', 'SMA', 'BOARDING'])],
+            'jenjang' => ['required', Rule::in(Unit::JENJANG_OPTIONS)],
             'alamat' => ['nullable', 'string', 'max:500'],
             'telepon' => ['nullable', 'string', 'max:25'],
             'email' => ['nullable', 'email', 'max:100'],

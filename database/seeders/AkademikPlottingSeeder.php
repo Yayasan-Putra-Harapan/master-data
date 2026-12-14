@@ -241,8 +241,8 @@ class AkademikPlottingSeeder extends Seeder
             'PG' => 4,
             'TK' => 5,
             'SD' => min(13, max(7, (int) $kelas->tingkat + 6)),
-            'SMP' => min(16, max(12, (int) $kelas->tingkat + 6)),
-            'SMA', 'BOARDING' => min(18, max(15, (int) $kelas->tingkat + 6)),
+            'SMP', 'SMP_BOARDING' => min(16, max(12, (int) $kelas->tingkat + 6)),
+            'SMA', 'SMA_BOARDING' => min(18, max(15, (int) $kelas->tingkat + 6)),
             default => 10,
         };
 

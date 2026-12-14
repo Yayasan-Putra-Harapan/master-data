@@ -9,6 +9,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { formatJenjangLabel } from '@/lib/utils';
 import {
     Table,
     TableBody,
@@ -573,7 +574,7 @@ export default function KelasIndex({ kelas, units, tahunAjaranList, guruList, fi
                                     <SelectContent>
                                         {units.map((u) => (
                                             <SelectItem key={u.id} value={u.id.toString()}>
-                                                {u.kode_unit} ({u.jenjang})
+                                                {u.kode_unit} ({formatJenjangLabel(u.jenjang)})
                                             </SelectItem>
                                         ))}
                                     </SelectContent>

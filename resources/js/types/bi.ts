@@ -3,6 +3,7 @@ export interface BiUnitOption {
     kode_unit: string;
     nama_unit: string;
     jenjang: string;
+    jenjang_label?: string;
 }
 
 export interface BiTahunAjaranOption {
@@ -24,6 +25,7 @@ export interface BiUnitDistributionItem {
     id: number;
     kode_unit: string;
     jenjang: string;
+    jenjang_label?: string;
     nama_unit: string;
     siswa: number;
     karyawan: number;

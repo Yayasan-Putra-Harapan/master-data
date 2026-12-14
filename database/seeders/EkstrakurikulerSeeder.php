@@ -54,7 +54,7 @@ class EkstrakurikulerSeeder extends Seeder
             $catalog = match ($unit->jenjang) {
                 'TPA', 'PG', 'TK' => $paudEkskul,
                 'SD' => $sdEkskul,
-                'BOARDING' => $boardingEkskul,
+                'SMP_BOARDING', 'SMA_BOARDING' => $boardingEkskul,
                 default => $menengahEkskul,
             };
 

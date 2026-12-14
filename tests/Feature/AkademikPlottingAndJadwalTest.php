@@ -139,7 +139,7 @@ test('plotting guru mapel supports team teaching, multi-mapel per guru, and enfo
 
 test('jadwal pelajaran enforces class, teacher, and room conflict validation and supports api endpoints', function () {
     $admin = User::factory()->create(['role' => 'superadmin']);
-    $unit = Unit::factory()->create(['kode_unit' => 'BOARDING', 'jenjang' => 'BOARDING']);
+    $unit = Unit::factory()->create(['kode_unit' => 'SMA-BRD', 'jenjang' => 'SMA_BOARDING']);
 
     $ta = TahunAjaran::create([
         'kode' => 'TA-2026-BRD',
@@ -353,6 +353,13 @@ test('database seeder and akademik plotting seeder populate rombel, guru mapel, 
     $activeClasses = Kelas::where('tahun_ajaran_id', $activeTA->id)->get();
 
     expect($activeClasses)->not->toBeEmpty();
+
+    $smpBoarding = Unit::where('jenjang', 'SMP_BOARDING')->first();
+    $smaBoarding = Unit::where('jenjang', 'SMA_BOARDING')->first();
+    expect($smpBoarding)->not->toBeNull()
+        ->and($smaBoarding)->not->toBeNull();
+    expect(Kelas::where('unit_id', $smpBoarding->id)->pluck('tingkat')->unique()->sort()->values()->all())->toBe([7, 8, 9]);
+    expect(Kelas::where('unit_id', $smaBoarding->id)->pluck('tingkat')->unique()->sort()->values()->all())->toBe([10, 11, 12]);
 
     // 1. Setiap kelas di tahun ajaran aktif punya minimal 1 siswa & tidak ada siswa ganda aktif di >1 kelas
     foreach ($activeClasses as $kelas) {

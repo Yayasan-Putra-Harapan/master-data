@@ -13,10 +13,11 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
-import { BookOpen, CalendarDays, School, Users } from 'lucide-react';
+import { BookOpen, CalendarDays, Clock, School, Sparkles, Users } from 'lucide-react';
 import BiFilterBar from '@/Components/Bi/BiFilterBar';
 import BiKpiCard from '@/Components/Bi/BiKpiCard';
 import { Badge } from '@/Components/ui/badge';
+import { formatJenjangLabel } from '@/lib/utils';
 import {
     Card,
     CardContent,
@@ -42,22 +43,29 @@ interface AkademikProps extends BiBaseProps {
         avg_kapasitas: number;
         okupansi_persen: number;
         total_mapel: number;
+        total_guru_mapel: number;
+        total_jadwal: number;
+        total_ekskul: number;
         active_tahun_ajaran: string;
     };
     kelasByUnit: BiUnitDistributionItem[];
     mapelByKelompok: { name: string; value: number; total_jam: number }[];
+    jadwalByHari: { hari: string; label: string; jumlah: number }[];
     kelasList: {
         id: number;
         kode_kelas: string;
         nama_kelas: string;
         tingkat: number;
         jenjang: string;
+        jenjang_label?: string;
         nama_unit: string;
         tahun_ajaran: string;
         wali_kelas: string;
         kapasitas: number;
         terisi: number;
         okupansi: number;
+        guru_mapel_count?: number;
+        jadwal_count?: number;
     }[];
 }
 
@@ -79,6 +87,7 @@ export default function BiAkademik({
     kpis,
     kelasByUnit,
     mapelByKelompok,
+    jadwalByHari = [],
     kelasList,
 }: AkademikProps) {
     return (
@@ -110,7 +119,7 @@ export default function BiAkademik({
                     showAngkatan={false}
                 />
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                     <BiKpiCard
                         title="Total Rombongan Belajar"
                         value={formatNumber(kpis.total_kelas)}
@@ -120,7 +129,7 @@ export default function BiAkademik({
                     <BiKpiCard
                         title="Terisi / Kapasitas Kursi"
                         value={`${formatNumber(kpis.total_terisi)} / ${formatNumber(kpis.total_kapasitas)}`}
-                        description={`Okupansi ${kpis.okupansi_persen}% (rata-rata ${kpis.avg_kapasitas} kursi/kelas)`}
+                        description={`Okupansi ${kpis.okupansi_persen}% (rata-rata ${kpis.avg_kapasitas}/kelas)`}
                         icon={Users}
                     />
                     <BiKpiCard
@@ -130,10 +139,22 @@ export default function BiAkademik({
                         icon={BookOpen}
                     />
                     <BiKpiCard
-                        title="Tahun Ajaran Aktif"
-                        value={kpis.active_tahun_ajaran}
-                        description="Periode kalender berjalan"
+                        title="Plotting Guru Mapel"
+                        value={formatNumber(kpis.total_guru_mapel ?? 0)}
+                        description="Penugasan pengampu aktif"
+                        icon={Clock}
+                    />
+                    <BiKpiCard
+                        title="Jadwal Pelajaran Aktif"
+                        value={formatNumber(kpis.total_jadwal ?? 0)}
+                        description={`TA: ${kpis.active_tahun_ajaran}`}
                         icon={CalendarDays}
+                    />
+                    <BiKpiCard
+                        title="Ekstrakurikuler Aktif"
+                        value={formatNumber(kpis.total_ekskul ?? 0)}
+                        description="Program pengembangan siswa"
+                        icon={Sparkles}
                     />
                 </div>
 
@@ -151,7 +172,7 @@ export default function BiAkademik({
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={kelasByUnit}>
                                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                                    <XAxis dataKey="jenjang" fontSize={12} />
+                                    <XAxis dataKey="jenjang_label" fontSize={11} />
                                     <YAxis fontSize={12} />
                                     <Tooltip />
                                     <Legend />
@@ -197,6 +218,26 @@ export default function BiAkademik({
 
                 <Card className="shadow-xs">
                     <CardHeader>
+                        <CardTitle className="text-base">Distribusi Jadwal Pelajaran per Hari</CardTitle>
+                        <CardDescription>
+                            Sebaran sesi pembelajaran terjadwal (Senin–Minggu) pada tahun ajaran dan unit terpilih.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="h-[240px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={jadwalByHari}>
+                                <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                                <XAxis dataKey="label" fontSize={12} />
+                                <YAxis fontSize={12} allowDecimals={false} />
+                                <Tooltip />
+                                <Bar dataKey="jumlah" name="Sesi Jadwal" fill="var(--chart-3)" radius={[4, 4, 0, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </CardContent>
+                </Card>
+
+                <Card className="shadow-xs">
+                    <CardHeader>
                         <CardTitle className="text-base">Daftar Rombongan Belajar & Okupansi</CardTitle>
                         <CardDescription>
                             Menampilkan hingga 30 rombongan belajar sesuai filter aktif.
@@ -212,6 +253,7 @@ export default function BiAkademik({
                                         <TableHead>Unit</TableHead>
                                         <TableHead>Tahun Ajaran</TableHead>
                                         <TableHead>Wali Kelas</TableHead>
+                                        <TableHead className="text-right">Mapel / Jadwal</TableHead>
                                         <TableHead className="text-right">Terisi / Kapasitas</TableHead>
                                         <TableHead className="text-right">Okupansi</TableHead>
                                     </TableRow>
@@ -222,10 +264,15 @@ export default function BiAkademik({
                                             <TableCell className="font-mono text-xs">{k.kode_kelas}</TableCell>
                                             <TableCell className="font-medium">{k.nama_kelas}</TableCell>
                                             <TableCell>
-                                                <Badge variant="outline">{k.jenjang}</Badge>
+                                                <Badge variant="outline">
+                                                    {k.jenjang_label || formatJenjangLabel(k.jenjang)}
+                                                </Badge>
                                             </TableCell>
                                             <TableCell className="text-xs text-muted-foreground">{k.tahun_ajaran}</TableCell>
                                             <TableCell>{k.wali_kelas}</TableCell>
+                                            <TableCell className="text-right text-xs text-muted-foreground whitespace-nowrap">
+                                                {k.guru_mapel_count ?? 0} mapel • {k.jadwal_count ?? 0} sesi
+                                            </TableCell>
                                             <TableCell className="text-right">
                                                 {formatNumber(k.terisi)} / {formatNumber(k.kapasitas)}
                                             </TableCell>

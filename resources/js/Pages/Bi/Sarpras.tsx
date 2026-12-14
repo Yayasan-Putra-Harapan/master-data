@@ -18,6 +18,7 @@ import BiFilterBar from '@/Components/Bi/BiFilterBar';
 import BiKpiCard from '@/Components/Bi/BiKpiCard';
 import StatusBadge from '@/Components/StatusBadge';
 import { Badge } from '@/Components/ui/badge';
+import { formatJenjangLabel } from '@/lib/utils';
 import {
     Card,
     CardContent,
@@ -42,6 +43,7 @@ interface SarprasProps extends BiBaseProps {
         total_kapasitas_ruang: number;
         total_vendor: number;
         active_vendor: number;
+        vendor_with_logo?: number;
     };
     kondisiRuangChart: { kondisi: string; jumlah: number }[];
     fungsiRuangChart: { name: string; value: number }[];
@@ -51,6 +53,7 @@ interface SarprasProps extends BiBaseProps {
         kode_bangunan: string;
         nama_bangunan: string;
         jenjang: string;
+        jenjang_label?: string;
         nama_unit: string;
         jumlah_lantai: number;
         ruang_count: number;
@@ -132,7 +135,7 @@ export default function BiSarpras({
                     <BiKpiCard
                         title="Mitra Vendor Aktif"
                         value={formatNumber(kpis.active_vendor)}
-                        description={`Dari ${formatNumber(kpis.total_vendor)} total rekanan`}
+                        description={`Dari ${formatNumber(kpis.total_vendor)} rekanan (${formatNumber(kpis.vendor_with_logo ?? 0)} berlogo)`}
                         icon={Truck}
                     />
                 </div>
@@ -249,7 +252,9 @@ export default function BiSarpras({
                                             <TableCell className="font-mono text-xs">{b.kode_bangunan}</TableCell>
                                             <TableCell className="font-medium">{b.nama_bangunan}</TableCell>
                                             <TableCell>
-                                                <Badge variant="outline">{b.jenjang}</Badge>
+                                                <Badge variant="outline">
+                                                    {b.jenjang_label || formatJenjangLabel(b.jenjang)}
+                                                </Badge>
                                             </TableCell>
                                             <TableCell className="text-right">{b.jumlah_lantai}</TableCell>
                                             <TableCell className="text-right">{b.ruang_count}</TableCell>

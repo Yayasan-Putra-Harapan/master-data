@@ -96,9 +96,13 @@ class IncrementTwoSeeder extends Seeder
             'SMA' => [
                 ['kode' => 'GDG-SMA', 'nama' => 'Gedung Sains & Humaniora SMA', 'lantai' => 4, 'luas' => 1800],
             ],
-            'BOARDING' => [
-                ['kode' => 'GDG-ASR-PA', 'nama' => 'Kompleks Asrama Putra (Thoriq bin Ziyad)', 'lantai' => 3, 'luas' => 1500],
-                ['kode' => 'GDG-ASR-PI', 'nama' => 'Kompleks Asrama Putri (Khadijah)', 'lantai' => 3, 'luas' => 1500],
+            'SMP_BOARDING' => [
+                ['kode' => 'GDG-SMPB-PA', 'nama' => 'Asrama Putra SMP Boarding (Thoriq bin Ziyad)', 'lantai' => 2, 'luas' => 1100],
+                ['kode' => 'GDG-SMPB-PI', 'nama' => 'Asrama Putri SMP Boarding (Khadijah)', 'lantai' => 2, 'luas' => 1100],
+            ],
+            'SMA_BOARDING' => [
+                ['kode' => 'GDG-SMAB-PA', 'nama' => 'Asrama Putra SMA Boarding (Shalahuddin)', 'lantai' => 3, 'luas' => 1400],
+                ['kode' => 'GDG-SMAB-PI', 'nama' => 'Asrama Putri SMA Boarding (Aisyah)', 'lantai' => 3, 'luas' => 1400],
             ],
         ];
 
@@ -289,8 +293,8 @@ class IncrementTwoSeeder extends Seeder
             'TPA', 'PG' => [1],
             'TK' => [1, 2],
             'SD' => [1, 2, 3, 4, 5, 6],
-            'SMP' => [7, 8, 9],
-            'SMA', 'BOARDING' => [10, 11, 12],
+            'SMP', 'SMP_BOARDING' => [7, 8, 9],
+            'SMA', 'SMA_BOARDING' => [10, 11, 12],
             default => [1],
         };
 

@@ -779,11 +779,12 @@ test('master data operations automatically record activity logs', function () {
     $unit = Unit::first() ?? Unit::factory()->create();
 
     $yearOffset = match ($unit->jenjang) {
+        'TPA' => 3,
         'PG' => 4,
         'TK' => 5,
         'SD' => 8,
-        'SMP' => 13,
-        'SMA' => 16,
+        'SMP', 'SMP_BOARDING' => 13,
+        'SMA', 'SMA_BOARDING' => 16,
         default => 10,
     };
     $tanggalLahir = now()->subYears($yearOffset)->format('Y-m-d');
@@ -828,11 +829,12 @@ test('can create and update siswa with photo upload and delete photo', function 
     $unit = Unit::first() ?? Unit::factory()->create();
 
     $yearOffset = match ($unit->jenjang) {
+        'TPA' => 3,
         'PG' => 4,
         'TK' => 5,
         'SD' => 8,
-        'SMP' => 13,
-        'SMA' => 16,
+        'SMP', 'SMP_BOARDING' => 13,
+        'SMA', 'SMA_BOARDING' => 16,
         default => 10,
     };
     $tanggalLahir = now()->subYears($yearOffset)->format('Y-m-d');
@@ -1073,7 +1075,7 @@ test('guru and karyawan separation with pustakawan and multi-role works cleanly'
 
 test('musyrif role works across karyawan, guru multi-role, api, import, and user provisioning', function () {
     $admin = User::factory()->create(['role' => 'superadmin']);
-    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'BOARDING', 'jenjang' => 'BOARDING']);
+    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SMP-BRD', 'jenjang' => 'SMP_BOARDING']);
 
     // 1. Karyawan khusus Musyrif
     $this->actingAs($admin)->post('/karyawan', [
@@ -1413,4 +1415,77 @@ test('vendor api v1 supports logo upload, preserves logo on json update, and del
     $clearRes->assertStatus(200)
         ->assertJsonPath('data.logo_url', null);
     \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($storedPath);
+});
+
+test('units split boarding into SMP_BOARDING and SMA_BOARDING with distinct student age rules', function () {
+    $admin = User::factory()->create(['role' => 'superadmin']);
+
+    // 1. Legacy BOARDING rejected, SMP_BOARDING & SMA_BOARDING accepted
+    $this->actingAs($admin)->post('/units', [
+        'kode_unit' => 'OLD-BRD',
+        'nama_unit' => 'Boarding Lama',
+        'jenjang' => 'BOARDING',
+        'is_aktif' => true,
+    ])->assertSessionHasErrors('jenjang');
+
+    $this->actingAs($admin)->post('/units', [
+        'kode_unit' => 'SMP-BRD',
+        'nama_unit' => 'SMP Boarding Putra Harapan',
+        'jenjang' => 'SMP_BOARDING',
+        'is_aktif' => true,
+    ])->assertRedirect('/units');
+
+    $this->actingAs($admin)->post('/units', [
+        'kode_unit' => 'SMA-BRD',
+        'nama_unit' => 'SMA Boarding Putra Harapan',
+        'jenjang' => 'SMA_BOARDING',
+        'is_aktif' => true,
+    ])->assertRedirect('/units');
+
+    $smpUnit = Unit::where('kode_unit', 'SMP-BRD')->firstOrFail();
+    $smaUnit = Unit::where('kode_unit', 'SMA-BRD')->firstOrFail();
+
+    // 2. Age 11 accepted in SMP_BOARDING (10-20), rejected in SMA_BOARDING (13-22)
+    $dob11 = now()->subYears(11)->format('Y-m-d');
+
+    $this->actingAs($admin)->post('/siswa', [
+        'nisn' => '0099881101',
+        'nama_lengkap' => 'Santri SMP 11 Tahun',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => $dob11,
+        'unit_id' => $smpUnit->id,
+        'alamat' => 'Asrama SMP',
+        'angkatan' => 2026,
+        'status' => 'aktif',
+    ])->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->post('/siswa', [
+        'nisn' => '0099881102',
+        'nama_lengkap' => 'Calon SMA Terlalu Muda',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => $dob11,
+        'unit_id' => $smaUnit->id,
+        'alamat' => 'Asrama SMA',
+        'angkatan' => 2026,
+        'status' => 'aktif',
+    ])->assertSessionHasErrors('tanggal_lahir');
+
+    // 3. Age 16 accepted in SMA_BOARDING, accurately evaluated by DataQualityEvaluatorService
+    $this->actingAs($admin)->post('/siswa', [
+        'nisn' => '0099881103',
+        'nama_lengkap' => 'Santri SMA 16 Tahun',
+        'jenis_kelamin' => 'P',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => now()->subYears(16)->format('Y-m-d'),
+        'unit_id' => $smaUnit->id,
+        'alamat' => 'Asrama SMA',
+        'angkatan' => 2026,
+        'status' => 'aktif',
+    ])->assertSessionHasNoErrors();
+
+    $accuracy = app(\App\Services\DataQualityEvaluatorService::class)->evaluateAccuracy();
+    expect($accuracy['accurate_records'])->toBe(2)
+        ->and($accuracy['inaccurate_records'])->toBe(0);
 });

@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Filter, Lock, RotateCcw } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
+import { formatJenjangLabel } from '@/lib/utils';
 import {
     Select,
     SelectContent,
@@ -83,21 +84,21 @@ export default function BiFilterBar({
                 {filters.is_unit_locked ? (
                     <Badge variant="secondary" className="gap-1.5 py-1.5 px-3 text-xs">
                         <Lock className="h-3 w-3" />
-                        {units[0] ? `${units[0].jenjang} — ${units[0].nama_unit}` : 'Unit Terkunci'}
+                        {units[0] ? `${units[0].jenjang_label || formatJenjangLabel(units[0].jenjang)} — ${units[0].nama_unit}` : 'Unit Terkunci'}
                     </Badge>
                 ) : (
                     <Select
                         value={filters.unit_id}
                         onValueChange={(val) => applyFilter({ unit_id: val })}
                     >
-                        <SelectTrigger className="h-8 w-full sm:w-[200px] text-xs">
+                        <SelectTrigger className="h-8 w-full sm:w-[220px] text-xs">
                             <SelectValue placeholder="Semua Unit Pendidikan" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">Semua Unit Pendidikan</SelectItem>
                             {units.map((u) => (
                                 <SelectItem key={u.id} value={String(u.id)}>
-                                    {u.jenjang} — {u.nama_unit}
+                                    {u.jenjang_label || formatJenjangLabel(u.jenjang)} — {u.nama_unit}
                                 </SelectItem>
                             ))}
                         </SelectContent>

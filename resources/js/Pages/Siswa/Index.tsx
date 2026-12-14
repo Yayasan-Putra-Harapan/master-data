@@ -10,6 +10,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import StatusBadge from '@/Components/StatusBadge';
+import { formatJenjangLabel } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -298,7 +299,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                 Buku Induk Siswa Terpusat
                             </CardTitle>
                             <p className="text-xs text-muted-foreground">
-                                Single Source of Truth data siswa lintas jenjang PG, TK, SD, SMP, SMA, dan Boarding
+                                Single Source of Truth data siswa lintas jenjang TPA, PG, TK, SD, SMP, SMA, SMP Boarding, dan SMA Boarding
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -578,7 +579,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                     <School className="h-3.5 w-3.5" /> Unit Sekolah
                                 </div>
                                 <div className="text-foreground font-medium">
-                                    {viewingSiswa.unit?.nama_unit} ({viewingSiswa.unit?.jenjang})
+                                    {viewingSiswa.unit?.nama_unit} ({formatJenjangLabel(viewingSiswa.unit?.jenjang)})
                                 </div>
                                 <div className="text-xs text-muted-foreground">
                                     Kode: {viewingSiswa.unit?.kode_unit}
@@ -907,7 +908,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                     <SelectContent>
                                         {units.map((u) => (
                                             <SelectItem key={u.id} value={u.id.toString()}>
-                                                {u.kode_unit} - {u.nama_unit} ({u.jenjang})
+                                                {u.kode_unit} - {u.nama_unit} ({formatJenjangLabel(u.jenjang)})
                                             </SelectItem>
                                         ))}
                                     </SelectContent>

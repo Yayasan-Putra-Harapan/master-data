@@ -11,6 +11,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import StatusBadge from '@/Components/StatusBadge';
+import { formatJenjangLabel } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -626,7 +627,7 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                                     <School className="h-3.5 w-3.5" /> Unit Penempatan
                                 </div>
                                 <div className="text-foreground font-medium">
-                                    {viewingKaryawan.unit?.nama_unit} ({viewingKaryawan.unit?.jenjang})
+                                    {viewingKaryawan.unit?.nama_unit} ({formatJenjangLabel(viewingKaryawan.unit?.jenjang)})
                                 </div>
                                 <div className="text-xs text-muted-foreground">
                                     Kode Unit: {viewingKaryawan.unit?.kode_unit}

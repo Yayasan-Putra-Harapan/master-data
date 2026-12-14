@@ -23,7 +23,7 @@ class UnitFactory extends Factory
         return [
             'kode_unit' => $code,
             'nama_unit' => 'Unit ' . $this->faker->words(2, true),
-            'jenjang' => $this->faker->randomElement(['PG', 'TK', 'SD', 'SMP', 'SMA', 'BOARDING']),
+            'jenjang' => $this->faker->randomElement(Unit::JENJANG_OPTIONS),
             'alamat' => $this->faker->address(),
             'telepon' => $this->faker->numerify('08##########'),
             'email' => $this->faker->unique()->safeEmail(),

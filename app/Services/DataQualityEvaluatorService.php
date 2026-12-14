@@ -160,9 +160,8 @@ class DataQualityEvaluatorService
                 'PG' => 2,
                 'TK' => 4,
                 'SD' => 6,
-                'SMP' => 11,
-                'SMA' => 14,
-                'BOARDING' => 11,
+                'SMP', 'SMP_BOARDING' => 11,
+                'SMA', 'SMA_BOARDING' => 14,
                 default => 0,
             };
             $maxAge = match ($s->unit->jenjang) {
@@ -170,9 +169,8 @@ class DataQualityEvaluatorService
                 'PG' => 6,
                 'TK' => 8,
                 'SD' => 14,
-                'SMP' => 18,
-                'SMA' => 21,
-                'BOARDING' => 21,
+                'SMP', 'SMP_BOARDING' => 18,
+                'SMA', 'SMA_BOARDING' => 21,
                 default => 100,
             };
 

@@ -17,6 +17,7 @@ import { Award, Briefcase, UserCheck, Users } from 'lucide-react';
 import BiFilterBar from '@/Components/Bi/BiFilterBar';
 import BiKpiCard from '@/Components/Bi/BiKpiCard';
 import { Badge } from '@/Components/ui/badge';
+import { formatJenjangLabel } from '@/lib/utils';
 import {
     Card,
     CardContent,
@@ -45,6 +46,7 @@ interface SdmProps extends BiBaseProps {
     sdmByUnit: {
         id: number;
         jenjang: string;
+        jenjang_label?: string;
         nama_unit: string;
         pendidik: number;
         tendik: number;
@@ -54,6 +56,7 @@ interface SdmProps extends BiBaseProps {
     }[];
     statusKepegawaian: { name: string; value: number }[];
     pendidikanDistribution: { name: string; value: number }[];
+    roleDistribution?: { role: string; name: string; value: number }[];
 }
 
 const COLORS = [
@@ -75,6 +78,7 @@ export default function BiSdm({
     sdmByUnit,
     statusKepegawaian,
     pendidikanDistribution,
+    roleDistribution = [],
 }: SdmProps) {
     return (
         <AuthenticatedLayout
@@ -145,7 +149,7 @@ export default function BiSdm({
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={sdmByUnit}>
                                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                                    <XAxis dataKey="jenjang" fontSize={12} />
+                                    <XAxis dataKey="jenjang_label" fontSize={11} />
                                     <YAxis fontSize={12} />
                                     <Tooltip />
                                     <Legend />
@@ -192,6 +196,26 @@ export default function BiSdm({
                 <div className="grid gap-4 lg:grid-cols-2">
                     <Card className="shadow-xs">
                         <CardHeader>
+                            <CardTitle className="text-base">Komposisi Peran SDM (Termasuk Multi-Role)</CardTitle>
+                            <CardDescription>
+                                Sebaran penugasan peran pegawai (Guru, Musyrif, Kepala Sekolah, Pustakawan, & Staf).
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="h-[260px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={roleDistribution} layout="vertical">
+                                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                                    <XAxis type="number" fontSize={12} allowDecimals={false} />
+                                    <YAxis type="category" dataKey="name" width={115} fontSize={12} />
+                                    <Tooltip />
+                                    <Bar dataKey="value" name="Jumlah Penugasan" fill="var(--chart-1)" radius={[0, 4, 4, 0]} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="shadow-xs">
+                        <CardHeader>
                             <CardTitle className="text-base">Kualifikasi Pendidikan Terakhir</CardTitle>
                             <CardDescription>
                                 Sebaran jenjang pendidikan terakhir seluruh SDM.
@@ -209,8 +233,9 @@ export default function BiSdm({
                             </ResponsiveContainer>
                         </CardContent>
                     </Card>
+                </div>
 
-                    <Card className="shadow-xs">
+                <Card className="shadow-xs">
                         <CardHeader>
                             <CardTitle className="text-base">Rasio Bimbingan Siswa per Unit</CardTitle>
                             <CardDescription>
@@ -233,7 +258,9 @@ export default function BiSdm({
                                         {sdmByUnit.map((row) => (
                                             <TableRow key={row.id}>
                                                 <TableCell>
-                                                    <Badge variant="outline">{row.jenjang}</Badge>
+                                                    <Badge variant="outline">
+                                                        {row.jenjang_label || formatJenjangLabel(row.jenjang)}
+                                                    </Badge>
                                                 </TableCell>
                                                 <TableCell className="text-right">{formatNumber(row.pendidik)}</TableCell>
                                                 <TableCell className="text-right">{formatNumber(row.tendik)}</TableCell>
@@ -257,7 +284,6 @@ export default function BiSdm({
                             </div>
                         </CardContent>
                     </Card>
-                </div>
             </div>
         </AuthenticatedLayout>
     );

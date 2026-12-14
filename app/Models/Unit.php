@@ -12,7 +12,49 @@ class Unit extends Model
     /** @use HasFactory<\Database\Factories\UnitFactory> */
     use HasFactory, SoftDeletes;
 
+    public const JENJANG_OPTIONS = [
+        'TPA',
+        'PG',
+        'TK',
+        'SD',
+        'SMP',
+        'SMA',
+        'SMP_BOARDING',
+        'SMA_BOARDING',
+    ];
+
+    public const JENJANG_LABELS = [
+        'TPA' => 'TPA (Taman Penitipan Anak)',
+        'PG' => 'Playgroup (PG)',
+        'TK' => 'TK',
+        'SD' => 'SD',
+        'SMP' => 'SMP',
+        'SMA' => 'SMA',
+        'SMP_BOARDING' => 'SMP Boarding',
+        'SMA_BOARDING' => 'SMA Boarding',
+    ];
+
+    public const JENJANG_SHORT_LABELS = [
+        'TPA' => 'TPA',
+        'PG' => 'PG',
+        'TK' => 'TK',
+        'SD' => 'SD',
+        'SMP' => 'SMP',
+        'SMA' => 'SMA',
+        'SMP_BOARDING' => 'SMP Boarding',
+        'SMA_BOARDING' => 'SMA Boarding',
+    ];
+
     protected $table = 'units';
+
+    public static function formatJenjangLabel(?string $jenjang): string
+    {
+        if (!$jenjang) {
+            return '-';
+        }
+
+        return self::JENJANG_SHORT_LABELS[$jenjang] ?? ucwords(strtolower(str_replace('_', ' ', $jenjang)));
+    }
 
     protected $fillable = [
         'kode_unit',

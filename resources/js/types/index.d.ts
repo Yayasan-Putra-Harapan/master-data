@@ -26,7 +26,7 @@ export interface Unit {
     id: number;
     kode_unit: string;
     nama_unit: string;
-    jenjang: 'TPA' | 'PG' | 'TK' | 'SD' | 'SMP' | 'SMA' | 'BOARDING';
+    jenjang: 'TPA' | 'PG' | 'TK' | 'SD' | 'SMP' | 'SMA' | 'SMP_BOARDING' | 'SMA_BOARDING';
     alamat?: string;
     telepon?: string;
     email?: string;

@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
+import { formatJenjangLabel } from '@/lib/utils';
 import {
     School,
     GraduationCap,
@@ -54,7 +55,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
         {
             title: 'Satuan Unit',
             value: metrics.total_units,
-            desc: 'Jenjang TPA hingga Boarding',
+            desc: 'Jenjang TPA hingga SMA Boarding',
             icon: School,
             href: route('units.index'),
             color: 'text-blue-600 dark:text-blue-400',
@@ -261,7 +262,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
                                             </TableCell>
                                             <TableCell className="font-medium">{unit.nama_unit}</TableCell>
                                             <TableCell>
-                                                <Badge variant="outline">{unit.jenjang}</Badge>
+                                                <Badge variant="outline">{formatJenjangLabel(unit.jenjang)}</Badge>
                                             </TableCell>
                                             <TableCell className="text-right font-semibold">
                                                 {unit.siswa_count}

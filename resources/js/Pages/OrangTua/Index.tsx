@@ -8,6 +8,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import StatusBadge from '@/Components/StatusBadge';
+import { formatJenjangLabel } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -513,7 +514,7 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                                                     </div>
                                                     <div className="text-[11px] text-muted-foreground">
                                                         NISN: {s.nisn}
-                                                        {s.unit ? ` • ${s.unit.nama_unit} (${s.unit.jenjang})` : ''}
+                                                        {s.unit ? ` • ${s.unit.nama_unit} (${formatJenjangLabel(s.unit.jenjang)})` : ''}
                                                     </div>
                                                 </div>
                                                 <StatusBadge status={s.status} className="shrink-0" />

@@ -80,9 +80,8 @@ class SiswaRequest extends FormRequest
                         'PG' => 2,
                         'TK' => 3,
                         'SD' => 5,
-                        'SMP' => 10,
-                        'SMA' => 13,
-                        'BOARDING' => 10,
+                        'SMP', 'SMP_BOARDING' => 10,
+                        'SMA', 'SMA_BOARDING' => 13,
                         default => 0,
                     };
                     $maxAge = match ($unit->jenjang) {
@@ -90,16 +89,16 @@ class SiswaRequest extends FormRequest
                         'PG' => 8,
                         'TK' => 10,
                         'SD' => 16,
-                        'SMP' => 20,
-                        'SMA' => 22,
-                        'BOARDING' => 22,
+                        'SMP', 'SMP_BOARDING' => 20,
+                        'SMA', 'SMA_BOARDING' => 22,
                         default => 100,
                     };
 
                     if ($age < $minAge || $age > $maxAge) {
+                        $jenjangLabel = \App\Models\Unit::formatJenjangLabel($unit->jenjang);
                         $validator->errors()->add(
                             'tanggal_lahir',
-                            "Akurasi data: Usia siswa ({$age} tahun) tidak wajar untuk jenjang {$unit->jenjang} (harus antara {$minAge}-{$maxAge} tahun)."
+                            "Akurasi data: Usia siswa ({$age} tahun) tidak wajar untuk jenjang {$jenjangLabel} (harus antara {$minAge}-{$maxAge} tahun)."
                         );
                     }
                 }
