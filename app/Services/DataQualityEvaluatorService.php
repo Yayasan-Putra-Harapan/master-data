@@ -149,7 +149,9 @@ class DataQualityEvaluatorService
 
     public function evaluateAccuracy(): array
     {
-        $siswaWithUnit = Siswa::with('unit')->get();
+        $siswaWithUnit = Siswa::with('unit')
+            ->where('status', 'aktif')
+            ->get();
         $accurateCount = 0;
 
         foreach ($siswaWithUnit as $s) {

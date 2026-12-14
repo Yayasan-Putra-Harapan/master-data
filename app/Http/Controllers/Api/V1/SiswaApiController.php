@@ -28,21 +28,21 @@ class SiswaApiController extends Controller
     {
         $item = $this->siswaService->create($request->validated());
 
-        return (new SiswaResource($item->load(['unit', 'orangTua'])))
+        return (new SiswaResource($item->load(['unit', 'orangTua', 'latestAlumni.unit', 'alumni.unit'])))
             ->response()
             ->setStatusCode(201);
     }
 
     public function show(Siswa $siswa): SiswaResource
     {
-        return new SiswaResource($siswa->load(['unit', 'orangTua']));
+        return new SiswaResource($siswa->load(['unit', 'orangTua', 'latestAlumni.unit', 'alumni.unit']));
     }
 
     public function update(SiswaRequest $request, Siswa $siswa): SiswaResource
     {
         $updated = $this->siswaService->update($siswa, $request->validated());
 
-        return new SiswaResource($updated->load(['unit', 'orangTua']));
+        return new SiswaResource($updated->load(['unit', 'orangTua', 'latestAlumni.unit', 'alumni.unit']));
     }
 
     public function destroy(Siswa $siswa): JsonResponse

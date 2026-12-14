@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Web\ActivityLogController;
+use App\Http\Controllers\Web\AlumniController;
 use App\Http\Controllers\Web\AnggotaKelasController;
 use App\Http\Controllers\Web\ApiTokenController;
 use App\Http\Controllers\Web\BangunanController;
@@ -45,6 +46,13 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     Route::post('siswa/import', [SiswaController::class, 'import'])->name('siswa.import');
     Route::get('siswa/{siswa}/cetak', [SiswaController::class, 'cetak'])->name('siswa.cetak');
     Route::resource('siswa', SiswaController::class)->except(['create', 'edit', 'show']);
+
+    // Alumni Bulk Import & Export
+    Route::get('alumni/export', [AlumniController::class, 'export'])->name('alumni.export');
+    Route::get('alumni/template', [AlumniController::class, 'template'])->name('alumni.template');
+    Route::post('alumni/import', [AlumniController::class, 'import'])->name('alumni.import');
+    Route::get('alumni/siswa-options', [AlumniController::class, 'siswaOptions'])->name('alumni.siswa-options');
+    Route::resource('alumni', AlumniController::class)->except(['create', 'edit', 'show']);
 
     // Guru Bulk Import, Export & Cetak
     Route::get('guru/export', [GuruController::class, 'export'])->name('guru.export');

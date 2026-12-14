@@ -14,7 +14,9 @@ class SiswaService
         $query = Siswa::query()->with([
             'unit',
             'orangTua',
-            'user:id,siswa_id,username,email,is_aktif',
+            'latestAlumni.unit',
+            'alumni.unit',
+            'user:id,siswa_id,username,email,role,is_aktif',
         ]);
 
         if (!empty($filters['search'])) {
@@ -47,13 +49,16 @@ class SiswaService
     {
         $customUsername = $data['username'] ?? null;
         $customPassword = $data['password'] ?? null;
-        unset($data['username'], $data['password']);
+        $tahunLulus = isset($data['tahun_lulus']) && $data['tahun_lulus'] !== '' ? (int) $data['tahun_lulus'] : null;
+        unset($data['username'], $data['password'], $data['tahun_lulus']);
 
         if (isset($data['foto']) && $data['foto'] instanceof UploadedFile) {
             $data['foto'] = $data['foto']->store('siswa', 'public');
         }
 
-        $siswa = Siswa::create($data);
+        $siswa = new Siswa($data);
+        $siswa->pendingTahunLulus = $tahunLulus;
+        $siswa->save();
 
         app(UserProvisioningService::class)->syncSiswaUser($siswa, $customUsername, $customPassword);
 
@@ -69,7 +74,8 @@ class SiswaService
     {
         $customUsername = $data['username'] ?? null;
         $customPassword = $data['password'] ?? null;
-        unset($data['username'], $data['password']);
+        $tahunLulus = isset($data['tahun_lulus']) && $data['tahun_lulus'] !== '' ? (int) $data['tahun_lulus'] : null;
+        unset($data['username'], $data['password'], $data['tahun_lulus']);
 
         if (isset($data['foto']) && $data['foto'] instanceof UploadedFile) {
             if ($siswa->foto && Storage::disk('public')->exists($siswa->foto)) {
@@ -83,6 +89,7 @@ class SiswaService
             $data['foto'] = null;
         }
 
+        $siswa->pendingTahunLulus = $tahunLulus;
         $siswa->update($data);
 
         app(UserProvisioningService::class)->syncSiswaUser($siswa, $customUsername, $customPassword);

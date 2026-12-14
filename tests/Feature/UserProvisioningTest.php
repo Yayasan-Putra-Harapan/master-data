@@ -36,8 +36,8 @@ test('creating a siswa automatically provisions a linked user account', function
     expect(Hash::check('15052008', $user->password))->toBeTrue();
 });
 
-test('updating siswa status to lulus deactivates the linked user account', function () {
-    $unit = Unit::factory()->create();
+test('updating siswa status to lulus records alumni and keeps linked user active with alumni role', function () {
+    $unit = Unit::factory()->create(['kode_unit' => 'SMA', 'jenjang' => 'SMA']);
 
     $siswa = Siswa::create([
         'nisn' => '0011223344',
@@ -55,6 +55,30 @@ test('updating siswa status to lulus deactivates the linked user account', funct
     expect($user->is_aktif)->toBeTrue();
 
     $siswa->update(['status' => 'lulus']);
+
+    $freshUser = $user->fresh();
+    expect($freshUser->is_aktif)->toBeTrue()
+        ->and($freshUser->role)->toBe('alumni')
+        ->and($siswa->alumni()->where('unit_id', $unit->id)->exists())->toBeTrue();
+});
+
+test('updating non-alumni siswa status to mutasi deactivates the linked user account', function () {
+    $unit = Unit::factory()->create();
+
+    $siswa = Siswa::create([
+        'nisn' => '0011223355',
+        'nama_lengkap' => 'Siswa Mutasi',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2010-01-10',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. Merdeka',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    $user = User::where('siswa_id', $siswa->id)->first();
+    $siswa->update(['status' => 'mutasi']);
 
     expect($user->fresh()->is_aktif)->toBeFalse();
 });

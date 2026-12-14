@@ -36,38 +36,81 @@ class SiswaRequest extends FormRequest
         return true;
     }
 
-    public function rules(): array
+    /**
+     * Shared biodata and login credential validation rules for Siswa & Alumni forms.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function biodataRules(?int $ignoreSiswaId = null): array
     {
-        $siswaId = $this->route('siswa') ? ($this->route('siswa') instanceof \App\Models\Siswa ? $this->route('siswa')->id : $this->route('siswa')) : null;
+        $ignoreUserId = $ignoreSiswaId
+            ? \App\Models\User::where('siswa_id', $ignoreSiswaId)->value('id')
+            : null;
 
         return [
-            'nisn' => ['required', 'digits:10', \Illuminate\Validation\Rule::unique('siswa', 'nisn')->ignore($siswaId)],
-            'nis' => ['nullable', 'string', 'max:20', \Illuminate\Validation\Rule::unique('siswa', 'nis')->ignore($siswaId)],
-            'nik' => ['nullable', 'digits:16', \Illuminate\Validation\Rule::unique('siswa', 'nik')->ignore($siswaId)],
+            'nisn' => ['required', 'digits:10', \Illuminate\Validation\Rule::unique('siswa', 'nisn')->ignore($ignoreSiswaId)],
+            'nis' => ['nullable', 'string', 'max:20', \Illuminate\Validation\Rule::unique('siswa', 'nis')->ignore($ignoreSiswaId)],
+            'nik' => ['nullable', 'digits:16', \Illuminate\Validation\Rule::unique('siswa', 'nik')->ignore($ignoreSiswaId)],
             'nama_lengkap' => ['required', 'string', 'max:150'],
             'nama_panggilan' => ['nullable', 'string', 'max:50'],
             'jenis_kelamin' => ['required', \Illuminate\Validation\Rule::in(['L', 'P'])],
             'tempat_lahir' => ['required', 'string', 'max:100'],
             'tanggal_lahir' => ['required', 'date', 'before:today'],
             'agama' => ['nullable', 'string', 'max:30'],
-            'unit_id' => ['required', 'exists:units,id'],
             'orang_tua_id' => ['nullable', 'exists:orang_tua,id'],
             'no_hp' => ['nullable', 'string', 'max:25', 'regex:/^(\+62|62|0)[0-9]{8,15}$/'],
             'alamat' => ['required', 'string', 'max:500'],
-            'angkatan' => ['required', 'integer', 'between:2010,2035'],
-            'status' => ['required', \Illuminate\Validation\Rule::in(['aktif', 'lulus', 'mutasi', 'keluar'])],
-            'username' => ['nullable', 'string', 'max:50', 'alpha_dash', \Illuminate\Validation\Rule::unique('users', 'username')->ignore(
-                $siswaId ? \App\Models\User::where('siswa_id', $siswaId)->value('id') : null
-            )],
+            'username' => ['nullable', 'string', 'max:50', 'alpha_dash', \Illuminate\Validation\Rule::unique('users', 'username')->ignore($ignoreUserId)],
             'password' => ['nullable', 'string', 'min:6'],
             'foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'hapus_foto' => ['nullable', 'boolean'],
         ];
     }
 
+    /**
+     * Shared Indonesian validation messages for Siswa & Alumni biodata fields.
+     *
+     * @return array<string, string>
+     */
+    public static function biodataMessages(): array
+    {
+        return [
+            'nisn.required' => 'NISN wajib diisi.',
+            'nisn.digits' => 'NISN harus tepat 10 digit angka valid.',
+            'nisn.unique' => 'NISN sudah terdaftar pada siswa lain.',
+            'nik.digits' => 'NIK harus tepat 16 digit angka valid.',
+            'nik.unique' => 'NIK sudah terdaftar pada siswa lain.',
+            'unit_id.exists' => 'Unit sekolah yang dipilih tidak ditemukan.',
+            'orang_tua_id.exists' => 'Data orang tua/wali tidak valid.',
+            'no_hp.regex' => 'Format nomor HP tidak valid (contoh: 081234567890).',
+            'alamat.required' => 'Alamat tinggal siswa wajib diisi.',
+            'username.unique' => 'Username ini sudah dipakai akun pengguna lain.',
+            'password.min' => 'Kata sandi minimal 6 karakter.',
+            'foto.image' => 'Berkas pas foto harus berupa gambar.',
+            'foto.mimes' => 'Format pas foto harus berupa jpeg, jpg, png, atau webp.',
+            'foto.max' => 'Ukuran pas foto maksimal 2MB.',
+        ];
+    }
+
+    public function rules(): array
+    {
+        $siswaId = $this->route('siswa') ? ($this->route('siswa') instanceof \App\Models\Siswa ? $this->route('siswa')->id : $this->route('siswa')) : null;
+
+        return array_merge(static::biodataRules($siswaId ? (int) $siswaId : null), [
+            'unit_id' => ['required', 'exists:units,id'],
+            'angkatan' => ['required', 'integer', 'between:1945,2035'],
+            'status' => ['required', \Illuminate\Validation\Rule::in(['aktif', 'lulus', 'mutasi', 'keluar'])],
+            'tahun_lulus' => ['nullable', 'integer', 'between:1950,2035'],
+        ]);
+    }
+
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
+            if ((string) $this->input('status', 'aktif') !== 'aktif') {
+                return;
+            }
+
             $unitId = $this->input('unit_id');
             $tanggalLahir = $this->input('tanggal_lahir');
 
@@ -108,21 +151,6 @@ class SiswaRequest extends FormRequest
 
     public function messages(): array
     {
-        return [
-            'nisn.required' => 'NISN wajib diisi.',
-            'nisn.digits' => 'NISN harus tepat 10 digit angka valid.',
-            'nisn.unique' => 'NISN sudah terdaftar pada siswa lain.',
-            'nik.digits' => 'NIK harus tepat 16 digit angka valid.',
-            'nik.unique' => 'NIK sudah terdaftar pada siswa lain.',
-            'unit_id.exists' => 'Unit sekolah yang dipilih tidak ditemukan.',
-            'orang_tua_id.exists' => 'Data orang tua/wali tidak valid.',
-            'no_hp.regex' => 'Format nomor HP tidak valid (contoh: 081234567890).',
-            'alamat.required' => 'Alamat tinggal siswa wajib diisi.',
-            'username.unique' => 'Username ini sudah dipakai akun pengguna lain.',
-            'password.min' => 'Kata sandi minimal 6 karakter.',
-            'foto.image' => 'Berkas pas foto harus berupa gambar.',
-            'foto.mimes' => 'Format pas foto harus berupa jpeg, jpg, png, atau webp.',
-            'foto.max' => 'Ukuran pas foto maksimal 2MB.',
-        ];
+        return static::biodataMessages();
     }
 }

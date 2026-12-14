@@ -100,4 +100,9 @@ class Unit extends Model
     {
         return $this->hasMany(Ekstrakurikuler::class, 'unit_id');
     }
+
+    public function alumni(): HasMany
+    {
+        return $this->hasMany(Alumni::class, 'unit_id');
+    }
 }

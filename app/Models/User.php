@@ -87,6 +87,34 @@ class User extends Authenticatable
         return in_array($this->role, ['superadmin', 'ketua_yayasan'], true);
     }
 
+    /**
+     * Resolve all active/effective roles for API & SSO consumers (including dual roles).
+     *
+     * @return array<int, string>
+     */
+    public function resolvedRoles(): array
+    {
+        $roles = [$this->role];
+
+        if ($this->relationLoaded('karyawan') && $this->karyawan) {
+            $roles = array_merge($roles, $this->karyawan->role_list);
+        }
+
+        if ($this->relationLoaded('siswa') && $this->siswa) {
+            $hasAlumni = $this->siswa->relationLoaded('alumni')
+                ? $this->siswa->alumni->isNotEmpty()
+                : ($this->siswa->relationLoaded('latestAlumni')
+                    ? $this->siswa->latestAlumni !== null
+                    : $this->siswa->alumni()->exists());
+
+            if ($hasAlumni || $this->siswa->status === 'lulus') {
+                $roles[] = 'alumni';
+            }
+        }
+
+        return array_values(array_unique(array_filter($roles)));
+    }
+
     public function homeRouteName(): string
     {
         return $this->canAccessBackoffice() ? 'dashboard' : 'bi.overview';

@@ -107,12 +107,43 @@ class UserProvisioningService
             $user->password = Hash::make($finalPassword);
         }
 
+        $siswa->unsetRelation('alumni');
+        $siswa->unsetRelation('latestAlumni');
+
+        $latestAlumni = $siswa->latestAlumni()->first();
+        $hasAlumni = $latestAlumni !== null;
+        $hasProtectedRole = $user->exists && in_array($user->role, User::PROTECTED_ADMIN_ROLES, true);
+
         $user->name = $siswa->nama_lengkap;
         $user->username = $username;
         $user->email = $email;
-        $user->role = 'siswa';
-        $user->unit_id = $siswa->unit_id;
-        $user->is_aktif = $siswa->status === 'aktif';
+
+        if ($siswa->status === 'aktif') {
+            if (! $hasProtectedRole) {
+                $user->role = 'siswa';
+            }
+            if (! ($hasProtectedRole && $user->isSuperadmin())) {
+                $user->unit_id = $siswa->unit_id;
+            }
+            $user->is_aktif = true;
+        } elseif ($siswa->status === 'lulus' || $hasAlumni) {
+            if (! $hasProtectedRole) {
+                $user->role = 'alumni';
+            }
+            if (! ($hasProtectedRole && $user->isSuperadmin())) {
+                $user->unit_id = $latestAlumni?->unit_id ?? $siswa->unit_id;
+            }
+            $user->is_aktif = true;
+        } else {
+            if (! $hasProtectedRole) {
+                $user->role = 'siswa';
+            }
+            if (! ($hasProtectedRole && $user->isSuperadmin())) {
+                $user->unit_id = $siswa->unit_id;
+            }
+            $user->is_aktif = false;
+        }
+
         $user->siswa_id = $siswa->id;
         $user->save();
 

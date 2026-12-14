@@ -58,7 +58,7 @@ class AuthApiController extends Controller
             'data' => [
                 'token' => $token->plainTextToken,
                 'token_type' => 'Bearer',
-                'user' => new UserResource($user->load(['unit', 'karyawan', 'siswa', 'orangTua'])),
+                'user' => new UserResource($user->load(['unit', 'karyawan', 'siswa.unit', 'siswa.latestAlumni.unit', 'siswa.alumni.unit', 'orangTua'])),
             ],
         ], 200);
     }
@@ -70,7 +70,7 @@ class AuthApiController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => new UserResource($request->user()->load(['unit', 'karyawan', 'siswa', 'orangTua'])),
+            'data' => new UserResource($request->user()->load(['unit', 'karyawan', 'siswa.unit', 'siswa.latestAlumni.unit', 'siswa.alumni.unit', 'orangTua'])),
         ]);
     }
 

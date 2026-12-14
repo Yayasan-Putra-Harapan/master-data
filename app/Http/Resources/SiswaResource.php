@@ -34,6 +34,10 @@ class SiswaResource extends JsonResource
             'angkatan' => $this->angkatan,
             'status' => $this->status,
             'foto_url' => $this->foto_url,
+            'jenjang_lulus_terakhir' => $this->whenLoaded('latestAlumni', fn () => $this->latestAlumni?->jenjang_lulus),
+            'tahun_lulus_terakhir' => $this->whenLoaded('latestAlumni', fn () => $this->latestAlumni?->tahun_lulus),
+            'latest_alumni' => $this->whenLoaded('latestAlumni', fn () => $this->latestAlumni ? new AlumniResource($this->latestAlumni) : null),
+            'alumni' => AlumniResource::collection($this->whenLoaded('alumni')),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

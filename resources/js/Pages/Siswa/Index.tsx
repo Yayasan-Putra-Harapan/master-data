@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { PaginatedData, Siswa, Unit } from '@/types';
 import Pagination from '@/Components/Pagination';
@@ -56,6 +56,7 @@ import {
     Edit2,
     Trash2,
     GraduationCap,
+    Award,
     Download,
     Upload,
     Eye,
@@ -130,6 +131,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
         alamat: '',
         angkatan: currentYear,
         status: 'aktif' as Siswa['status'],
+        tahun_lulus: currentYear,
         foto: null as File | null,
         username: '',
         password: '',
@@ -185,6 +187,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
             alamat: item.alamat,
             angkatan: item.angkatan,
             status: item.status,
+            tahun_lulus: item.status === 'lulus' ? (item.latest_alumni?.tahun_lulus || currentYear) : currentYear,
             foto: null,
             username: '',
             password: '',
@@ -198,6 +201,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
         if (editingSiswa) {
             transform((currentData) => ({
                 ...currentData,
+                tahun_lulus: currentData.status === 'lulus' ? currentData.tahun_lulus : null,
                 _method: 'put',
                 hapus_foto: hapusFoto ? 1 : 0,
             }));
@@ -224,6 +228,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
         } else {
             transform((currentData) => ({
                 ...currentData,
+                tahun_lulus: currentData.status === 'lulus' ? currentData.tahun_lulus : null,
                 hapus_foto: 0,
             }));
 
@@ -479,7 +484,14 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                                         </div>
                                                     )}
                                                 </TableCell>
-                                                <TableCell>{getStatusBadge(item.status)}</TableCell>
+                                                <TableCell>
+                                                    {getStatusBadge(item.status)}
+                                                    {item.latest_alumni && item.status === 'aktif' && (
+                                                        <div className="mt-1 text-[10px] text-sky-600 dark:text-sky-400 font-medium">
+                                                            Alumni {formatJenjangLabel(item.latest_alumni.jenjang_lulus)} ({item.latest_alumni.tahun_lulus})
+                                                        </div>
+                                                    )}
+                                                </TableCell>
                                                 <TableCell className="text-right">
                                                     <div className="flex justify-end gap-1">
                                                         <Button
@@ -689,6 +701,37 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                     </div>
                                 )}
                             </div>
+
+                            {viewingSiswa.alumni && viewingSiswa.alumni.length > 0 && (
+                                <div className="rounded-lg border p-3 space-y-2.5">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                            <Award className="h-3.5 w-3.5" /> Riwayat Kelulusan (Alumni)
+                                        </div>
+                                        <Link
+                                            href={route('alumni.index', { search: viewingSiswa.nisn })}
+                                            className="text-[11px] font-medium text-primary hover:underline"
+                                        >
+                                            Buka di Data Alumni
+                                        </Link>
+                                    </div>
+                                    <div className="space-y-1.5 text-xs">
+                                        {viewingSiswa.alumni.map((al, idx) => (
+                                            <div key={al.id} className="flex items-center justify-between gap-2 rounded bg-muted/50 px-2.5 py-1.5">
+                                                <span className="font-medium text-foreground">
+                                                    {al.unit?.nama_unit || `Unit #${al.unit_id}`} ({formatJenjangLabel(al.jenjang_lulus)})
+                                                </span>
+                                                <div className="flex items-center gap-1.5">
+                                                    <Badge variant="outline" className="text-[10px]">Lulus {al.tahun_lulus}</Badge>
+                                                    {idx === 0 && (
+                                                        <Badge variant="secondary" className="text-[10px]">Terakhir</Badge>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
                             <div className="pt-2">
                                 <a
@@ -998,6 +1041,33 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                 </Select>
                             </div>
                         </div>
+
+                        {data.status === 'lulus' && (
+                            <div className="rounded-lg border border-sky-200 bg-sky-50/70 dark:border-sky-800/60 dark:bg-sky-950/30 p-3 space-y-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                                    <div className="space-y-1">
+                                        <Label htmlFor="tahun_lulus" className="text-xs font-semibold">
+                                            Tahun Lulus (Otomatis ke Data Alumni)
+                                        </Label>
+                                        <Input
+                                            id="tahun_lulus"
+                                            type="number"
+                                            min={1950}
+                                            max={2035}
+                                            value={data.tahun_lulus}
+                                            onChange={(e) => setData('tahun_lulus', parseInt(e.target.value) || currentYear)}
+                                            className="h-8 text-xs bg-background"
+                                        />
+                                        {errors.tahun_lulus && (
+                                            <p className="text-xs text-destructive">{errors.tahun_lulus}</p>
+                                        )}
+                                    </div>
+                                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                                        Siswa berstatus <strong>Lulus</strong> otomatis dicatat ke modul Data Alumni dan akun SSO tetap aktif dengan peran <strong>alumni</strong>.
+                                    </p>
+                                </div>
+                            </div>
+                        )}
 
                         <div className="space-y-1">
                             <Label htmlFor="no_hp">No. HP Siswa (Opsional)</Label>

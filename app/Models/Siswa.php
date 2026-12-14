@@ -7,12 +7,23 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Siswa extends Model
 {
     /** @use HasFactory<\Database\Factories\SiswaFactory> */
     use HasFactory, SoftDeletes;
+
+    /**
+     * Optional graduation year carried across a save when marking status = lulus.
+     */
+    public ?int $pendingTahunLulus = null;
+
+    /**
+     * Suppress automatic SiswaObserver alumni creation when managed directly by AlumniService.
+     */
+    public bool $skipAutoAlumniOnSave = false;
 
     protected $table = 'siswa';
 
@@ -71,7 +82,23 @@ class Siswa extends Model
             ->withTimestamps();
     }
 
-    public function user(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function alumni(): HasMany
+    {
+        return $this->hasMany(Alumni::class, 'siswa_id')
+            ->orderByDesc('tahun_lulus')
+            ->orderByDesc('id');
+    }
+
+    public function latestAlumni(): HasOne
+    {
+        return $this->hasOne(Alumni::class, 'siswa_id')
+            ->ofMany([
+                'tahun_lulus' => 'max',
+                'id' => 'max',
+            ]);
+    }
+
+    public function user(): HasOne
     {
         return $this->hasOne(User::class, 'siswa_id');
     }

@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Alumni;
 use App\Models\Karyawan;
 use App\Models\OrangTua;
 use App\Models\Siswa;
 use App\Models\User;
+use App\Observers\AlumniObserver;
 use App\Observers\KaryawanObserver;
 use App\Observers\OrangTuaObserver;
 use App\Observers\SiswaObserver;
@@ -35,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
 
         Route::resourceParameters([
             'kelas' => 'kelas',
+            'alumni' => 'alumni',
         ]);
 
         Gate::define('viewApiDocs', function (?User $user) {
@@ -42,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Siswa::observe(SiswaObserver::class);
+        Alumni::observe(AlumniObserver::class);
         Karyawan::observe(KaryawanObserver::class);
         OrangTua::observe(OrangTuaObserver::class);
     }

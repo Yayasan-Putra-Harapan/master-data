@@ -25,6 +25,7 @@ import {
     LayoutDashboard,
     School,
     GraduationCap,
+    Award,
     Users,
     UserCheck,
     Building2,
@@ -95,6 +96,12 @@ export default function AuthenticatedLayout({
             href: route('siswa.index'),
             icon: GraduationCap,
             current: route().current('siswa.*'),
+        },
+        {
+            name: 'Data Alumni',
+            href: route('alumni.index'),
+            icon: Award,
+            current: route().current('alumni.*'),
         },
         {
             name: 'Data Guru',

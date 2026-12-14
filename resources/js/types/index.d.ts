@@ -91,6 +91,20 @@ export interface Karyawan {
     user?: UserAccount | null;
 }
 
+export interface Alumni {
+    id: number;
+    siswa_id: number;
+    unit_id: number;
+    unit?: Unit;
+    jenjang_lulus: Unit['jenjang'] | string;
+    jenjang_lulus_label?: string;
+    tahun_lulus: number;
+    catatan?: string | null;
+    siswa?: Siswa;
+    created_at?: string;
+    updated_at?: string;
+}
+
 export interface Siswa {
     id: number;
     nisn: string;
@@ -112,7 +126,11 @@ export interface Siswa {
     status: 'aktif' | 'lulus' | 'mutasi' | 'keluar';
     foto?: string | null;
     foto_url?: string | null;
-    user?: UserAccount | null;
+    jenjang_lulus_terakhir?: string | null;
+    tahun_lulus_terakhir?: number | null;
+    latest_alumni?: Alumni | null;
+    alumni?: Alumni[];
+    user?: (UserAccount & { role?: string }) | null;
 }
 
 export interface TahunAjaran {

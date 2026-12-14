@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AlumniApiController;
 use App\Http\Controllers\Api\V1\AnggotaKelasApiController;
 use App\Http\Controllers\Api\V1\AuthApiController;
 use App\Http\Controllers\Api\V1\BangunanApiController;
@@ -41,6 +42,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function
     Route::apiResource('guru', GuruApiController::class);
     Route::apiResource('karyawan', KaryawanApiController::class);
     Route::apiResource('siswa', SiswaApiController::class);
+    Route::apiResource('alumni', AlumniApiController::class);
 
     // Increment 2
     Route::apiResource('tahun-ajaran', TahunAjaranApiController::class);

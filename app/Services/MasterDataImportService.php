@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Alumni;
 use App\Models\Bangunan;
 use App\Models\Ekstrakurikuler;
 use App\Models\GuruMapel;
@@ -103,7 +104,7 @@ class MasterDataImportService
                     continue;
                 }
 
-                Siswa::create([
+                $siswa = new Siswa([
                     'nisn' => $data['nisn'],
                     'nis' => !empty($data['nis']) ? $data['nis'] : null,
                     'nik' => !empty($data['nik']) ? $data['nik'] : null,
@@ -119,6 +120,8 @@ class MasterDataImportService
                     'angkatan' => (int)$data['angkatan'],
                     'status' => strtolower($data['status'] ?? 'aktif'),
                 ]);
+                $siswa->pendingTahunLulus = !empty($data['tahun_lulus']) ? (int) $data['tahun_lulus'] : null;
+                $siswa->save();
 
                 $imported++;
             }
@@ -875,7 +878,7 @@ class MasterDataImportService
                 $rowNum++;
                 if (empty(array_filter($row))) continue;
 
-                $data = array_combine($header, array_pad($row, count($header), null));
+                $data = array_combine($header, array_slice(array_pad($row, count($header), null), 0, count($header)));
                 $data = array_map(fn ($v) => is_string($v) ? trim($v) : $v, $data);
 
                 $kodeKelas = strtoupper($data['kode_kelas'] ?? '');
@@ -932,6 +935,190 @@ class MasterDataImportService
             DB::rollBack();
             fclose($handle);
             return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    // ================= ALUMNI =================
+    public function importAlumni(UploadedFile $file, ?int $restrictedUnitId = null): array
+    {
+        $handle = fopen($file->getRealPath(), 'r');
+        if (! $handle) {
+            return ['success' => false, 'message' => 'Gagal membaca berkas CSV.'];
+        }
+
+        $header = fgetcsv($handle);
+        if (! $header) {
+            fclose($handle);
+            return ['success' => false, 'message' => 'Berkas CSV kosong.'];
+        }
+
+        $header[0] = preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $header[0]);
+        $header = array_map('trim', array_map('strtolower', $header));
+
+        $expected = ['nisn', 'kode_unit', 'tahun_lulus'];
+        foreach ($expected as $exp) {
+            if (! in_array($exp, $header, true)) {
+                fclose($handle);
+                return [
+                    'success' => false,
+                    'message' => "Kolom wajib '{$exp}' tidak ditemukan pada header berkas CSV.",
+                ];
+            }
+        }
+
+        $rowNum = 1;
+        $imported = 0;
+        $errors = [];
+        $unitsByCode = Unit::all()->keyBy(fn (Unit $u) => strtoupper($u->kode_unit));
+
+        DB::beginTransaction();
+        try {
+            while (($row = fgetcsv($handle)) !== false) {
+                $rowNum++;
+                if (empty(array_filter($row))) {
+                    continue;
+                }
+
+                $data = array_combine($header, array_slice(array_pad($row, count($header), null), 0, count($header)));
+                $data = array_map(fn ($v) => is_string($v) ? trim($v) : $v, $data);
+
+                $kodeUnit = strtoupper($data['kode_unit'] ?? '');
+                /** @var Unit|null $unit */
+                $unit = $unitsByCode->get($kodeUnit);
+
+                if (! $unit) {
+                    $errors[] = "Baris {$rowNum}: Unit '{$kodeUnit}' tidak ditemukan.";
+                    continue;
+                }
+
+                if ($restrictedUnitId && (int) $unit->id !== $restrictedUnitId) {
+                    $errors[] = "Baris {$rowNum}: Unit '{$kodeUnit}' berada di luar unit tugas Anda.";
+                    continue;
+                }
+
+                $nisn = $data['nisn'] ?? null;
+                $existingSiswa = $nisn ? Siswa::where('nisn', $nisn)->first() : null;
+
+                if ($existingSiswa) {
+                    $validator = Validator::make([
+                        'tahun_lulus' => $data['tahun_lulus'] ?? null,
+                    ], [
+                        'tahun_lulus' => ['required', 'integer', 'between:1950,2035'],
+                    ]);
+
+                    if ($validator->fails()) {
+                        $errors[] = "Baris {$rowNum}: ".implode(', ', $validator->errors()->all());
+                        continue;
+                    }
+
+                    Alumni::syncForGraduation(
+                        siswa: $existingSiswa,
+                        unit: $unit,
+                        tahunLulus: (int) $data['tahun_lulus'],
+                        overwriteYear: true,
+                        catatan: ! empty($data['catatan']) ? $data['catatan'] : null,
+                        overwriteCatatan: ! empty($data['catatan']),
+                    );
+                    $imported++;
+                    continue;
+                }
+
+                $tahunLulus = $data['tahun_lulus'] ?? null;
+                $validator = Validator::make([
+                    'nisn' => $nisn,
+                    'nis' => ! empty($data['nis']) ? $data['nis'] : null,
+                    'nik' => ! empty($data['nik']) ? $data['nik'] : null,
+                    'nama_lengkap' => $data['nama_lengkap'] ?? null,
+                    'nama_panggilan' => ! empty($data['nama_panggilan']) ? $data['nama_panggilan'] : null,
+                    'jenis_kelamin' => strtoupper($data['jenis_kelamin'] ?? ''),
+                    'tempat_lahir' => $data['tempat_lahir'] ?? null,
+                    'tanggal_lahir' => $data['tanggal_lahir'] ?? null,
+                    'agama' => ! empty($data['agama']) ? $data['agama'] : null,
+                    'no_hp' => ! empty($data['no_hp']) ? $data['no_hp'] : null,
+                    'alamat' => $data['alamat'] ?? null,
+                    'tahun_lulus' => $tahunLulus,
+                    'angkatan' => ! empty($data['angkatan']) ? $data['angkatan'] : $tahunLulus,
+                ], [
+                    'nisn' => ['required', 'digits:10', 'unique:siswa,nisn'],
+                    'nis' => ['nullable', 'string', 'max:20', 'unique:siswa,nis'],
+                    'nik' => ['nullable', 'digits:16', 'unique:siswa,nik'],
+                    'nama_lengkap' => ['required', 'string', 'max:150'],
+                    'nama_panggilan' => ['nullable', 'string', 'max:50'],
+                    'jenis_kelamin' => ['required', 'in:L,P'],
+                    'tempat_lahir' => ['required', 'string', 'max:100'],
+                    'tanggal_lahir' => ['required', 'date', 'before:today'],
+                    'agama' => ['nullable', 'string', 'max:30'],
+                    'no_hp' => ['nullable', 'string', 'max:25', 'regex:/^(\+62|62|0)[0-9]{8,15}$/'],
+                    'alamat' => ['required', 'string', 'max:500'],
+                    'tahun_lulus' => ['required', 'integer', 'between:1950,2035'],
+                    'angkatan' => ['required', 'integer', 'between:1945,2035'],
+                ], [
+                    'nisn.digits' => 'NISN harus 10 digit',
+                    'nisn.unique' => 'NISN sudah terdaftar',
+                    'nis.max' => 'NIS maksimal 20 karakter',
+                    'nis.unique' => 'NIS sudah terdaftar',
+                    'nik.digits' => 'NIK harus 16 digit',
+                    'nik.unique' => 'NIK sudah terdaftar',
+                    'no_hp.regex' => 'Format nomor HP tidak valid',
+                ]);
+
+                if ($validator->fails()) {
+                    $errors[] = "Baris {$rowNum}: ".implode(', ', $validator->errors()->all());
+                    continue;
+                }
+
+                $siswa = new Siswa([
+                    'nisn' => $data['nisn'],
+                    'nis' => ! empty($data['nis']) ? $data['nis'] : null,
+                    'nik' => ! empty($data['nik']) ? $data['nik'] : null,
+                    'nama_lengkap' => $data['nama_lengkap'],
+                    'nama_panggilan' => ! empty($data['nama_panggilan']) ? $data['nama_panggilan'] : null,
+                    'jenis_kelamin' => strtoupper($data['jenis_kelamin']),
+                    'tempat_lahir' => $data['tempat_lahir'],
+                    'tanggal_lahir' => $data['tanggal_lahir'],
+                    'agama' => ! empty($data['agama']) ? $data['agama'] : 'Islam',
+                    'unit_id' => $unit->id,
+                    'no_hp' => ! empty($data['no_hp']) ? $data['no_hp'] : null,
+                    'alamat' => $data['alamat'],
+                    'angkatan' => ! empty($data['angkatan']) ? (int) $data['angkatan'] : (int) $tahunLulus,
+                    'status' => 'lulus',
+                ]);
+                $siswa->pendingTahunLulus = (int) $tahunLulus;
+                $siswa->save();
+
+                if (! empty($data['catatan'])) {
+                    Alumni::syncForGraduation(
+                        siswa: $siswa,
+                        unit: $unit,
+                        tahunLulus: (int) $tahunLulus,
+                        overwriteYear: true,
+                        catatan: $data['catatan'],
+                        overwriteCatatan: true,
+                    );
+                }
+
+                $imported++;
+            }
+
+            DB::commit();
+            fclose($handle);
+
+            return [
+                'success' => true,
+                'imported' => $imported,
+                'errors' => $errors,
+                'total_rows' => $rowNum - 1,
+            ];
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+
+            return [
+                'success' => false,
+                'message' => 'Terjadi kesalahan sistem: '.$e->getMessage(),
+            ];
         }
     }
 }

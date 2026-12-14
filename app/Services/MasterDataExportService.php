@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Alumni;
 use App\Models\Bangunan;
 use App\Models\Ekstrakurikuler;
 use App\Models\GuruMapel;
@@ -857,6 +858,81 @@ class MasterDataExportService
 
             fclose($out);
         }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    // ================= ALUMNI =================
+    public function exportAlumni(array $filters = []): StreamedResponse
+    {
+        $query = app(AlumniService::class)->buildFilteredQuery($filters);
+
+        $filename = 'data-alumni-' . date('Y-m-d-His') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            fputs($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, [
+                'ID Alumni', 'NISN', 'NIS', 'NIK', 'Nama Lengkap', 'Gender',
+                'Tempat Lahir', 'Tanggal Lahir', 'No HP', 'Alamat',
+                'Kode Unit Lulus', 'Unit Lulus', 'Jenjang Lulus', 'Tahun Lulus',
+                'Jenjang Terakhir', 'Status Siswa Terkini', 'Unit Terkini',
+                'Email SSO', 'Role SSO', 'Catatan',
+            ]);
+
+            $query->orderByDesc('tahun_lulus')->orderByDesc('id')->chunk(500, function ($rows) use ($out) {
+                foreach ($rows as $a) {
+                    $s = $a->siswa;
+                    fputcsv($out, [
+                        $a->id,
+                        $s?->nisn ?: '',
+                        $s?->nis ?: '',
+                        $s?->nik ?: '',
+                        $s?->nama_lengkap ?: '',
+                        $s?->jenis_kelamin ?: '',
+                        $s?->tempat_lahir ?: '',
+                        $s?->tanggal_lahir?->format('Y-m-d') ?: '',
+                        $s?->no_hp ?: '',
+                        $s?->alamat ?: '',
+                        $a->unit?->kode_unit ?: '',
+                        $a->unit?->nama_unit ?: '',
+                        $a->jenjang_lulus,
+                        $a->tahun_lulus,
+                        $s?->latestAlumni?->jenjang_lulus ?: $a->jenjang_lulus,
+                        $s?->status ?: '',
+                        $s?->unit?->nama_unit ?: '',
+                        $s?->user?->email ?: '',
+                        $s?->user?->role ?: '',
+                        $a->catatan ?: '',
+                    ]);
+                }
+            });
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache',
+        ]);
+    }
+
+    public function templateAlumni(): StreamedResponse
+    {
+        return response()->streamDownload(function () {
+            $out = fopen('php://output', 'w');
+            fputs($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'nisn', 'nis', 'nik', 'nama_lengkap', 'nama_panggilan', 'jenis_kelamin',
+                'tempat_lahir', 'tanggal_lahir', 'agama', 'kode_unit', 'tahun_lulus',
+                'no_hp', 'alamat', 'angkatan', 'catatan',
+            ]);
+            fputcsv($out, [
+                '0091234567', '20210001', '3302010101090001', 'Fauzan Ramadhan', 'Fauzan', 'L',
+                'Purwokerto', '2009-04-12', 'Islam', 'SMP', '2024',
+                '081234567890', 'Jl. Jend. Sudirman No. 50, Purwokerto', '2021', 'Lulus angkatan 2024',
+            ]);
+            fclose($out);
+        }, 'template-impor-alumni.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }

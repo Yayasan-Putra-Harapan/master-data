@@ -30,6 +30,6 @@ class UserApiController extends Controller
      */
     public function show(User $user): UserResource
     {
-        return new UserResource($user->load(['unit', 'karyawan', 'siswa', 'orangTua']));
+        return new UserResource($user->load(['unit', 'karyawan', 'siswa.unit', 'siswa.latestAlumni.unit', 'siswa.alumni.unit', 'orangTua']));
     }
 }

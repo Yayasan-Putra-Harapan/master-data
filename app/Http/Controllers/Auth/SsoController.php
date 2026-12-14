@@ -88,7 +88,7 @@ class SsoController extends Controller
         if (! $user->canAccessPortal()) {
             return redirect()->route('login')
                 ->withErrors([
-                    'sso' => 'Maaf, akun Anda tidak memiliki izin untuk membuka halaman Master Data. Halaman ini khusus untuk Admin, Operator Sekolah, Kepala Sekolah, dan Ketua Yayasan. Silakan buka layanan lain yang sesuai (seperti LMS atau Portal Wali Murid).',
+                    'sso' => 'Maaf, akun Anda tidak memiliki izin untuk membuka halaman Master Data. Halaman ini khusus untuk Admin, Operator Sekolah, Kepala Sekolah, dan Ketua Yayasan. Silakan buka layanan lain yang sesuai (seperti LMS, Portal Alumni, atau Portal Wali Murid).',
                 ]);
         }
 

@@ -11,7 +11,14 @@ class UserService
 {
     public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = User::query()->with(['unit', 'karyawan', 'siswa', 'orangTua']);
+        $query = User::query()->with([
+            'unit',
+            'karyawan',
+            'siswa.unit',
+            'siswa.latestAlumni.unit',
+            'siswa.alumni.unit',
+            'orangTua',
+        ]);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
@@ -23,7 +30,15 @@ class UserService
         }
 
         if (!empty($filters['role'])) {
-            $query->where('role', $filters['role']);
+            $role = $filters['role'];
+            if ($role === 'alumni') {
+                $query->where(function ($q) {
+                    $q->where('role', 'alumni')
+                      ->orWhereHas('siswa.alumni');
+                });
+            } else {
+                $query->where('role', $role);
+            }
         }
 
         if (!empty($filters['unit_id'])) {
