@@ -242,8 +242,8 @@ class MasterDataExportService
             fputs($out, "\xEF\xBB\xBF");
 
             fputcsv($out, [
-                'ID', 'No. KK', 'Nama Ayah', 'NIK Ayah', 'Pekerjaan Ayah',
-                'Nama Ibu', 'NIK Ibu', 'Pekerjaan Ibu', 'Nama Wali', 'Telepon', 'Email', 'Alamat', 'Jumlah Siswa'
+                'ID', 'No. KK', 'Nama Ayah', 'NIK Ayah', 'Pekerjaan Ayah', 'Penghasilan Ayah',
+                'Nama Ibu', 'NIK Ibu', 'Pekerjaan Ibu', 'Penghasilan Ibu', 'Nama Wali', 'Telepon', 'Email', 'Alamat', 'Jumlah Siswa'
             ]);
 
             $query->chunk(500, function ($rows) use ($out) {
@@ -254,9 +254,11 @@ class MasterDataExportService
                         $o->nama_ayah ?: '',
                         $o->nik_ayah ?: '',
                         $o->pekerjaan_ayah ?: '',
+                        $o->penghasilan_ayah ?: '',
                         $o->nama_ibu ?: '',
                         $o->nik_ibu ?: '',
                         $o->pekerjaan_ibu ?: '',
+                        $o->penghasilan_ibu ?: '',
                         $o->nama_wali ?: '',
                         $o->telepon,
                         $o->email ?: '',

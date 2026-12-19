@@ -30,6 +30,16 @@ export function getJenjangLevel(jenjang?: string | null): number | null {
     return JENJANG_LEVELS[jenjang] ?? null;
 }
 
+export const DAPODIK_PENGHASILAN_OPTIONS: readonly string[] = [
+    'Tidak Berpenghasilan',
+    '< Rp 500.000',
+    'Rp 500.000 - Rp 999.999',
+    'Rp 1.000.000 - Rp 1.999.999',
+    'Rp 2.000.000 - Rp 4.999.999',
+    'Rp 5.000.000 - Rp 20.000.000',
+    '> Rp 20.000.000',
+];
+
 export function formatJenjangLabel(jenjang?: string | null): string {
     if (!jenjang) {
         return '-';

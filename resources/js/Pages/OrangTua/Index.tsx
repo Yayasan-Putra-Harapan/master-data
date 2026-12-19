@@ -8,7 +8,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import StatusBadge from '@/Components/StatusBadge';
-import { formatJenjangLabel } from '@/lib/utils';
+import { DAPODIK_PENGHASILAN_OPTIONS, formatJenjangLabel } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -51,9 +51,10 @@ interface Props {
         search?: string;
         per_page?: string;
     };
+    penghasilanOptions?: string[];
 }
 
-export default function OrangTuaIndex({ orangTua, filters }: Props) {
+export default function OrangTuaIndex({ orangTua, filters, penghasilanOptions }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [perPage, setPerPage] = useState(filters.per_page || '10');
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -170,6 +171,50 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                 },
             });
         }
+    };
+
+    const penghasilanRanges = penghasilanOptions?.length
+        ? penghasilanOptions
+        : DAPODIK_PENGHASILAN_OPTIONS;
+
+    const renderPenghasilanField = (
+        field: 'penghasilan_ayah' | 'penghasilan_ibu',
+        legacyValue?: string | null,
+    ) => {
+        const trimmedLegacy = legacyValue?.trim() || null;
+        const hasLegacyValue = Boolean(
+            trimmedLegacy && !penghasilanRanges.includes(trimmedLegacy),
+        );
+
+        return (
+            <div className="space-y-1">
+                <Label htmlFor={field}>Penghasilan</Label>
+                <Select
+                    value={data[field].trim() || '__none__'}
+                    onValueChange={(val) => setData(field, val === '__none__' ? '' : val)}
+                >
+                    <SelectTrigger id={field}>
+                        <SelectValue placeholder="Pilih rentang penghasilan" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="__none__">Belum Diisi</SelectItem>
+                        {hasLegacyValue && trimmedLegacy && (
+                            <SelectItem value={trimmedLegacy}>
+                                {trimmedLegacy} (Data lama)
+                            </SelectItem>
+                        )}
+                        {penghasilanRanges.map((opt) => (
+                            <SelectItem key={opt} value={opt}>
+                                {opt}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                {errors[field] && (
+                    <p className="text-xs text-red-500">{errors[field]}</p>
+                )}
+            </div>
+        );
     };
 
     const handleDelete = () => {
@@ -463,6 +508,12 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                                             <span className="text-foreground text-right">{viewingOrtu.pekerjaan_ayah}</span>
                                         </div>
                                     )}
+                                    {viewingOrtu.penghasilan_ayah && (
+                                        <div className="flex justify-between gap-3">
+                                            <span className="text-muted-foreground">Penghasilan Ayah:</span>
+                                            <span className="text-foreground text-right">{viewingOrtu.penghasilan_ayah}</span>
+                                        </div>
+                                    )}
                                     <div className="flex justify-between gap-3 border-t pt-1.5">
                                         <span className="text-muted-foreground">Ibu:</span>
                                         <span className="font-medium text-foreground text-right">
@@ -479,6 +530,12 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                                         <div className="flex justify-between gap-3">
                                             <span className="text-muted-foreground">Pekerjaan Ibu:</span>
                                             <span className="text-foreground text-right">{viewingOrtu.pekerjaan_ibu}</span>
+                                        </div>
+                                    )}
+                                    {viewingOrtu.penghasilan_ibu && (
+                                        <div className="flex justify-between gap-3">
+                                            <span className="text-muted-foreground">Penghasilan Ibu:</span>
+                                            <span className="text-foreground text-right">{viewingOrtu.penghasilan_ibu}</span>
                                         </div>
                                     )}
                                     {(viewingOrtu.nama_wali || viewingOrtu.nik_wali) && (
@@ -601,15 +658,7 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                                         onChange={(e) => setData('pekerjaan_ayah', e.target.value)}
                                     />
                                 </div>
-                                <div className="space-y-1">
-                                    <Label htmlFor="penghasilan_ayah">Penghasilan</Label>
-                                    <Input
-                                        id="penghasilan_ayah"
-                                        placeholder="Contoh: Rp 5.000.000"
-                                        value={data.penghasilan_ayah}
-                                        onChange={(e) => setData('penghasilan_ayah', e.target.value)}
-                                    />
-                                </div>
+                                {renderPenghasilanField('penghasilan_ayah', editingOrtu?.penghasilan_ayah)}
                             </div>
                         </div>
 
@@ -651,15 +700,7 @@ export default function OrangTuaIndex({ orangTua, filters }: Props) {
                                         onChange={(e) => setData('pekerjaan_ibu', e.target.value)}
                                     />
                                 </div>
-                                <div className="space-y-1">
-                                    <Label htmlFor="penghasilan_ibu">Penghasilan</Label>
-                                    <Input
-                                        id="penghasilan_ibu"
-                                        placeholder="Contoh: Rp 3.000.000"
-                                        value={data.penghasilan_ibu}
-                                        onChange={(e) => setData('penghasilan_ibu', e.target.value)}
-                                    />
-                                </div>
+                                {renderPenghasilanField('penghasilan_ibu', editingOrtu?.penghasilan_ibu)}
                             </div>
                         </div>
 

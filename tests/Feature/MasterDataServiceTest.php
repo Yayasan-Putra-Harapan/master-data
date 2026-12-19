@@ -1489,3 +1489,128 @@ test('units split boarding into SMP_BOARDING and SMA_BOARDING with distinct stud
     expect($accuracy['accurate_records'])->toBe(2)
         ->and($accuracy['inaccurate_records'])->toBe(0);
 });
+
+test('orang tua enforces dapodik income ranges across web, api, legacy edit, and csv export', function () {
+    $admin = User::factory()->create(['role' => 'superadmin']);
+
+    // 1. Web Inertia prop menyediakan daftar standar Dapodik
+    $this->actingAs($admin)->get('/orang-tua')
+        ->assertStatus(200)
+        ->assertInertia(fn ($page) => $page
+            ->component('OrangTua/Index')
+            ->where('penghasilanOptions', OrangTua::PENGHASILAN_OPTIONS)
+        );
+
+    // 2. Web POST menolak input teks bebas dan menerima rentang Dapodik
+    $this->actingAs($admin)->post('/orang-tua', [
+        'nama_ayah' => 'Budi Santoso',
+        'penghasilan_ayah' => '5jt',
+        'nama_ibu' => 'Siti Aminah',
+        'penghasilan_ibu' => 'Rp 3.000.000',
+        'telepon' => '081234560001',
+        'email' => 'ortu.dapodik.fail@putraharapan.my.id',
+        'password' => 'rahasia123',
+        'alamat' => 'Jl. Melati No. 1',
+    ])->assertSessionHasErrors(['penghasilan_ayah', 'penghasilan_ibu']);
+
+    $this->actingAs($admin)->post('/orang-tua', [
+        'nama_ayah' => 'Budi Santoso',
+        'penghasilan_ayah' => 'Rp 5.000.000 - Rp 20.000.000',
+        'nama_ibu' => 'Siti Aminah',
+        'penghasilan_ibu' => 'Tidak Berpenghasilan',
+        'telepon' => '081234560002',
+        'email' => 'ortu.dapodik.ok@putraharapan.my.id',
+        'password' => 'rahasia123',
+        'alamat' => 'Jl. Melati No. 2',
+    ])->assertRedirect('/orang-tua')->assertSessionHasNoErrors();
+
+    $ortuWeb = OrangTua::where('telepon', '081234560002')->firstOrFail();
+    expect($ortuWeb->penghasilan_ayah)->toBe('Rp 5.000.000 - Rp 20.000.000')
+        ->and($ortuWeb->penghasilan_ibu)->toBe('Tidak Berpenghasilan');
+
+    // 3. API V1 juga menegakkan standar Dapodik
+    \Laravel\Sanctum\Sanctum::actingAs($admin);
+
+    $this->postJson('/api/v1/orang-tua', [
+        'nama_ayah' => 'Ayah API Invalid',
+        'penghasilan_ayah' => '< Rp 3.000.000',
+        'telepon' => '081234560003',
+        'email' => 'ortu.api.fail@putraharapan.my.id',
+        'password' => 'rahasia123',
+        'alamat' => 'Jl. Anggrek No. 3',
+    ])->assertStatus(422)
+        ->assertJsonValidationErrors(['penghasilan_ayah']);
+
+    $this->postJson('/api/v1/orang-tua', [
+        'nama_ayah' => 'Ayah API Valid',
+        'penghasilan_ayah' => '> Rp 20.000.000',
+        'nama_ibu' => 'Ibu API Valid',
+        'penghasilan_ibu' => 'Rp 1.000.000 - Rp 1.999.999',
+        'telepon' => '081234560004',
+        'email' => 'ortu.api.ok@putraharapan.my.id',
+        'password' => 'rahasia123',
+        'alamat' => 'Jl. Anggrek No. 4',
+    ])->assertStatus(201)
+        ->assertJsonPath('data.penghasilan_ayah', '> Rp 20.000.000')
+        ->assertJsonPath('data.penghasilan_ibu', 'Rp 1.000.000 - Rp 1.999.999');
+
+    // 4. Data lama di database tetap bisa diedit field lain tanpa gagal, tetapi menolak perubahan ke teks bebas baru
+    $legacyOrtu = OrangTua::create([
+        'nama_ayah' => 'Ayah Lama',
+        'penghasilan_ayah' => 'Rp 4.500.000',
+        'nama_ibu' => 'Ibu Lama',
+        'penghasilan_ibu' => 'Tidak Ada',
+        'telepon' => '081234560005',
+        'email' => 'ortu.legacy@putraharapan.my.id',
+        'alamat' => 'Jl. Lama No. 5',
+    ]);
+
+    $this->putJson("/api/v1/orang-tua/{$legacyOrtu->id}", [
+        'nama_ayah' => 'Ayah Lama',
+        'penghasilan_ayah' => 'Rp 4.500.000',
+        'nama_ibu' => 'Ibu Lama',
+        'penghasilan_ibu' => 'Tidak Ada',
+        'telepon' => '081234560005',
+        'email' => 'ortu.legacy@putraharapan.my.id',
+        'alamat' => 'Jl. Lama No. 5 Diperbarui',
+    ])->assertStatus(200);
+
+    $this->putJson("/api/v1/orang-tua/{$legacyOrtu->id}", [
+        'nama_ayah' => 'Ayah Lama',
+        'penghasilan_ayah' => 'Rp 7.000.000 bebas',
+        'penghasilan_ibu' => '3jt bebas',
+        'telepon' => '081234560005',
+        'email' => 'ortu.legacy@putraharapan.my.id',
+        'alamat' => 'Jl. Lama No. 5',
+    ])->assertStatus(422)
+        ->assertJsonValidationErrors(['penghasilan_ayah', 'penghasilan_ibu']);
+
+    $this->actingAs($admin)->put("/orang-tua/{$legacyOrtu->id}", [
+        'nama_ayah' => 'Ayah Lama',
+        'penghasilan_ayah' => 'Rp 2.000.000 - Rp 4.999.999',
+        'penghasilan_ibu' => '',
+        'telepon' => '081234560005',
+        'email' => 'ortu.legacy@putraharapan.my.id',
+        'alamat' => 'Jl. Lama No. 5 Web',
+    ])->assertRedirect('/orang-tua')->assertSessionHasNoErrors();
+
+    expect($legacyOrtu->fresh()->penghasilan_ayah)->toBe('Rp 2.000.000 - Rp 4.999.999')
+        ->and($legacyOrtu->fresh()->penghasilan_ibu)->toBeNull();
+
+    // 5. Ekspor CSV Orang Tua menyertakan kolom Penghasilan Ayah & Ibu pada posisi yang selaras
+    $exportRes = $this->actingAs($admin)->get('/orang-tua/export');
+    $exportRes->assertStatus(200);
+    $csvLines = preg_split('/\r\n|\n|\r/', trim(ltrim($exportRes->streamedContent(), "\xEF\xBB\xBF")));
+    $headers = str_getcsv($csvLines[0]);
+    $ayahIncomeIdx = array_search('Penghasilan Ayah', $headers, true);
+    $ibuIncomeIdx = array_search('Penghasilan Ibu', $headers, true);
+
+    expect($ayahIncomeIdx)->not->toBeFalse()
+        ->and($ibuIncomeIdx)->not->toBeFalse();
+
+    $parsedRows = array_map(fn ($line) => str_getcsv($line), array_slice($csvLines, 1));
+    $webRow = collect($parsedRows)->first(fn ($row) => (int) ($row[0] ?? 0) === $ortuWeb->id);
+
+    expect($webRow[$ayahIncomeIdx] ?? null)->toBe('Rp 5.000.000 - Rp 20.000.000')
+        ->and($webRow[$ibuIncomeIdx] ?? null)->toBe('Tidak Berpenghasilan');
+});

@@ -14,6 +14,35 @@ class OrangTua extends Model
 
     protected $table = 'orang_tua';
 
+    /**
+     * Pilihan rentang penghasilan resmi sesuai standar Dapodik.
+     *
+     * @var array<int, string>
+     */
+    public const PENGHASILAN_OPTIONS = [
+        'Tidak Berpenghasilan',
+        '< Rp 500.000',
+        'Rp 500.000 - Rp 999.999',
+        'Rp 1.000.000 - Rp 1.999.999',
+        'Rp 2.000.000 - Rp 4.999.999',
+        'Rp 5.000.000 - Rp 20.000.000',
+        '> Rp 20.000.000',
+    ];
+
+    /**
+     * @return array<int, string>
+     */
+    public static function allowedPenghasilanValues(?string $preservedLegacyValue = null): array
+    {
+        $options = self::PENGHASILAN_OPTIONS;
+        $trimmedLegacy = $preservedLegacyValue !== null ? trim($preservedLegacyValue) : null;
+        if ($trimmedLegacy !== null && $trimmedLegacy !== '' && ! in_array($trimmedLegacy, $options, true)) {
+            $options[] = $trimmedLegacy;
+        }
+
+        return $options;
+    }
+
     protected $fillable = [
         'no_kk',
         'nik_ayah',

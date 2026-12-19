@@ -29,6 +29,7 @@ class OrangTuaController extends Controller
         return Inertia::render('OrangTua/Index', [
             'orangTua' => $orangTua,
             'filters' => $filters,
+            'penghasilanOptions' => OrangTua::PENGHASILAN_OPTIONS,
         ]);
     }
 
