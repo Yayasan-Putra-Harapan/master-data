@@ -11,12 +11,158 @@ const JENJANG_LABELS: Record<string, string> = {
     SMA_BOARDING: 'SMA Boarding',
 };
 
+export const JENJANG_LEVELS: Record<string, number> = {
+    TPA: 1,
+    PG: 2,
+    TK: 3,
+    SD: 4,
+    SMP: 5,
+    SMP_BOARDING: 5,
+    SMA: 6,
+    SMA_BOARDING: 6,
+};
+
+export function getJenjangLevel(jenjang?: string | null): number | null {
+    if (!jenjang) {
+        return null;
+    }
+
+    return JENJANG_LEVELS[jenjang] ?? null;
+}
+
 export function formatJenjangLabel(jenjang?: string | null): string {
     if (!jenjang) {
         return '-';
     }
 
     return JENJANG_LABELS[jenjang] ?? jenjang.replace(/_/g, ' ');
+}
+
+export function checkAlumniUnitEligibility(
+    siswaUnit?: { id: number; kode_unit?: string; jenjang: string } | null,
+    alumniUnit?: { id: number; kode_unit?: string; jenjang: string } | null,
+): { eligible: boolean; reason?: string } {
+    if (!siswaUnit || !alumniUnit) {
+        return { eligible: true };
+    }
+
+    const siswaLevel = getJenjangLevel(siswaUnit.jenjang);
+    const alumniLevel = getJenjangLevel(alumniUnit.jenjang);
+
+    if (siswaLevel !== null && alumniLevel !== null) {
+        if (alumniLevel > siswaLevel) {
+            return {
+                eligible: false,
+                reason: `Di atas jenjang ${siswaUnit.kode_unit || formatJenjangLabel(siswaUnit.jenjang)}`,
+            };
+        }
+
+        if (alumniLevel === siswaLevel && siswaUnit.id !== alumniUnit.id) {
+            return {
+                eligible: false,
+                reason: `Setara unit ${siswaUnit.kode_unit || formatJenjangLabel(siswaUnit.jenjang)}`,
+            };
+        }
+    }
+
+    return { eligible: true };
+}
+
+export interface UnitEligibilityTarget {
+    id: number;
+    kode_unit?: string;
+    jenjang: string;
+}
+
+export interface AlumniHistoryEntry {
+    id: number;
+    unit_id: number;
+    unit?: UnitEligibilityTarget | null;
+}
+
+export interface SiswaEligibilityContext {
+    unit_id: number;
+    status: string;
+    unit?: UnitEligibilityTarget | null;
+    latest_alumni?: { id: number } | null;
+    alumni?: AlumniHistoryEntry[] | null;
+}
+
+export function checkAlumniSelectOption(
+    siswa: SiswaEligibilityContext | null | undefined,
+    candidateUnit: UnitEligibilityTarget,
+    editingAlumni?: AlumniHistoryEntry | null,
+): { disabled: boolean; reason?: string } {
+    if (!siswa) {
+        return { disabled: false };
+    }
+
+    const otherAlumni = (siswa.alumni ?? []).filter(
+        (entry) => !editingAlumni || entry.id !== editingAlumni.id,
+    );
+
+    if (otherAlumni.some((entry) => entry.unit_id === candidateUnit.id)) {
+        return { disabled: true, reason: 'Sudah tercatat' };
+    }
+
+    if (editingAlumni) {
+        const isEditingLatestLulus =
+            siswa.status === 'lulus' &&
+            siswa.unit_id === editingAlumni.unit_id &&
+            (!siswa.latest_alumni || siswa.latest_alumni.id === editingAlumni.id);
+
+        if (isEditingLatestLulus) {
+            const candidateLevel = getJenjangLevel(candidateUnit.jenjang);
+            for (const other of otherAlumni) {
+                const otherUnit = other.unit;
+                if (!otherUnit || candidateLevel === null) {
+                    continue;
+                }
+                const otherLevel = getJenjangLevel(otherUnit.jenjang);
+                if (otherLevel === null) {
+                    continue;
+                }
+
+                const otherLabel = otherUnit.kode_unit || formatJenjangLabel(otherUnit.jenjang);
+                if (candidateLevel < otherLevel) {
+                    return {
+                        disabled: true,
+                        reason: `Di bawah riwayat ${otherLabel}`,
+                    };
+                }
+                if (candidateLevel === otherLevel && candidateUnit.id !== otherUnit.id) {
+                    return {
+                        disabled: true,
+                        reason: `Setara riwayat ${otherLabel}`,
+                    };
+                }
+            }
+
+            return { disabled: false };
+        }
+
+        const eligibility = checkAlumniUnitEligibility(siswa.unit ?? null, candidateUnit);
+        if (!eligibility.eligible) {
+            return { disabled: true, reason: eligibility.reason };
+        }
+
+        if (
+            siswa.status === 'aktif' &&
+            candidateUnit.id === siswa.unit_id &&
+            candidateUnit.id !== editingAlumni.unit_id
+        ) {
+            return { disabled: true, reason: 'Siswa masih aktif' };
+        }
+
+        return { disabled: false };
+    }
+
+    const eligibility = checkAlumniUnitEligibility(siswa.unit ?? null, candidateUnit);
+    if (!eligibility.eligible) {
+        return { disabled: true, reason: eligibility.reason };
+    }
+
+    return { disabled: false };
 }
 
 const LATIN_TRANSLITERATION_MAP: Record<string, string> = {

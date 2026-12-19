@@ -45,7 +45,30 @@ class Unit extends Model
         'SMA_BOARDING' => 'SMA Boarding',
     ];
 
+    /**
+     * Progressive education hierarchy level (SMP_BOARDING == SMP, SMA_BOARDING == SMA).
+     */
+    public const JENJANG_LEVELS = [
+        'TPA' => 1,
+        'PG' => 2,
+        'TK' => 3,
+        'SD' => 4,
+        'SMP' => 5,
+        'SMP_BOARDING' => 5,
+        'SMA' => 6,
+        'SMA_BOARDING' => 6,
+    ];
+
     protected $table = 'units';
+
+    public static function jenjangLevel(?string $jenjang): ?int
+    {
+        if (! $jenjang) {
+            return null;
+        }
+
+        return self::JENJANG_LEVELS[$jenjang] ?? null;
+    }
 
     public static function formatJenjangLabel(?string $jenjang): string
     {

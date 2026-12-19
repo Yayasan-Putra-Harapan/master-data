@@ -38,6 +38,7 @@ class AlumniService
                 'unit',
                 'siswa.unit',
                 'siswa.orangTua',
+                'siswa.alumni.unit',
                 'siswa.latestAlumni.unit',
                 'siswa.user:id,siswa_id,username,email,role,is_aktif',
             ]);

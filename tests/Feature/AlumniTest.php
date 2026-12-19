@@ -483,3 +483,249 @@ test('soft deleting siswa cascades to alumni and rejects soft-deleted siswa_id c
     expect(Siswa::where('nisn', '0088776631')->exists())->toBeFalse();
 });
 
+test('alumni enforces jenjang hierarchy including SMP_BOARDING == SMP and SMA_BOARDING == SMA', function () {
+    $admin = User::factory()->create(['role' => 'superadmin']);
+    $unitSd = Unit::factory()->create(['kode_unit' => 'SD', 'jenjang' => 'SD']);
+    $unitSmp = Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
+    $unitSmpBoarding = Unit::factory()->create(['kode_unit' => 'SMP-BRD', 'jenjang' => 'SMP_BOARDING']);
+    $unitSma = Unit::factory()->create(['kode_unit' => 'SMA', 'jenjang' => 'SMA']);
+    $unitSmaBoarding = Unit::factory()->create(['kode_unit' => 'SMA-BRD', 'jenjang' => 'SMA_BOARDING']);
+
+    // 1. Siswa SD tidak boleh tercatat sebagai alumni SMP, SMP Boarding, SMA, atau SMA Boarding
+    $siswaSd = Siswa::create([
+        'nisn' => '0088779001',
+        'nama_lengkap' => 'Anak SD Aktif',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => now()->subYears(10)->format('Y-m-d'),
+        'unit_id' => $unitSd->id,
+        'alamat' => 'Jl. SD',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    foreach ([$unitSmp, $unitSmpBoarding, $unitSma, $unitSmaBoarding] as $higherUnit) {
+        $this->actingAs($admin)->post('/alumni', [
+            'siswa_id' => $siswaSd->id,
+            'unit_id' => $higherUnit->id,
+            'tahun_lulus' => 2026,
+        ])->assertSessionHasErrors('unit_id');
+    }
+
+    // Siswa SD yang masih aktif pada SD wajib mark_siswa_lulus = true bila dicatat alumni SD
+    $this->actingAs($admin)->post('/alumni', [
+        'siswa_id' => $siswaSd->id,
+        'unit_id' => $unitSd->id,
+        'tahun_lulus' => 2026,
+        'mark_siswa_lulus' => false,
+    ])->assertSessionHasErrors('unit_id');
+
+    $this->actingAs($admin)->post('/alumni', [
+        'siswa_id' => $siswaSd->id,
+        'unit_id' => $unitSd->id,
+        'tahun_lulus' => 2026,
+        'mark_siswa_lulus' => true,
+    ])->assertRedirect('/alumni')->assertSessionHasNoErrors();
+
+    expect($siswaSd->fresh()->status)->toBe('lulus');
+
+    // Sudah lulus SD -> tetap ditolak bila dicoba tambah sebagai alumni SMA
+    $this->actingAs($admin)->post('/alumni', [
+        'siswa_id' => $siswaSd->id,
+        'unit_id' => $unitSma->id,
+        'tahun_lulus' => 2026,
+    ])->assertSessionHasErrors('unit_id');
+
+    // 2. Siswa SMP Reguler ditolak sebagai alumni SMP Boarding (setara beda unit)
+    $siswaSmp = Siswa::create([
+        'nisn' => '0088779002',
+        'nama_lengkap' => 'Anak SMP Aktif',
+        'jenis_kelamin' => 'P',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => now()->subYears(13)->format('Y-m-d'),
+        'unit_id' => $unitSmp->id,
+        'alamat' => 'Jl. SMP',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    $this->actingAs($admin)->post('/alumni', [
+        'siswa_id' => $siswaSmp->id,
+        'unit_id' => $unitSmpBoarding->id,
+        'tahun_lulus' => 2026,
+    ])->assertSessionHasErrors('unit_id');
+
+    // 3. Siswa SMA Boarding boleh dicatat sebagai alumni SMP / SD (jenjang di bawahnya)
+    $siswaSmaBoarding = Siswa::create([
+        'nisn' => '0088779003',
+        'nama_lengkap' => 'Santri SMA Boarding',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => now()->subYears(16)->format('Y-m-d'),
+        'unit_id' => $unitSmaBoarding->id,
+        'alamat' => 'Asrama SMA',
+        'angkatan' => 2025,
+        'status' => 'aktif',
+    ]);
+
+    $this->actingAs($admin)->post('/alumni', [
+        'siswa_id' => $siswaSmaBoarding->id,
+        'unit_id' => $unitSmp->id,
+        'tahun_lulus' => 2025,
+    ])->assertRedirect('/alumni')->assertSessionHasNoErrors();
+
+    $alumniRec = Alumni::where('siswa_id', $siswaSmaBoarding->id)->where('unit_id', $unitSmp->id)->firstOrFail();
+
+    // Edit catatan alumni siswa aktif SMA Boarding ke SMA Reguler (setara beda unit) ditolak
+    $this->actingAs($admin)->put("/alumni/{$alumniRec->id}", [
+        'unit_id' => $unitSma->id,
+        'tahun_lulus' => 2025,
+    ])->assertSessionHasErrors('unit_id');
+
+    // 4. Siswa aktif SMA Reguler boleh dicatat alumni SMP Boarding (5 < 6)
+    $siswaSmaReg = Siswa::create([
+        'nisn' => '0088779004',
+        'nama_lengkap' => 'Siswa SMA Dari Boarding',
+        'jenis_kelamin' => 'P',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => now()->subYears(16)->format('Y-m-d'),
+        'unit_id' => $unitSma->id,
+        'alamat' => 'Jl. SMA',
+        'angkatan' => 2025,
+        'status' => 'aktif',
+    ]);
+
+    $this->actingAs($admin)->post('/alumni', [
+        'siswa_id' => $siswaSmaReg->id,
+        'unit_id' => $unitSmpBoarding->id,
+        'tahun_lulus' => 2025,
+    ])->assertRedirect('/alumni')->assertSessionHasNoErrors();
+
+    // 5. Uji simetri setara (SMA <-> SMA_BOARDING, SMP_BOARDING <-> SMP) dan SMA_BOARDING -> SMP_BOARDING (diizinkan)
+    $this->actingAs($admin)->post('/alumni', [
+        'siswa_id' => $siswaSmaReg->id,
+        'unit_id' => $unitSmaBoarding->id,
+        'tahun_lulus' => 2026,
+    ])->assertSessionHasErrors('unit_id');
+
+    $this->actingAs($admin)->post('/alumni', [
+        'siswa_id' => $siswaSmaBoarding->id,
+        'unit_id' => $unitSmpBoarding->id,
+        'tahun_lulus' => 2025,
+    ])->assertRedirect('/alumni')->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->post('/alumni', [
+        'siswa_id' => $siswaSmaBoarding->id,
+        'unit_id' => $unitSma->id,
+        'tahun_lulus' => 2026,
+    ])->assertSessionHasErrors('unit_id');
+
+    $siswaSmpBoarding = Siswa::create([
+        'nisn' => '0088779005',
+        'nama_lengkap' => 'Santri SMP Boarding',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => now()->subYears(13)->format('Y-m-d'),
+        'unit_id' => $unitSmpBoarding->id,
+        'alamat' => 'Asrama SMP',
+        'angkatan' => 2025,
+        'status' => 'aktif',
+    ]);
+
+    $this->actingAs($admin)->post('/alumni', [
+        'siswa_id' => $siswaSmpBoarding->id,
+        'unit_id' => $unitSmp->id,
+        'tahun_lulus' => 2026,
+    ])->assertSessionHasErrors('unit_id');
+
+    // Edit catatan alumni lama milik siswa aktif SMA Boarding ke unit aktifnya (tanpa proses lulus) ditolak
+    $this->actingAs($admin)->put("/alumni/{$alumniRec->id}", [
+        'unit_id' => $unitSmaBoarding->id,
+        'tahun_lulus' => 2025,
+    ])->assertSessionHasErrors('unit_id');
+
+    // 6. Status mutasi/keluar pada SD tidak boleh melewati validasi hierarki saat edit alumni
+    $siswaMutasiSd = Siswa::create([
+        'nisn' => '0088779006',
+        'nama_lengkap' => 'Siswa Mutasi SD',
+        'jenis_kelamin' => 'P',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => now()->subYears(11)->format('Y-m-d'),
+        'unit_id' => $unitSd->id,
+        'alamat' => 'Jl. Mutasi',
+        'angkatan' => 2023,
+        'status' => 'mutasi',
+    ]);
+    $alumniMutasiSd = Alumni::syncForGraduation($siswaMutasiSd, $unitSd, 2025, true);
+
+    $this->actingAs($admin)->put("/alumni/{$alumniMutasiSd->id}", [
+        'unit_id' => $unitSma->id,
+        'tahun_lulus' => 2025,
+    ])->assertSessionHasErrors('unit_id');
+    expect($alumniMutasiSd->fresh()->unit_id)->toBe($unitSd->id);
+
+    // 7. Siswa lulus multi-jenjang (SMP 2022 + SMA 2025): edit terbaru tidak boleh turun di bawah/konflik SMP, edit lama tidak boleh konflik SMA
+    $siswaMultiLulus = Siswa::create([
+        'nisn' => '0088779007',
+        'nama_lengkap' => 'Alumni Berjenjang',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => now()->subYears(18)->format('Y-m-d'),
+        'unit_id' => $unitSma->id,
+        'alamat' => 'Jl. Lulus',
+        'angkatan' => 2022,
+        'status' => 'lulus',
+    ]);
+    $alumniMultiSmp = Alumni::syncForGraduation($siswaMultiLulus, $unitSmp, 2022, true);
+    $alumniMultiSma = Alumni::syncForGraduation($siswaMultiLulus, $unitSma, 2025, true);
+
+    // Tidak boleh menurunkan catatan SMA (2025) ke SD maupun menyetarakan ke SMP Boarding (konflik dgn SMP 2022)
+    $this->actingAs($admin)->put("/alumni/{$alumniMultiSma->id}", [
+        'unit_id' => $unitSd->id,
+        'tahun_lulus' => 2025,
+    ])->assertSessionHasErrors('unit_id');
+
+    $this->actingAs($admin)->put("/alumni/{$alumniMultiSma->id}", [
+        'unit_id' => $unitSmpBoarding->id,
+        'tahun_lulus' => 2025,
+    ])->assertSessionHasErrors('unit_id');
+
+    // Koreksi SMA (2025) -> SMA Boarding (2025) diperbolehkan dan ikut memperbarui siswa.unit_id
+    $this->actingAs($admin)->put("/alumni/{$alumniMultiSma->id}", [
+        'unit_id' => $unitSmaBoarding->id,
+        'tahun_lulus' => 2025,
+    ])->assertRedirect('/alumni')->assertSessionHasNoErrors();
+    expect($siswaMultiLulus->fresh()->unit_id)->toBe($unitSmaBoarding->id);
+
+    // Edit catatan lama SMP (2022) ke SMA Reguler ditolak (setara beda unit dgn unit_id terkini SMA Boarding)
+    $this->actingAs($admin)->put("/alumni/{$alumniMultiSmp->id}", [
+        'unit_id' => $unitSma->id,
+        'tahun_lulus' => 2022,
+    ])->assertSessionHasErrors('unit_id');
+
+    // 8. Impor CSV tidak boleh mencatat siswa AKTIF SD sebagai alumni SMA maupun alumni SD (tanpa proses lulus)
+    $siswaAktifSdCsv = Siswa::create([
+        'nisn' => '0088779008',
+        'nama_lengkap' => 'Anak SD Aktif CSV',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => now()->subYears(10)->format('Y-m-d'),
+        'unit_id' => $unitSd->id,
+        'alamat' => 'Jl. SD CSV',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    $csvContent = "nisn,kode_unit,tahun_lulus\n"
+        ."0088779008,SMA,2026\n"
+        ."0088779008,SD,2026\n";
+    $file = UploadedFile::fake()->createWithContent('invalid-hierarchy.csv', $csvContent);
+
+    $this->actingAs($admin)->post('/alumni/import', ['file' => $file])
+        ->assertRedirect('/alumni');
+
+    expect(Alumni::where('siswa_id', $siswaAktifSdCsv->id)->count())->toBe(0)
+        ->and($siswaAktifSdCsv->fresh()->status)->toBe('aktif');
+});
+
+

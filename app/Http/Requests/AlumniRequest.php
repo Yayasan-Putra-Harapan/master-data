@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Alumni;
+use App\Models\Siswa;
+use App\Models\Unit;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -87,6 +89,41 @@ class AlumniRequest extends FormRequest
             'angkatan' => ['nullable', 'integer', 'between:1945,2035'],
             'catatan' => ['nullable', 'string', 'max:1000'],
         ]);
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $routeAlumni = $this->route('alumni');
+            $alumniModel = $routeAlumni instanceof Alumni
+                ? $routeAlumni
+                : ($routeAlumni ? Alumni::find($routeAlumni) : null);
+
+            $unitId = $this->input('unit_id') ?? $alumniModel?->unit_id;
+            $siswaId = $alumniModel?->siswa_id ?? ($this->filled('siswa_id') ? (int) $this->input('siswa_id') : null);
+
+            if (! $siswaId || ! $unitId) {
+                return;
+            }
+
+            $siswa = Siswa::with('unit')->find($siswaId);
+            $unit = Unit::find($unitId);
+
+            if (! $siswa || ! $unit) {
+                return;
+            }
+
+            $markLulus = $alumniModel ? false : $this->boolean('mark_siswa_lulus');
+            $errorMessage = Alumni::validateEligibilityForSiswa($siswa, $unit, $markLulus, $alumniModel);
+
+            if ($errorMessage !== null) {
+                $validator->errors()->add('unit_id', $errorMessage);
+            }
+        });
     }
 
     public function messages(): array

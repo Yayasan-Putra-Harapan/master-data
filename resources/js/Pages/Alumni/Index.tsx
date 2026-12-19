@@ -15,7 +15,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Textarea } from '@/Components/ui/textarea';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
-import { formatJenjangLabel } from '@/lib/utils';
+import { checkAlumniSelectOption, formatJenjangLabel } from '@/lib/utils';
 import {
     Tabs,
     TabsContent,
@@ -874,13 +874,41 @@ export default function AlumniIndex({
                                                                 disabled={alreadyInUnit}
                                                                 onClick={() => {
                                                                     setSelectedSiswa(s);
-                                                                    setData((prev) => ({
-                                                                        ...prev,
-                                                                        siswa_id: s.id.toString(),
-                                                                        mark_siswa_lulus:
-                                                                            s.status === 'aktif' &&
-                                                                            s.unit_id.toString() === prev.unit_id,
-                                                                    }));
+                                                                    setData((prev) => {
+                                                                        const currentTargetUnit = units.find(
+                                                                            (u) => u.id.toString() === prev.unit_id
+                                                                        );
+                                                                        const isCurrentValid =
+                                                                            currentTargetUnit !== undefined &&
+                                                                            !checkAlumniSelectOption(s, currentTargetUnit).disabled;
+                                                                        const studentCurrentUnit = units.find(
+                                                                            (u) => u.id === s.unit_id
+                                                                        );
+                                                                        const fallbackUnit =
+                                                                            studentCurrentUnit &&
+                                                                            !checkAlumniSelectOption(s, studentCurrentUnit).disabled
+                                                                                ? studentCurrentUnit
+                                                                                : units.find(
+                                                                                      (u) => !checkAlumniSelectOption(s, u).disabled
+                                                                                  );
+                                                                        const nextUnitId = isCurrentValid
+                                                                            ? prev.unit_id
+                                                                            : fallbackUnit
+                                                                              ? fallbackUnit.id.toString()
+                                                                              : isOperator
+                                                                                ? prev.unit_id
+                                                                                : '';
+
+                                                                        return {
+                                                                            ...prev,
+                                                                            siswa_id: s.id.toString(),
+                                                                            unit_id: nextUnitId,
+                                                                            mark_siswa_lulus:
+                                                                                Boolean(nextUnitId) &&
+                                                                                s.status === 'aktif' &&
+                                                                                s.unit_id.toString() === nextUnitId,
+                                                                        };
+                                                                    });
                                                                 }}
                                                                 className="w-full px-3 py-2 text-left text-xs hover:bg-muted/60 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-between gap-2"
                                                             >
@@ -966,11 +994,31 @@ export default function AlumniIndex({
                                         <SelectValue placeholder="Pilih Unit Kelulusan" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {units.map((u) => (
-                                            <SelectItem key={u.id} value={u.id.toString()}>
-                                                {u.kode_unit} - {u.nama_unit} ({formatJenjangLabel(u.jenjang)})
-                                            </SelectItem>
-                                        ))}
+                                        {units.map((u) => {
+                                            const referenceSiswa = editingAlumni
+                                                ? editingAlumni.siswa
+                                                : createMode === 'existing'
+                                                  ? selectedSiswa
+                                                  : null;
+                                            const optionState = checkAlumniSelectOption(
+                                                referenceSiswa,
+                                                u,
+                                                editingAlumni,
+                                            );
+
+                                            return (
+                                                <SelectItem
+                                                    key={u.id}
+                                                    value={u.id.toString()}
+                                                    disabled={optionState.disabled}
+                                                >
+                                                    {u.kode_unit} - {u.nama_unit} ({formatJenjangLabel(u.jenjang)})
+                                                    {optionState.disabled && optionState.reason
+                                                        ? ` — ${optionState.reason}`
+                                                        : ''}
+                                                </SelectItem>
+                                            );
+                                        })}
                                     </SelectContent>
                                 </Select>
                                 {errors.unit_id && <p className="text-xs text-destructive">{errors.unit_id}</p>}
@@ -993,16 +1041,16 @@ export default function AlumniIndex({
                         </div>
 
                         {showMarkLulusToggle && (
-                            <label className="flex items-start gap-2.5 rounded-md border bg-muted/30 p-3 text-xs cursor-pointer">
+                            <div className="flex items-start gap-2.5 rounded-md border border-sky-200 bg-sky-50/70 dark:border-sky-800/60 dark:bg-sky-950/30 p-3 text-xs">
                                 <Checkbox
-                                    checked={data.mark_siswa_lulus}
-                                    onCheckedChange={(checked) => setData('mark_siswa_lulus', checked === true)}
+                                    checked={true}
+                                    disabled={true}
                                     className="mt-0.5"
                                 />
                                 <span>
-                                    Sekaligus ubah status siswa pada unit ini dari <strong>Aktif</strong> menjadi <strong>Lulus</strong> (hapus centang jika siswa tetap aktif).
+                                    Karena unit kelulusan sama dengan unit aktif siswa saat ini, status siswa pada unit ini akan otomatis diubah dari <strong>Aktif</strong> menjadi <strong>Lulus</strong>.
                                 </span>
-                            </label>
+                            </div>
                         )}
 
                         <div className="space-y-1">

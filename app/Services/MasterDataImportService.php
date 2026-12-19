@@ -1011,6 +1011,12 @@ class MasterDataImportService
                         continue;
                     }
 
+                    $eligibilityError = Alumni::validateEligibilityForSiswa($existingSiswa, $unit, false);
+                    if ($eligibilityError !== null) {
+                        $errors[] = "Baris {$rowNum}: {$eligibilityError}";
+                        continue;
+                    }
+
                     Alumni::syncForGraduation(
                         siswa: $existingSiswa,
                         unit: $unit,
