@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Siswa;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class SiswaService
@@ -47,56 +48,64 @@ class SiswaService
 
     public function create(array $data): Siswa
     {
-        $customUsername = $data['username'] ?? null;
-        $customPassword = $data['password'] ?? null;
-        $tahunLulus = isset($data['tahun_lulus']) && $data['tahun_lulus'] !== '' ? (int) $data['tahun_lulus'] : null;
-        unset($data['username'], $data['password'], $data['tahun_lulus']);
+        return DB::transaction(function () use ($data): Siswa {
+            $customUsername = $data['username'] ?? null;
+            $customPassword = $data['password'] ?? null;
+            $tahunLulus = isset($data['tahun_lulus']) && $data['tahun_lulus'] !== '' ? (int) $data['tahun_lulus'] : null;
+            unset($data['username'], $data['password'], $data['tahun_lulus']);
 
-        if (isset($data['foto']) && $data['foto'] instanceof UploadedFile) {
-            $data['foto'] = $data['foto']->store('siswa', 'public');
-        }
+            if (isset($data['foto']) && $data['foto'] instanceof UploadedFile) {
+                $data['foto'] = $data['foto']->store('siswa', 'public');
+            }
 
-        $siswa = new Siswa($data);
-        $siswa->pendingTahunLulus = $tahunLulus;
-        $siswa->save();
+            $siswa = new Siswa($data);
+            $siswa->pendingTahunLulus = $tahunLulus;
+            $siswa->save();
 
-        app(UserProvisioningService::class)->syncSiswaUser($siswa, $customUsername, $customPassword);
+            if (($customUsername !== null && $customUsername !== '') || ($customPassword !== null && $customPassword !== '')) {
+                app(UserProvisioningService::class)->syncSiswaUser($siswa, $customUsername ?: null, $customPassword ?: null);
+            }
 
-        ActivityLogger::log('create', "Menambahkan data siswa: {$siswa->nama_lengkap} (NISN: {$siswa->nisn})", $siswa, [
-            'nisn' => $siswa->nisn,
-            'unit_id' => $siswa->unit_id,
-        ]);
+            ActivityLogger::log('create', "Menambahkan data siswa: {$siswa->nama_lengkap} (NISN: {$siswa->nisn})", $siswa, [
+                'nisn' => $siswa->nisn,
+                'unit_id' => $siswa->unit_id,
+            ]);
 
-        return $siswa;
+            return $siswa;
+        });
     }
 
     public function update(Siswa $siswa, array $data): Siswa
     {
-        $customUsername = $data['username'] ?? null;
-        $customPassword = $data['password'] ?? null;
-        $tahunLulus = isset($data['tahun_lulus']) && $data['tahun_lulus'] !== '' ? (int) $data['tahun_lulus'] : null;
-        unset($data['username'], $data['password'], $data['tahun_lulus']);
+        return DB::transaction(function () use ($siswa, $data): Siswa {
+            $customUsername = $data['username'] ?? null;
+            $customPassword = $data['password'] ?? null;
+            $tahunLulus = isset($data['tahun_lulus']) && $data['tahun_lulus'] !== '' ? (int) $data['tahun_lulus'] : null;
+            unset($data['username'], $data['password'], $data['tahun_lulus']);
 
-        if (isset($data['foto']) && $data['foto'] instanceof UploadedFile) {
-            if ($siswa->foto && Storage::disk('public')->exists($siswa->foto)) {
-                Storage::disk('public')->delete($siswa->foto);
+            if (isset($data['foto']) && $data['foto'] instanceof UploadedFile) {
+                if ($siswa->foto && Storage::disk('public')->exists($siswa->foto)) {
+                    Storage::disk('public')->delete($siswa->foto);
+                }
+                $data['foto'] = $data['foto']->store('siswa', 'public');
+            } elseif (array_key_exists('foto', $data) && is_null($data['foto'])) {
+                if ($siswa->foto && Storage::disk('public')->exists($siswa->foto)) {
+                    Storage::disk('public')->delete($siswa->foto);
+                }
+                $data['foto'] = null;
             }
-            $data['foto'] = $data['foto']->store('siswa', 'public');
-        } elseif (array_key_exists('foto', $data) && is_null($data['foto'])) {
-            if ($siswa->foto && Storage::disk('public')->exists($siswa->foto)) {
-                Storage::disk('public')->delete($siswa->foto);
+
+            $siswa->pendingTahunLulus = $tahunLulus;
+            $siswa->update($data);
+
+            if (($customUsername !== null && $customUsername !== '') || ($customPassword !== null && $customPassword !== '')) {
+                app(UserProvisioningService::class)->syncSiswaUser($siswa, $customUsername ?: null, $customPassword ?: null);
             }
-            $data['foto'] = null;
-        }
 
-        $siswa->pendingTahunLulus = $tahunLulus;
-        $siswa->update($data);
+            ActivityLogger::log('update', "Memperbarui data siswa: {$siswa->nama_lengkap} (NISN: {$siswa->nisn})", $siswa);
 
-        app(UserProvisioningService::class)->syncSiswaUser($siswa, $customUsername, $customPassword);
-
-        ActivityLogger::log('update', "Memperbarui data siswa: {$siswa->nama_lengkap} (NISN: {$siswa->nisn})", $siswa);
-
-        return $siswa;
+            return $siswa;
+        });
     }
 
     public function delete(Siswa $siswa): bool

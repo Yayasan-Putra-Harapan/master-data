@@ -1025,6 +1025,8 @@ export default function AlumniIndex({
                                 setData={setData}
                                 orangTuaList={orangTuaList}
                                 isEditing={Boolean(editingAlumni)}
+                                existingUserEmail={editingAlumni?.siswa?.user?.email}
+                                originalNamaLengkap={editingAlumni?.siswa?.nama_lengkap}
                                 photoPreview={photoPreview}
                                 fileInputRef={fileInputRef}
                                 onPhotoPreviewChange={setPhotoPreview}

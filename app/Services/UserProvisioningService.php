@@ -6,6 +6,8 @@ use App\Models\Karyawan;
 use App\Models\OrangTua;
 use App\Models\Siswa;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -22,16 +24,20 @@ class UserProvisioningService
             return $user;
         }
 
+        $isUnlinked = static fn (User $candidate): bool => $candidate->karyawan_id === null
+            && $candidate->siswa_id === null
+            && $candidate->orang_tua_id === null;
+
         if ($email) {
             $user = User::where('email', $email)->first();
-            if ($user && $user->{$foreignKey} === null) {
+            if ($user && $isUnlinked($user)) {
                 return $user;
             }
         }
 
         if ($username) {
             $user = User::where('username', $username)->first();
-            if ($user && $user->{$foreignKey} === null) {
+            if ($user && $isUnlinked($user)) {
                 return $user;
             }
         }
@@ -61,25 +67,106 @@ class UserProvisioningService
     }
 
     /**
-     * Guarantee an email stays unique across all user accounts.
+     * Guarantee an email stays unique across all user accounts with a single probe query.
      */
-    protected function uniqueEmail(string $email, ?int $ignoreUserId = null): string
-    {
+    protected function uniqueEmail(
+        string $email,
+        ?int $ignoreUserId = null,
+        string $separator = '_',
+        int $startSuffix = 1
+    ): string {
         [$local, $domain] = array_pad(explode('@', $email, 2), 2, 'putraharapan.my.id');
-        $candidate = $email;
-        $suffix = 1;
+        $escapedLocal = addcslashes($local, '\\%_');
 
-        while (User::where('email', $candidate)->when($ignoreUserId, fn ($q) => $q->whereKeyNot($ignoreUserId))->exists()) {
-            $candidate = $local.'_'.$suffix.'@'.$domain;
-            $suffix++;
+        $takenEmails = User::query()
+            ->when($ignoreUserId, fn ($q) => $q->whereKeyNot($ignoreUserId))
+            ->where(function ($q) use ($email, $escapedLocal, $domain) {
+                $q->where('email', $email)
+                    ->orWhere('email', 'like', $escapedLocal.'%@'.$domain);
+            })
+            ->pluck('email')
+            ->map(fn (string $taken) => strtolower($taken))
+            ->flip()
+            ->all();
 
-            if ($suffix > 50) {
-                $candidate = $local.'_'.Str::lower(Str::random(5)).'@'.$domain;
-                break;
+        $candidate = strtolower($email);
+        if (! isset($takenEmails[$candidate])) {
+            return $candidate;
+        }
+
+        $maxSuffix = $startSuffix + 50;
+        for ($suffix = $startSuffix; $suffix <= $maxSuffix; $suffix++) {
+            $next = strtolower($local.$separator.$suffix.'@'.$domain);
+            if (! isset($takenEmails[$next])) {
+                return $next;
             }
         }
 
-        return $candidate;
+        $fallbackSep = $separator !== '' ? $separator : '_';
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $random = strtolower($local.$fallbackSep.Str::lower(Str::random(5)).'@'.$domain);
+            if (! isset($takenEmails[$random]) && ! User::where('email', $random)->exists()) {
+                return $random;
+            }
+        }
+
+        return strtolower($local.$fallbackSep.Str::lower(Str::random(10)).'@'.$domain);
+    }
+
+    /**
+     * Save a provisioned user while retrying transient unique email/username races.
+     */
+    protected function saveUserSafely(
+        User $user,
+        string $baseUsername,
+        string $baseEmail,
+        string $emailSeparator = '_',
+        int $emailStartSuffix = 1
+    ): void {
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            try {
+                DB::transaction(fn () => $user->save());
+
+                return;
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt === 2) {
+                    throw $e;
+                }
+
+                $ignoreId = $user->exists ? $user->id : null;
+                $user->username = $this->uniqueUsername($baseUsername, $ignoreId);
+                $user->email = $this->uniqueEmail($baseEmail, $ignoreId, $emailSeparator, $emailStartSuffix);
+            }
+        }
+    }
+
+    /**
+     * Build sanitized first.last email local-part from a student's full name.
+     */
+    protected function siswaEmailLocalPart(Siswa $siswa): string
+    {
+        $ascii = Str::lower(Str::ascii((string) $siswa->nama_lengkap));
+        $rawTokens = preg_split('/\s+/', trim($ascii), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $tokens = [];
+
+        foreach ($rawTokens as $token) {
+            $clean = preg_replace('/[^a-z0-9]/', '', $token) ?? '';
+            if ($clean !== '') {
+                $tokens[] = $clean;
+            }
+        }
+
+        if ($tokens === []) {
+            $fallback = preg_replace('/[^a-z0-9]/', '', Str::lower((string) $siswa->nisn)) ?: 'siswa';
+
+            return substr($fallback, 0, 55);
+        }
+
+        $base = count($tokens) === 1
+            ? $tokens[0]
+            : $tokens[0].'.'.$tokens[count($tokens) - 1];
+
+        return rtrim(substr($base, 0, 55), '.');
     }
 
     /**
@@ -88,13 +175,24 @@ class UserProvisioningService
     public function syncSiswaUser(Siswa $siswa, ?string $customUsername = null, ?string $customPassword = null): User
     {
         $username = $customUsername ?: ($siswa->custom_username ?? $siswa->nisn);
-        $email = "{$siswa->nisn}@siswa.putraharapan.my.id";
+        $baseLocal = $this->siswaEmailLocalPart($siswa);
+        $baseEmail = $baseLocal.'@siswa.putraharapan.my.id';
 
-        $user = $this->findUser('siswa_id', $siswa->id, $email, $username);
+        // Match only by siswa_id or unique username — never adopt unrelated/orphan accounts by name-based email.
+        $user = $this->findUser('siswa_id', $siswa->id, null, $username);
 
-        // Preserve an already-assigned username and never let two accounts share one.
-        $username = $this->uniqueUsername($customUsername ?: ($user?->username ?: $username), $user?->id);
-        $email = $this->uniqueEmail($email, $user?->id);
+        $baseUsernameForResolution = $customUsername ?: ($user?->username ?: $username);
+        $username = $this->uniqueUsername($baseUsernameForResolution, $user?->id);
+
+        $existingEmail = $user?->exists ? strtolower((string) $user->email) : '';
+        $matchesCurrentName = $existingEmail !== ''
+            && preg_match('/^'.preg_quote($baseLocal, '/').'(?:[2-9]|[1-9]\d+|_[a-z0-9]{5,10})?@siswa\.putraharapan\.my\.id$/', $existingEmail) === 1;
+
+        if ($matchesCurrentName && ! User::where('email', $existingEmail)->whereKeyNot($user->id)->exists()) {
+            $email = $existingEmail;
+        } else {
+            $email = $this->uniqueEmail($baseEmail, $user?->id, separator: '', startSuffix: 2);
+        }
 
         $birthPass = $siswa->tanggal_lahir ? $siswa->tanggal_lahir->format('dmY') : '12345678';
         $finalPassword = $customPassword ?: ($siswa->custom_password ?: $birthPass);
@@ -145,7 +243,7 @@ class UserProvisioningService
         }
 
         $user->siswa_id = $siswa->id;
-        $user->save();
+        $this->saveUserSafely($user, $baseUsernameForResolution, $baseEmail, '', 2);
 
         return $user;
     }

@@ -10,7 +10,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import StatusBadge from '@/Components/StatusBadge';
-import { formatJenjangLabel } from '@/lib/utils';
+import { formatJenjangLabel, formatSiswaDefaultEmail } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -1107,7 +1107,11 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                 </span>
                             </div>
                             <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                Jika dikosongkan, username otomatis menggunakan <strong>NISN</strong>, email <strong>{data.nisn ? `${data.nisn}@siswa.putraharapan.my.id` : '{NISN}@siswa.putraharapan.my.id'}</strong>, dan kata sandi otomatis dari <strong>Tanggal Lahir (DDMMYYYY)</strong>.
+                                Username default menggunakan <strong>NISN</strong>, email{' '}
+                                {editingSiswa?.user?.email && data.nama_lengkap === editingSiswa.nama_lengkap
+                                    ? <>terdaftar <strong>{editingSiswa.user.email}</strong></>
+                                    : <>otomatis <strong>{formatSiswaDefaultEmail(data.nama_lengkap, data.nisn)}</strong> (ditambah angka urut jika nama depan &amp; belakang sama)</>}
+                                , dan kata sandi default dari <strong>Tanggal Lahir (DDMMYYYY)</strong>.
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                                 <div className="space-y-1">

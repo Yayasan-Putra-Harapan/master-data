@@ -27,7 +27,7 @@ test('creating a siswa automatically provisions a linked user account', function
     expect($user)->not->toBeNull()
         ->and($user->name)->toBe('Renggo Siswa')
         ->and($user->username)->toBe('0098765432')
-        ->and($user->email)->toBe('0098765432@siswa.putraharapan.my.id')
+        ->and($user->email)->toBe('renggo.siswa@siswa.putraharapan.my.id')
         ->and($user->role)->toBe('siswa')
         ->and($user->unit_id)->toBe($unit->id)
         ->and($user->is_aktif)->toBeTrue();
@@ -336,4 +336,210 @@ test('editing karyawan does not overwrite superadmin or operator user role', fun
     expect($superUser->role)->toBe('superadmin')
         ->and($superUser->unit_id)->toBeNull()
         ->and($superUser->karyawan_id)->not->toBeNull();
+});
+
+test('siswa default email normalizes first and last name and disambiguates collisions sequentially', function () {
+    $unit = Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
+
+    // 1. Tiga kata -> depan.belakang
+    $siswa1 = Siswa::create([
+        'nisn' => '0010000001',
+        'nama_lengkap' => 'Ahmad Dani Pratama',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2011-01-01',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. 1',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    // 2. Nama depan & belakang sama -> ahmad.pratama2
+    $siswa2 = Siswa::create([
+        'nisn' => '0010000002',
+        'nama_lengkap' => 'Ahmad Rizky Pratama',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2011-02-01',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. 2',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    // 3. Kembar ketiga -> ahmad.pratama3
+    $siswa3 = Siswa::create([
+        'nisn' => '0010000003',
+        'nama_lengkap' => 'Ahmad Pratama',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2011-03-01',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. 3',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    // 4. Nama tunggal 1 kata -> sudirman
+    $siswaSingle = Siswa::create([
+        'nisn' => '0010000004',
+        'nama_lengkap' => 'Sudirman',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2011-04-01',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. 4',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    // 5. Nama dengan tanda baca & apostrof
+    $siswaPunct = Siswa::create([
+        'nisn' => '0010000005',
+        'nama_lengkap' => "Mu'adz   Al-Ghazali",
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2011-05-01',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. 5',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    expect($siswa1->user->email)->toBe('ahmad.pratama@siswa.putraharapan.my.id')
+        ->and($siswa2->user->email)->toBe('ahmad.pratama2@siswa.putraharapan.my.id')
+        ->and($siswa3->user->email)->toBe('ahmad.pratama3@siswa.putraharapan.my.id')
+        ->and($siswaSingle->user->email)->toBe('sudirman@siswa.putraharapan.my.id')
+        ->and($siswaPunct->user->email)->toBe('muadz.alghazali@siswa.putraharapan.my.id');
+
+    // Update non-name field on siswa2 keeps sequential slot stable even after siswa1 renames away
+    $siswa1->update(['nama_lengkap' => 'Deni Kusuma']);
+    $siswa2->update(['alamat' => 'Jl. Baru No. 2']);
+    expect($siswa1->user->fresh()->email)->toBe('deni.kusuma@siswa.putraharapan.my.id')
+        ->and($siswa2->user->fresh()->email)->toBe('ahmad.pratama2@siswa.putraharapan.my.id');
+
+    // Updating nama_lengkap recalculates email automatically (and falls back cleanly on >55 char names)
+    $siswa3->update(['nama_lengkap' => 'Budi Hartono']);
+    expect($siswa3->user->fresh()->email)->toBe('budi.hartono@siswa.putraharapan.my.id');
+
+    $longNameSiswa = Siswa::create([
+        'nisn' => '0010000006',
+        'nama_lengkap' => str_repeat('a', 60).' Pratama',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2011-06-01',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. 6',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+    $localPart = explode('@', $longNameSiswa->user->email)[0];
+    expect(strlen($localPart))->toBeLessThanOrEqual(55)
+        ->and(str_ends_with($localPart, '.'))->toBeFalse();
+});
+
+test('creating siswa never hijacks unlinked or karyawan accounts by name-derived email', function () {
+    $unit = Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
+
+    // Akun yatim (siswa_id null) kebetulan memegang budi.santoso@siswa.putraharapan.my.id
+    $orphanUser = User::factory()->create([
+        'name' => 'Orphan Budi',
+        'username' => 'orphan_budi',
+        'email' => 'budi.santoso@siswa.putraharapan.my.id',
+        'role' => 'siswa',
+        'siswa_id' => null,
+        'password' => Hash::make('oldsecret123'),
+    ]);
+
+    $newSiswa = Siswa::create([
+        'nisn' => '0030000001',
+        'nama_lengkap' => 'Budi Santoso',
+        'jenis_kelamin' => 'L',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2011-08-17',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. Merdeka',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    $siswaUser = User::where('siswa_id', $newSiswa->id)->firstOrFail();
+
+    expect($orphanUser->fresh()->siswa_id)->toBeNull()
+        ->and($siswaUser->id)->not->toBe($orphanUser->id)
+        ->and($siswaUser->email)->toBe('budi.santoso2@siswa.putraharapan.my.id')
+        ->and(Hash::check('17082011', $siswaUser->password))->toBeTrue();
+});
+
+test('soft deleted student holds email slot so subsequent student receives sequential number cleanly', function () {
+    $unit = Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
+
+    $first = Siswa::create([
+        'nisn' => '0030000010',
+        'nama_lengkap' => 'Rina Wijaya',
+        'jenis_kelamin' => 'P',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2011-01-01',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. 1',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+    $first->delete();
+
+    $second = Siswa::create([
+        'nisn' => '0030000011',
+        'nama_lengkap' => 'Rina Wijaya',
+        'jenis_kelamin' => 'P',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2011-02-02',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. 2',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    expect($second->user->email)->toBe('rina.wijaya2@siswa.putraharapan.my.id');
+});
+
+test('sync-master migrates legacy nisn siswa emails to firstname.lastname format', function () {
+    $unit = Unit::factory()->create(['kode_unit' => 'SMA', 'jenjang' => 'SMA']);
+
+    $siswaA = Siswa::create([
+        'nisn' => '0020000001',
+        'nama_lengkap' => 'Siti Aminah',
+        'jenis_kelamin' => 'P',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2008-06-10',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. A',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    $siswaB = Siswa::create([
+        'nisn' => '0020000002',
+        'nama_lengkap' => 'Siti Nurhaliza Aminah',
+        'jenis_kelamin' => 'P',
+        'tempat_lahir' => 'Purwokerto',
+        'tanggal_lahir' => '2008-07-10',
+        'unit_id' => $unit->id,
+        'alamat' => 'Jl. B',
+        'angkatan' => 2024,
+        'status' => 'aktif',
+    ]);
+
+    // Simulasikan akun lama sebelum migrasi format email
+    $userA = User::where('siswa_id', $siswaA->id)->firstOrFail();
+    $userB = User::where('siswa_id', $siswaB->id)->firstOrFail();
+    $userA->update(['email' => '0020000001@siswa.putraharapan.my.id']);
+    $userB->update(['email' => '0020000002@siswa.putraharapan.my.id']);
+
+    Artisan::call('users:sync-master');
+    Artisan::call('users:sync-master');
+
+    expect($userA->fresh()->email)->toBe('siti.aminah@siswa.putraharapan.my.id')
+        ->and($userB->fresh()->email)->toBe('siti.aminah2@siswa.putraharapan.my.id')
+        ->and(User::where('siswa_id', $siswaA->id)->count())->toBe(1)
+        ->and(User::where('siswa_id', $siswaB->id)->count())->toBe(1);
 });

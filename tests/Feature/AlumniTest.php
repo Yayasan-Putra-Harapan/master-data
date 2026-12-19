@@ -202,6 +202,7 @@ test('historical adult alumnus bypasses active student age validation and preser
     expect($siswa->status)->toBe('lulus')
         ->and($siswa->angkatan)->toBe(2010)
         ->and($user->role)->toBe('alumni')
+        ->and($user->email)->toBe('alumni.lama@siswa.putraharapan.my.id')
         ->and($user->is_aktif)->toBeTrue();
 
     // Update alumni dewasa langsung via /siswa (status lulus) tidak ditolak aturan usia SMP
@@ -267,7 +268,8 @@ test('editing alumni updates shared biodata and deleting alumni keeps shared sis
     expect($siswa->nama_lengkap)->toBe('Citra Alumni Updated')
         ->and($siswa->no_hp)->toBe('081399887766')
         ->and($siswa->unit_id)->toBe($unitSma->id)
-        ->and($siswa->status)->toBe('aktif');
+        ->and($siswa->status)->toBe('aktif')
+        ->and($siswa->user->fresh()->email)->toBe('citra.updated@siswa.putraharapan.my.id');
 
     // Hapus catatan alumni -> siswa induk tetap ada, user roles kembali tanpa alumni
     $this->actingAs($admin)->delete("/alumni/{$alumni->id}")

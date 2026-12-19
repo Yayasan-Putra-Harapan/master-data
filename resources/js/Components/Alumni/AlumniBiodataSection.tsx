@@ -8,6 +8,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/Components/ui/select';
+import { formatSiswaDefaultEmail } from '@/lib/utils';
 import { Camera, Lock } from 'lucide-react';
 
 export interface AlumniBiodataValues {
@@ -42,6 +43,8 @@ interface Props {
     setData: <K extends keyof AlumniBiodataValues>(key: K, value: AlumniBiodataValues[K]) => void;
     orangTuaList: OrangTuaOption[];
     isEditing: boolean;
+    existingUserEmail?: string | null;
+    originalNamaLengkap?: string | null;
     photoPreview: string | null;
     fileInputRef: RefObject<HTMLInputElement | null>;
     onPhotoPreviewChange: (url: string | null) => void;
@@ -54,6 +57,8 @@ export default function AlumniBiodataSection({
     setData,
     orangTuaList,
     isEditing,
+    existingUserEmail,
+    originalNamaLengkap,
     photoPreview,
     fileInputRef,
     onPhotoPreviewChange,
@@ -261,7 +266,9 @@ export default function AlumniBiodataSection({
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
                     Username default <strong>NISN</strong>, email{' '}
-                    <strong>{data.nisn ? `${data.nisn}@siswa.putraharapan.my.id` : '{NISN}@siswa.putraharapan.my.id'}</strong>
+                    {isEditing && existingUserEmail && data.nama_lengkap === (originalNamaLengkap ?? '')
+                        ? <>terdaftar <strong>{existingUserEmail}</strong></>
+                        : <>otomatis <strong>{formatSiswaDefaultEmail(data.nama_lengkap, data.nisn)}</strong> (ditambah angka urut jika nama depan &amp; belakang sama)</>}
                     , dan kata sandi default <strong>Tanggal Lahir (DDMMYYYY)</strong>.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
