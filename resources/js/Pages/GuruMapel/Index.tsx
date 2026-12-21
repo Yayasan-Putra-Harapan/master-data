@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { GuruMapel, PaginatedData } from '@/types';
 import Pagination from '@/Components/Pagination';
-import CsvFileDropzone from '@/Components/CsvFileDropzone';
+import CsvImportModal from '@/Components/CsvImportModal';
 import StatusBadge from '@/Components/StatusBadge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -163,10 +163,6 @@ export default function GuruMapelIndex({
         keterangan: '',
     });
 
-    const importForm = useForm({
-        file: null as File | null,
-    });
-
     const applyFilter = (params: Record<string, string | undefined>) => {
         router.get(
             route('guru-mapel.index'),
@@ -308,18 +304,6 @@ export default function GuruMapelIndex({
                 },
             });
         }
-    };
-
-    const handleImportSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!importForm.data.file) return;
-
-        importForm.post(route('guru-mapel.import'), {
-            onSuccess: () => {
-                setIsImportOpen(false);
-                importForm.reset();
-            },
-        });
     };
 
     const handleDelete = () => {
@@ -659,51 +643,15 @@ export default function GuruMapelIndex({
             </div>
 
             {/* Import Dialog */}
-            <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Impor Plotting Guru Mapel</DialogTitle>
-                        <DialogDescription>
-                            Unggah berkas CSV dengan kolom kode_kelas, kode_mapel, nip_guru (bisa NIP atau NIK), dan keterangan.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form onSubmit={handleImportSubmit} className="space-y-4">
-                        <CsvFileDropzone
-                            file={importForm.data.file}
-                            onFileChange={(file) => importForm.setData('file', file)}
-                            error={importForm.errors.file}
-                        />
-
-                        <div className="flex items-center justify-between text-xs pt-1">
-                            <span className="text-muted-foreground">Belum punya format?</span>
-                            <a
-                                href={route('guru-mapel.template')}
-                                download
-                                className="font-medium text-primary hover:underline inline-flex items-center gap-1"
-                            >
-                                <Download className="h-3.5 w-3.5" /> Unduh Template CSV
-                            </a>
-                        </div>
-
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setIsImportOpen(false)}
-                            >
-                                Batal
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={!importForm.data.file || importForm.processing}
-                            >
-                                {importForm.processing ? 'Mengimpor...' : 'Mulai Impor'}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CsvImportModal
+                open={isImportOpen}
+                onOpenChange={setIsImportOpen}
+                title="Impor Plotting Guru Mapel"
+                description="Unggah berkas CSV dengan kolom kode_kelas, kode_mapel, nip_guru (bisa NIP atau NIK), dan keterangan."
+                templateUrl={route('guru-mapel.template')}
+                previewUrl={route('guru-mapel.import.preview')}
+                importUrl={route('guru-mapel.import')}
+            />
 
             {/* Form Dialog */}
             <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>

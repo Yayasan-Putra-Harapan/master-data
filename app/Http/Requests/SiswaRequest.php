@@ -117,32 +117,9 @@ class SiswaRequest extends FormRequest
             if ($unitId && $tanggalLahir) {
                 $unit = \App\Models\Unit::find($unitId);
                 if ($unit) {
-                    $age = \Carbon\Carbon::parse($tanggalLahir)->age;
-                    $minAge = match ($unit->jenjang) {
-                        'TPA' => 0,
-                        'PG' => 2,
-                        'TK' => 3,
-                        'SD' => 5,
-                        'SMP', 'SMP_BOARDING' => 10,
-                        'SMA', 'SMA_BOARDING' => 13,
-                        default => 0,
-                    };
-                    $maxAge = match ($unit->jenjang) {
-                        'TPA' => 5,
-                        'PG' => 8,
-                        'TK' => 10,
-                        'SD' => 16,
-                        'SMP', 'SMP_BOARDING' => 20,
-                        'SMA', 'SMA_BOARDING' => 22,
-                        default => 100,
-                    };
-
-                    if ($age < $minAge || $age > $maxAge) {
-                        $jenjangLabel = \App\Models\Unit::formatJenjangLabel($unit->jenjang);
-                        $validator->errors()->add(
-                            'tanggal_lahir',
-                            "Akurasi data: Usia siswa ({$age} tahun) tidak wajar untuk jenjang {$jenjangLabel} (harus antara {$minAge}-{$maxAge} tahun)."
-                        );
+                    $ageError = $unit->validateStudentAgeMessage($tanggalLahir);
+                    if ($ageError !== null) {
+                        $validator->errors()->add('tanggal_lahir', $ageError);
                     }
                 }
             }

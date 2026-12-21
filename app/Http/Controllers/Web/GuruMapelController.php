@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Http\Controllers\Concerns\HandlesCsvImport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BulkGuruMapelRequest;
 use App\Http\Requests\GuruMapelRequest;
@@ -14,6 +15,7 @@ use App\Models\Unit;
 use App\Services\GuruMapelService;
 use App\Services\MasterDataExportService;
 use App\Services\MasterDataImportService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,6 +24,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GuruMapelController extends Controller
 {
+    use HandlesCsvImport;
     public function __construct(
         protected GuruMapelService $service,
         protected MasterDataExportService $exportService,
@@ -148,30 +151,29 @@ class GuruMapelController extends Controller
         return $this->exportService->templateGuruMapel();
     }
 
-    public function import(Request $request): RedirectResponse
+    public function previewImport(Request $request): JsonResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
-        ], [
-            'file.required' => 'Pilih berkas CSV terlebih dahulu.',
-            'file.mimes' => 'Format berkas harus berupa .csv',
-        ]);
-
         $restrictedUnitId = ($request->user() && $request->user()->isOperator())
             ? (int) $request->user()->unit_id
             : null;
 
-        $res = $this->importService->importGuruMapel($request->file('file'), $restrictedUnitId);
+        return $this->previewCsvImport(
+            $request,
+            fn ($file) => $this->importService->importGuruMapel($file, $restrictedUnitId, true)
+        );
+    }
 
-        if (!$res['success']) {
-            return redirect()->route('guru-mapel.index')->with('error', $res['message']);
-        }
+    public function import(Request $request): RedirectResponse
+    {
+        $restrictedUnitId = ($request->user() && $request->user()->isOperator())
+            ? (int) $request->user()->unit_id
+            : null;
 
-        $msg = "Impor selesai: {$res['imported']} plotting guru mapel berhasil ditambahkan.";
-        if (!empty($res['errors'])) {
-            $msg .= ' Namun, ' . count($res['errors']) . ' baris dilewati karena validasi.';
-        }
-
-        return redirect()->route('guru-mapel.index')->with('success', $msg);
+        return $this->executeCsvImport(
+            $request,
+            fn ($file) => $this->importService->importGuruMapel($file, $restrictedUnitId),
+            'guru-mapel.index',
+            'plotting guru mapel'
+        );
     }
 }

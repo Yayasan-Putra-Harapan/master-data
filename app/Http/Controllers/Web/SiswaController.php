@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Http\Controllers\Concerns\HandlesCsvImport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SiswaRequest;
 use App\Models\OrangTua;
@@ -10,6 +11,7 @@ use App\Models\Unit;
 use App\Services\MasterDataExportService;
 use App\Services\MasterDataImportService;
 use App\Services\SiswaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,6 +20,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SiswaController extends Controller
 {
+    use HandlesCsvImport;
     public function __construct(
         protected SiswaService $siswaService,
         protected MasterDataExportService $exportService,
@@ -113,27 +116,14 @@ class SiswaController extends Controller
         return $this->exportService->templateSiswa();
     }
 
+    public function previewImport(Request $request): JsonResponse
+    {
+        return $this->previewCsvImport($request, fn ($file) => $this->importService->importSiswa($file, true));
+    }
+
     public function import(Request $request): RedirectResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
-        ], [
-            'file.required' => 'Pilih berkas CSV terlebih dahulu.',
-            'file.mimes' => 'Format berkas harus berupa .csv',
-        ]);
-
-        $res = $this->importService->importSiswa($request->file('file'));
-
-        if (!$res['success']) {
-            return redirect()->route('siswa.index')->with('error', $res['message']);
-        }
-
-        $msg = "Impor selesai: {$res['imported']} data siswa berhasil ditambahkan.";
-        if (!empty($res['errors'])) {
-            $msg .= " Namun, " . count($res['errors']) . " baris dilewati karena validasi.";
-        }
-
-        return redirect()->route('siswa.index')->with('success', $msg);
+        return $this->executeCsvImport($request, fn ($file) => $this->importService->importSiswa($file), 'siswa.index', 'siswa');
     }
 
     public function cetak(Request $request, Siswa $siswa): Response

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Http\Controllers\Concerns\HandlesCsvImport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AlumniRequest;
 use App\Models\Alumni;
@@ -19,6 +20,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AlumniController extends Controller
 {
+    use HandlesCsvImport;
     public function __construct(
         protected AlumniService $alumniService,
         protected MasterDataExportService $exportService,
@@ -130,30 +132,29 @@ class AlumniController extends Controller
         return $this->exportService->templateAlumni();
     }
 
-    public function import(Request $request): RedirectResponse
+    public function previewImport(Request $request): JsonResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
-        ], [
-            'file.required' => 'Pilih berkas CSV terlebih dahulu.',
-            'file.mimes' => 'Format berkas harus berupa .csv',
-        ]);
-
         $restrictedUnitId = $request->user() && $request->user()->isOperator()
             ? (int) $request->user()->unit_id
             : null;
 
-        $res = $this->importService->importAlumni($request->file('file'), $restrictedUnitId);
+        return $this->previewCsvImport(
+            $request,
+            fn ($file) => $this->importService->importAlumni($file, $restrictedUnitId, true)
+        );
+    }
 
-        if (! $res['success']) {
-            return redirect()->route('alumni.index')->with('error', $res['message']);
-        }
+    public function import(Request $request): RedirectResponse
+    {
+        $restrictedUnitId = $request->user() && $request->user()->isOperator()
+            ? (int) $request->user()->unit_id
+            : null;
 
-        $msg = "Impor selesai: {$res['imported']} data alumni berhasil ditambahkan.";
-        if (! empty($res['errors'])) {
-            $msg .= ' Namun, '.count($res['errors']).' baris dilewati karena validasi.';
-        }
-
-        return redirect()->route('alumni.index')->with('success', $msg);
+        return $this->executeCsvImport(
+            $request,
+            fn ($file) => $this->importService->importAlumni($file, $restrictedUnitId),
+            'alumni.index',
+            'alumni'
+        );
     }
 }

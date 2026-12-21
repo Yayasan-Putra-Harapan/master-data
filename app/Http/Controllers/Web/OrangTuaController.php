@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Http\Controllers\Concerns\HandlesCsvImport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\OrangTuaRequest;
 use App\Models\OrangTua;
 use App\Services\MasterDataExportService;
+use App\Services\MasterDataImportService;
 use App\Services\OrangTuaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,9 +18,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrangTuaController extends Controller
 {
+    use HandlesCsvImport;
+
     public function __construct(
         protected OrangTuaService $orangTuaService,
-        protected MasterDataExportService $exportService
+        protected MasterDataExportService $exportService,
+        protected MasterDataImportService $importService
     ) {}
 
     public function index(Request $request): Response
@@ -57,5 +63,20 @@ class OrangTuaController extends Controller
     public function export(Request $request): StreamedResponse
     {
         return $this->exportService->exportOrangTua($request->all());
+    }
+
+    public function template(): StreamedResponse
+    {
+        return $this->exportService->templateOrangTua();
+    }
+
+    public function previewImport(Request $request): JsonResponse
+    {
+        return $this->previewCsvImport($request, fn ($file) => $this->importService->importOrangTua($file, true));
+    }
+
+    public function import(Request $request): RedirectResponse
+    {
+        return $this->executeCsvImport($request, fn ($file) => $this->importService->importOrangTua($file), 'orang-tua.index', 'orang tua/wali');
     }
 }

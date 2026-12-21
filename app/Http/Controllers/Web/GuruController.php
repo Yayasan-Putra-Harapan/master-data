@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Http\Controllers\Concerns\HandlesCsvImport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\KaryawanRequest;
 use App\Models\Karyawan;
@@ -9,6 +10,7 @@ use App\Models\Unit;
 use App\Services\KaryawanService;
 use App\Services\MasterDataExportService;
 use App\Services\MasterDataImportService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,6 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GuruController extends Controller
 {
+    use HandlesCsvImport;
     public function __construct(
         protected KaryawanService $karyawanService,
         protected MasterDataExportService $exportService,
@@ -127,27 +130,14 @@ class GuruController extends Controller
         return $this->exportService->templateGuru();
     }
 
+    public function previewImport(Request $request): JsonResponse
+    {
+        return $this->previewCsvImport($request, fn ($file) => $this->importService->importGuru($file, true));
+    }
+
     public function import(Request $request): RedirectResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
-        ], [
-            'file.required' => 'Pilih berkas CSV terlebih dahulu.',
-            'file.mimes' => 'Format berkas harus berupa .csv',
-        ]);
-
-        $res = $this->importService->importGuru($request->file('file'));
-
-        if (!$res['success']) {
-            return redirect()->route('guru.index')->with('error', $res['message']);
-        }
-
-        $msg = "Impor selesai: {$res['imported']} data guru berhasil ditambahkan.";
-        if (!empty($res['errors'])) {
-            $msg .= ' Namun, ' . count($res['errors']) . ' baris dilewati karena validasi.';
-        }
-
-        return redirect()->route('guru.index')->with('success', $msg);
+        return $this->executeCsvImport($request, fn ($file) => $this->importService->importGuru($file), 'guru.index', 'guru');
     }
 
     public function cetak(Request $request, Karyawan $guru): Response

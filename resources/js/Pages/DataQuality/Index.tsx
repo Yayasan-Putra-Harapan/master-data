@@ -18,7 +18,28 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Progress } from '@/Components/ui/progress';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/Components/ui/table';
 import { ShieldCheck, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
+
+interface EntityEvaluation {
+    key: string;
+    label: string;
+    total_records: number;
+    completeness: number;
+    uniqueness: number;
+    consistency: number;
+    validity: number;
+    accuracy: number;
+    overall_score: number;
+    issues_count: number;
+}
 
 interface Props {
     evaluation: {
@@ -53,6 +74,9 @@ interface Props {
             inaccurate_records: number;
         };
         summary: number;
+        total_entities?: number;
+        total_records?: number;
+        entities?: EntityEvaluation[];
     };
 }
 
@@ -114,11 +138,11 @@ export default function DataQualityIndex({ evaluation }: Props) {
         {
             key: 'accuracy',
             title: '5. Akurasi (Accuracy)',
-            desc: 'Kewajaran kontekstual dan batas logis (kesesuaian usia terhadap jenjang sekolah).',
+            desc: 'Kewajaran kontekstual dan batas logis seluruh entitas (usia jenjang siswa, hierarki alumni, kapasitas, jadwal, dan rentang Dapodik).',
             score: evaluation.accuracy.score,
             details: [
                 { label: 'Rekaman Logis Valid', value: evaluation.accuracy.accurate_records },
-                { label: 'Anomali Rentang Usia/Jenjang', value: evaluation.accuracy.inaccurate_records },
+                { label: 'Anomali Logis Terdeteksi', value: evaluation.accuracy.inaccurate_records },
             ],
             formula: 'Accuracy = (Rekaman Lolos Uji Konteks / Total Rekaman) × 100%',
         },
@@ -162,7 +186,7 @@ export default function DataQualityIndex({ evaluation }: Props) {
                                 Evaluasi Kualitas Data Terpadu
                             </CardTitle>
                             <CardDescription>
-                                Pengukuran berkala untuk membuktikan efektivitas mekanisme validasi sistem Master Data Management.
+                                Pengukuran berkala pada {evaluation.total_entities ?? 15} entitas master domain ({evaluation.total_records ?? evaluation.completeness.total_records} rekaman) untuk membuktikan efektivitas validasi sistem MDM.
                             </CardDescription>
                         </div>
 
@@ -272,6 +296,77 @@ export default function DataQualityIndex({ evaluation }: Props) {
                         </Card>
                     ))}
                 </div>
+
+                {/* Read-Only 15-Entity Audit Breakdown Table */}
+                {evaluation.entities && evaluation.entities.length > 0 && (
+                    <Card className="shadow-sm">
+                        <CardHeader>
+                            <CardTitle className="text-base">
+                                Rincian Skor Kualitas Data per Entitas ({evaluation.entities.length} Entitas Master)
+                            </CardTitle>
+                            <CardDescription>
+                                Pemantauan langsung seluruh tabel master yayasan sesuai 5 dimensi ISO/IEC 25012.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="rounded-md border overflow-x-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Entitas Master</TableHead>
+                                            <TableHead className="text-right">Rekaman</TableHead>
+                                            <TableHead className="text-right">Completeness</TableHead>
+                                            <TableHead className="text-right">Uniqueness</TableHead>
+                                            <TableHead className="text-right">Consistency</TableHead>
+                                            <TableHead className="text-right">Validity</TableHead>
+                                            <TableHead className="text-right">Accuracy</TableHead>
+                                            <TableHead className="text-right">Skor Entitas</TableHead>
+                                            <TableHead className="text-right">Anomali</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {evaluation.entities.map((entity) => (
+                                            <TableRow key={entity.key}>
+                                                <TableCell className="font-medium text-xs">
+                                                    {entity.label}
+                                                    <div className="text-[10px] text-muted-foreground font-mono">
+                                                        {entity.key}
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell className="text-right font-mono text-xs">
+                                                    {entity.total_records}
+                                                </TableCell>
+                                                <TableCell className="text-right font-mono text-xs">
+                                                    {entity.completeness}%
+                                                </TableCell>
+                                                <TableCell className="text-right font-mono text-xs">
+                                                    {entity.uniqueness}%
+                                                </TableCell>
+                                                <TableCell className="text-right font-mono text-xs">
+                                                    {entity.consistency}%
+                                                </TableCell>
+                                                <TableCell className="text-right font-mono text-xs">
+                                                    {entity.validity}%
+                                                </TableCell>
+                                                <TableCell className="text-right font-mono text-xs">
+                                                    {entity.accuracy}%
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <Badge variant={entity.overall_score >= 95 ? 'default' : 'secondary'}>
+                                                        {entity.overall_score}%
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell className="text-right font-mono text-xs">
+                                                    {entity.issues_count}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </AuthenticatedLayout>
     );

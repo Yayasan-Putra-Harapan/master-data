@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import { PaginatedData, Ruang } from '@/types';
 import Pagination from '@/Components/Pagination';
-import CsvFileDropzone from '@/Components/CsvFileDropzone';
+import CsvImportModal from '@/Components/CsvImportModal';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -102,10 +102,6 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
         keterangan: '',
     });
 
-    const importForm = useForm({
-        file: null as File | null,
-    });
-
     const applyFilter = (params: Record<string, string | undefined>) => {
         router.get(
             route('ruang.index'),
@@ -157,18 +153,6 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
                 },
             });
         }
-    };
-
-    const handleImportSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!importForm.data.file) return;
-
-        importForm.post(route('ruang.import'), {
-            onSuccess: () => {
-                setIsImportOpen(false);
-                importForm.reset();
-            },
-        });
     };
 
     const handleDelete = () => {
@@ -411,51 +395,15 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
             </div>
 
             {/* Import Dialog */}
-            <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Impor Data Ruangan (Masal)</DialogTitle>
-                        <DialogDescription>
-                            Unggah berkas CSV inventaris ruangan sesuai template.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form onSubmit={handleImportSubmit} className="space-y-4">
-                        <CsvFileDropzone
-                            file={importForm.data.file}
-                            onFileChange={(file) => importForm.setData('file', file)}
-                            error={importForm.errors.file}
-                        />
-
-                        <div className="flex items-center justify-between text-xs pt-1">
-                            <span className="text-muted-foreground">Belum punya format?</span>
-                            <a
-                                href={route('ruang.template')}
-                                download
-                                className="font-medium text-primary hover:underline inline-flex items-center gap-1"
-                            >
-                                <Download className="h-3.5 w-3.5" /> Unduh Template CSV
-                            </a>
-                        </div>
-
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setIsImportOpen(false)}
-                            >
-                                Batal
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={!importForm.data.file || importForm.processing}
-                            >
-                                {importForm.processing ? 'Mengimpor...' : 'Mulai Impor'}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CsvImportModal
+                open={isImportOpen}
+                onOpenChange={setIsImportOpen}
+                title="Impor Data Ruangan (Masal)"
+                description="Unggah berkas CSV inventaris ruangan sesuai template."
+                templateUrl={route('ruang.template')}
+                previewUrl={route('ruang.import.preview')}
+                importUrl={route('ruang.import')}
+            />
 
             {/* Dialog Form */}
             <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>

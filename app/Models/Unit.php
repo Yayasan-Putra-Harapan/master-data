@@ -70,6 +70,38 @@ class Unit extends Model
         return self::JENJANG_LEVELS[$jenjang] ?? null;
     }
 
+    /**
+     * Rentang usia logis siswa aktif sesuai jenjang pendidikan.
+     *
+     * @return array{0: int, 1: int}
+     */
+    public static function studentAgeRange(?string $jenjang): array
+    {
+        return match ($jenjang) {
+            'TPA' => [0, 5],
+            'PG' => [2, 8],
+            'TK' => [3, 10],
+            'SD' => [5, 16],
+            'SMP', 'SMP_BOARDING' => [10, 20],
+            'SMA', 'SMA_BOARDING' => [13, 22],
+            default => [0, 100],
+        };
+    }
+
+    public function validateStudentAgeMessage(string|\DateTimeInterface $tanggalLahir): ?string
+    {
+        $age = \Carbon\Carbon::parse($tanggalLahir)->age;
+        [$minAge, $maxAge] = self::studentAgeRange($this->jenjang);
+
+        if ($age < $minAge || $age > $maxAge) {
+            $jenjangLabel = self::formatJenjangLabel($this->jenjang);
+
+            return "Akurasi data: Usia siswa ({$age} tahun) tidak wajar untuk jenjang {$jenjangLabel} (harus antara {$minAge}-{$maxAge} tahun).";
+        }
+
+        return null;
+    }
+
     public static function formatJenjangLabel(?string $jenjang): string
     {
         if (!$jenjang) {

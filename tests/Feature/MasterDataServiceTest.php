@@ -1486,8 +1486,9 @@ test('units split boarding into SMP_BOARDING and SMA_BOARDING with distinct stud
     ])->assertSessionHasNoErrors();
 
     $accuracy = app(\App\Services\DataQualityEvaluatorService::class)->evaluateAccuracy();
-    expect($accuracy['accurate_records'])->toBe(2)
-        ->and($accuracy['inaccurate_records'])->toBe(0);
+    expect($accuracy['inaccurate_records'])->toBe(0)
+        ->and($accuracy['by_entity']['siswa']['passed'])->toBe(2)
+        ->and($accuracy['by_entity']['siswa']['failed'])->toBe(0);
 });
 
 test('orang tua enforces dapodik income ranges across web, api, legacy edit, and csv export', function () {

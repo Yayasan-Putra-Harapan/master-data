@@ -4,7 +4,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { Karyawan, PaginatedData, PegawaiRole, Unit } from '@/types';
 import Pagination from '@/Components/Pagination';
-import CsvFileDropzone from '@/Components/CsvFileDropzone';
+import CsvImportModal from '@/Components/CsvImportModal';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
@@ -152,10 +152,6 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
         password: '',
     });
 
-    const importForm = useForm({
-        file: null as File | null,
-    });
-
     const applyFilter = (params: Record<string, string | undefined>) => {
         router.get(
             route('karyawan.index'),
@@ -289,18 +285,6 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
                 },
             });
         }
-    };
-
-    const handleImportSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!importForm.data.file) return;
-
-        importForm.post(route('karyawan.import'), {
-            onSuccess: () => {
-                setIsImportOpen(false);
-                importForm.reset();
-            },
-        });
     };
 
     const handleDelete = () => {
@@ -761,51 +745,15 @@ export default function KaryawanIndex({ karyawan, units, filters }: Props) {
             </Dialog>
 
             {/* Import Dialog */}
-            <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Impor Data Karyawan</DialogTitle>
-                        <DialogDescription>
-                            Unggah berkas CSV data karyawan / tenaga kependidikan yayasan.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form onSubmit={handleImportSubmit} className="space-y-4">
-                        <CsvFileDropzone
-                            file={importForm.data.file}
-                            onFileChange={(file) => importForm.setData('file', file)}
-                            error={importForm.errors.file}
-                        />
-
-                        <div className="flex items-center justify-between text-xs pt-1">
-                            <span className="text-muted-foreground">Belum punya format?</span>
-                            <a
-                                href={route('karyawan.template')}
-                                download
-                                className="font-medium text-primary hover:underline inline-flex items-center gap-1"
-                            >
-                                <Download className="h-3.5 w-3.5" /> Unduh Template CSV
-                            </a>
-                        </div>
-
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setIsImportOpen(false)}
-                            >
-                                Batal
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={!importForm.data.file || importForm.processing}
-                            >
-                                {importForm.processing ? 'Mengimpor...' : 'Mulai Impor'}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CsvImportModal
+                open={isImportOpen}
+                onOpenChange={setIsImportOpen}
+                title="Impor Data Karyawan"
+                description="Unggah berkas CSV data karyawan / tenaga kependidikan yayasan."
+                templateUrl={route('karyawan.template')}
+                previewUrl={route('karyawan.import.preview')}
+                importUrl={route('karyawan.import')}
+            />
 
             {/* Form Dialog */}
             <Dialog

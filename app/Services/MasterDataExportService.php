@@ -274,6 +274,27 @@ class MasterDataExportService
         ]);
     }
 
+    public function templateOrangTua(): StreamedResponse
+    {
+        return response()->streamDownload(function () {
+            $out = fopen('php://output', 'w');
+            fputs($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'no_kk', 'nama_ayah', 'nik_ayah', 'pekerjaan_ayah', 'penghasilan_ayah',
+                'nama_ibu', 'nik_ibu', 'pekerjaan_ibu', 'penghasilan_ibu',
+                'nama_wali', 'nik_wali', 'hubungan_wali', 'telepon', 'email', 'alamat', 'username'
+            ]);
+            fputcsv($out, [
+                '3302010101150001', 'Budi Santoso', '3302010101800001', 'Wiraswasta', 'Rp 2.000.000 - Rp 4.999.999',
+                'Siti Aminah', '3302014502820002', 'Ibu Rumah Tangga', 'Tidak Berpenghasilan',
+                '', '', '', '081234567890', 'keluarga.budi@putraharapan.my.id', 'Jl. Kompol Sumarto No. 15, Purwokerto', ''
+            ]);
+            fclose($out);
+        }, 'template-impor-orang-tua.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     // ================= KELAS =================
     public function exportKelas(array $filters = []): StreamedResponse
     {

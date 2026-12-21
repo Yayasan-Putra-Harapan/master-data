@@ -218,11 +218,13 @@ test('historical adult alumnus bypasses active student age validation and preser
         'status' => 'lulus',
     ])->assertSessionHasNoErrors();
 
-    // DataQualityEvaluatorService::evaluateAccuracy hanya menghitung siswa aktif
+    // DataQualityEvaluatorService::evaluateAccuracy hanya menghitung siswa aktif untuk entitas siswa
     $accuracy = app(DataQualityEvaluatorService::class)->evaluateAccuracy();
-    expect($accuracy['accurate_records'])->toBe(1)
-        ->and($accuracy['inaccurate_records'])->toBe(0)
-        ->and($accuracy['score'])->toBe(100.0);
+    expect($accuracy['inaccurate_records'])->toBe(0)
+        ->and($accuracy['score'])->toBe(100.0)
+        ->and($accuracy['by_entity']['siswa']['passed'])->toBe(1)
+        ->and($accuracy['by_entity']['siswa']['failed'])->toBe(0)
+        ->and($accuracy['by_entity']['siswa']['score'])->toBe(100.0);
 });
 
 test('editing alumni updates shared biodata and deleting alumni keeps shared siswa and supports clean restore', function () {

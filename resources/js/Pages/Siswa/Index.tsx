@@ -4,7 +4,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { PaginatedData, Siswa, Unit } from '@/types';
 import Pagination from '@/Components/Pagination';
-import CsvFileDropzone from '@/Components/CsvFileDropzone';
+import CsvImportModal from '@/Components/CsvImportModal';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -137,10 +137,6 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
         password: '',
     });
 
-    const importForm = useForm({
-        file: null as File | null,
-    });
-
     const applyFilter = (params: Record<string, string | undefined>) => {
         router.get(
             route('siswa.index'),
@@ -249,18 +245,6 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                 },
             });
         }
-    };
-
-    const handleImportSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!importForm.data.file) return;
-
-        importForm.post(route('siswa.import'), {
-            onSuccess: () => {
-                setIsImportOpen(false);
-                importForm.reset();
-            },
-        });
     };
 
     const handleDelete = () => {
@@ -757,51 +741,15 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
             </Dialog>
 
             {/* Import Dialog */}
-            <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Impor Data Siswa (Masal)</DialogTitle>
-                        <DialogDescription>
-                            Unggah berkas CSV data siswa sesuai format yang ditentukan.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form onSubmit={handleImportSubmit} className="space-y-4">
-                        <CsvFileDropzone
-                            file={importForm.data.file}
-                            onFileChange={(file) => importForm.setData('file', file)}
-                            error={importForm.errors.file}
-                        />
-
-                        <div className="flex items-center justify-between text-xs pt-1">
-                            <span className="text-muted-foreground">Belum punya format?</span>
-                            <a
-                                href={route('siswa.template')}
-                                download
-                                className="font-medium text-primary hover:underline inline-flex items-center gap-1"
-                            >
-                                <Download className="h-3.5 w-3.5" /> Unduh Template CSV
-                            </a>
-                        </div>
-
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setIsImportOpen(false)}
-                            >
-                                Batal
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={!importForm.data.file || importForm.processing}
-                            >
-                                {importForm.processing ? 'Mengimpor...' : 'Mulai Impor'}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CsvImportModal
+                open={isImportOpen}
+                onOpenChange={setIsImportOpen}
+                title="Impor Data Siswa (Masal)"
+                description="Unggah berkas CSV data siswa sesuai format yang ditentukan."
+                templateUrl={route('siswa.template')}
+                previewUrl={route('siswa.import.preview')}
+                importUrl={route('siswa.import')}
+            />
 
             {/* Create/Edit Form Dialog */}
             <Dialog

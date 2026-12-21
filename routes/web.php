@@ -43,6 +43,7 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     // Siswa Bulk Import, Export & Cetak
     Route::get('siswa/export', [SiswaController::class, 'export'])->name('siswa.export');
     Route::get('siswa/template', [SiswaController::class, 'template'])->name('siswa.template');
+    Route::post('siswa/import/preview', [SiswaController::class, 'previewImport'])->name('siswa.import.preview');
     Route::post('siswa/import', [SiswaController::class, 'import'])->name('siswa.import');
     Route::get('siswa/{siswa}/cetak', [SiswaController::class, 'cetak'])->name('siswa.cetak');
     Route::resource('siswa', SiswaController::class)->except(['create', 'edit', 'show']);
@@ -50,6 +51,7 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     // Alumni Bulk Import & Export
     Route::get('alumni/export', [AlumniController::class, 'export'])->name('alumni.export');
     Route::get('alumni/template', [AlumniController::class, 'template'])->name('alumni.template');
+    Route::post('alumni/import/preview', [AlumniController::class, 'previewImport'])->name('alumni.import.preview');
     Route::post('alumni/import', [AlumniController::class, 'import'])->name('alumni.import');
     Route::get('alumni/siswa-options', [AlumniController::class, 'siswaOptions'])->name('alumni.siswa-options');
     Route::resource('alumni', AlumniController::class)->except(['create', 'edit', 'show']);
@@ -57,6 +59,7 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     // Guru Bulk Import, Export & Cetak
     Route::get('guru/export', [GuruController::class, 'export'])->name('guru.export');
     Route::get('guru/template', [GuruController::class, 'template'])->name('guru.template');
+    Route::post('guru/import/preview', [GuruController::class, 'previewImport'])->name('guru.import.preview');
     Route::post('guru/import', [GuruController::class, 'import'])->name('guru.import');
     Route::get('guru/{guru}/cetak', [GuruController::class, 'cetak'])->name('guru.cetak');
     Route::resource('guru', GuruController::class)->except(['create', 'edit', 'show']);
@@ -64,12 +67,16 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     // Karyawan Bulk Import, Export & Cetak
     Route::get('karyawan/export', [KaryawanController::class, 'export'])->name('karyawan.export');
     Route::get('karyawan/template', [KaryawanController::class, 'template'])->name('karyawan.template');
+    Route::post('karyawan/import/preview', [KaryawanController::class, 'previewImport'])->name('karyawan.import.preview');
     Route::post('karyawan/import', [KaryawanController::class, 'import'])->name('karyawan.import');
     Route::get('karyawan/{karyawan}/cetak', [KaryawanController::class, 'cetak'])->name('karyawan.cetak');
     Route::resource('karyawan', KaryawanController::class)->except(['create', 'edit', 'show']);
 
-    // Orang Tua Export
+    // Orang Tua Bulk Import & Export
     Route::get('orang-tua/export', [OrangTuaController::class, 'export'])->name('orang-tua.export');
+    Route::get('orang-tua/template', [OrangTuaController::class, 'template'])->name('orang-tua.template');
+    Route::post('orang-tua/import/preview', [OrangTuaController::class, 'previewImport'])->name('orang-tua.import.preview');
+    Route::post('orang-tua/import', [OrangTuaController::class, 'import'])->name('orang-tua.import');
     Route::resource('orang-tua', OrangTuaController::class)->except(['create', 'edit', 'show']);
 
     // MDM Extension Entities (Increment 2)
@@ -78,6 +85,7 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     // Rombel Siswa Management
     Route::get('kelas/export', [KelasController::class, 'export'])->name('kelas.export');
     Route::get('kelas/template', [KelasController::class, 'template'])->name('kelas.template');
+    Route::post('kelas/import/preview', [KelasController::class, 'previewImport'])->name('kelas.import.preview');
     Route::post('kelas/import', [KelasController::class, 'import'])->name('kelas.import');
     Route::get('kelas/{kelas}/cetak', [KelasController::class, 'cetak'])->name('kelas.cetak');
     Route::get('kelas/{kelas}/anggota', [AnggotaKelasController::class, 'index'])->name('kelas.anggota.index');
@@ -90,6 +98,7 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     // Bangunan Bulk Import & Export
     Route::get('bangunan/export', [BangunanController::class, 'export'])->name('bangunan.export');
     Route::get('bangunan/template', [BangunanController::class, 'template'])->name('bangunan.template');
+    Route::post('bangunan/import/preview', [BangunanController::class, 'previewImport'])->name('bangunan.import.preview');
     Route::post('bangunan/import', [BangunanController::class, 'import'])->name('bangunan.import');
     Route::get('bangunan/{bangunan}/area', [BangunanController::class, 'area'])->name('bangunan.area');
     Route::put('bangunan/{bangunan}/area', [BangunanController::class, 'updateArea'])->name('bangunan.area.update');
@@ -98,18 +107,21 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     // Ruang Bulk Import & Export
     Route::get('ruang/export', [RuangController::class, 'export'])->name('ruang.export');
     Route::get('ruang/template', [RuangController::class, 'template'])->name('ruang.template');
+    Route::post('ruang/import/preview', [RuangController::class, 'previewImport'])->name('ruang.import.preview');
     Route::post('ruang/import', [RuangController::class, 'import'])->name('ruang.import');
     Route::resource('ruang', RuangController::class)->except(['create', 'edit', 'show']);
 
     // Mata Pelajaran Bulk Import & Export
     Route::get('mata-pelajaran/export', [MataPelajaranController::class, 'export'])->name('mata-pelajaran.export');
     Route::get('mata-pelajaran/template', [MataPelajaranController::class, 'template'])->name('mata-pelajaran.template');
+    Route::post('mata-pelajaran/import/preview', [MataPelajaranController::class, 'previewImport'])->name('mata-pelajaran.import.preview');
     Route::post('mata-pelajaran/import', [MataPelajaranController::class, 'import'])->name('mata-pelajaran.import');
     Route::resource('mata-pelajaran', MataPelajaranController::class)->except(['create', 'edit', 'show']);
 
     // Plotting Guru Mapel (Pengampu Mata Pelajaran)
     Route::get('guru-mapel/export', [GuruMapelController::class, 'export'])->name('guru-mapel.export');
     Route::get('guru-mapel/template', [GuruMapelController::class, 'template'])->name('guru-mapel.template');
+    Route::post('guru-mapel/import/preview', [GuruMapelController::class, 'previewImport'])->name('guru-mapel.import.preview');
     Route::post('guru-mapel/import', [GuruMapelController::class, 'import'])->name('guru-mapel.import');
     Route::post('guru-mapel/bulk', [GuruMapelController::class, 'bulkStore'])->name('guru-mapel.bulk');
     Route::resource('guru-mapel', GuruMapelController::class)->except(['create', 'edit', 'show']);
@@ -122,12 +134,14 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     // Ekstrakurikuler Bulk Import & Export
     Route::get('ekstrakurikuler/export', [EkstrakurikulerController::class, 'export'])->name('ekstrakurikuler.export');
     Route::get('ekstrakurikuler/template', [EkstrakurikulerController::class, 'template'])->name('ekstrakurikuler.template');
+    Route::post('ekstrakurikuler/import/preview', [EkstrakurikulerController::class, 'previewImport'])->name('ekstrakurikuler.import.preview');
     Route::post('ekstrakurikuler/import', [EkstrakurikulerController::class, 'import'])->name('ekstrakurikuler.import');
     Route::resource('ekstrakurikuler', EkstrakurikulerController::class)->except(['create', 'edit', 'show']);
 
     // Vendor Bulk Import & Export
     Route::get('vendor/export', [VendorController::class, 'export'])->name('vendor.export');
     Route::get('vendor/template', [VendorController::class, 'template'])->name('vendor.template');
+    Route::post('vendor/import/preview', [VendorController::class, 'previewImport'])->name('vendor.import.preview');
     Route::post('vendor/import', [VendorController::class, 'import'])->name('vendor.import');
     Route::resource('vendor', VendorController::class)->except(['create', 'edit', 'show']);
 

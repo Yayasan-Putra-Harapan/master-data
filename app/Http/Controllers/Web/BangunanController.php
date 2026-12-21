@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Http\Controllers\Concerns\HandlesCsvImport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BangunanRequest;
 use App\Models\Bangunan;
@@ -10,6 +11,7 @@ use App\Rules\PoligonGeoJson;
 use App\Services\BangunanService;
 use App\Services\MasterDataExportService;
 use App\Services\MasterDataImportService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,6 +20,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BangunanController extends Controller
 {
+    use HandlesCsvImport;
     public function __construct(
         protected BangunanService $service,
         protected MasterDataExportService $exportService,
@@ -136,26 +139,13 @@ class BangunanController extends Controller
         return $this->exportService->templateBangunan();
     }
 
+    public function previewImport(Request $request): JsonResponse
+    {
+        return $this->previewCsvImport($request, fn ($file) => $this->importService->importBangunan($file, true));
+    }
+
     public function import(Request $request): RedirectResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
-        ], [
-            'file.required' => 'Pilih berkas CSV terlebih dahulu.',
-            'file.mimes' => 'Format berkas harus berupa .csv',
-        ]);
-
-        $res = $this->importService->importBangunan($request->file('file'));
-
-        if (!$res['success']) {
-            return redirect()->route('bangunan.index')->with('error', $res['message']);
-        }
-
-        $msg = "Impor selesai: {$res['imported']} data bangunan berhasil ditambahkan.";
-        if (!empty($res['errors'])) {
-            $msg .= " Namun, " . count($res['errors']) . " baris dilewati karena validasi.";
-        }
-
-        return redirect()->route('bangunan.index')->with('success', $msg);
+        return $this->executeCsvImport($request, fn ($file) => $this->importService->importBangunan($file), 'bangunan.index', 'bangunan');
     }
 }

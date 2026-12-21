@@ -4,7 +4,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { Alumni, PaginatedData, Siswa } from '@/types';
 import Pagination from '@/Components/Pagination';
-import CsvFileDropzone from '@/Components/CsvFileDropzone';
+import CsvImportModal from '@/Components/CsvImportModal';
 import StatusBadge from '@/Components/StatusBadge';
 import AlumniDetailDialog from '@/Components/Alumni/AlumniDetailDialog';
 import AlumniBiodataSection from '@/Components/Alumni/AlumniBiodataSection';
@@ -171,10 +171,6 @@ export default function AlumniIndex({
         foto: null as File | null,
         username: '',
         password: '',
-    });
-
-    const importForm = useForm({
-        file: null as File | null,
     });
 
     const applyFilter = (params: Record<string, string | boolean | undefined>) => {
@@ -373,18 +369,6 @@ export default function AlumniIndex({
                 reset();
             },
             onError,
-        });
-    };
-
-    const handleImportSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!importForm.data.file) return;
-
-        importForm.post(route('alumni.import'), {
-            onSuccess: () => {
-                setIsImportOpen(false);
-                importForm.reset();
-            },
         });
     };
 
@@ -750,51 +734,15 @@ export default function AlumniIndex({
             <AlumniDetailDialog alumni={viewingAlumni} onClose={() => setViewingAlumni(null)} />
 
             {/* Import Dialog */}
-            <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Impor Data Alumni (Masal)</DialogTitle>
-                        <DialogDescription>
-                            Unggah CSV berisi data alumni baru maupun siswa yang sudah terdaftar (dicocokkan via NISN).
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form onSubmit={handleImportSubmit} className="space-y-4">
-                        <CsvFileDropzone
-                            file={importForm.data.file}
-                            onFileChange={(file) => importForm.setData('file', file)}
-                            error={importForm.errors.file}
-                        />
-
-                        <div className="flex items-center justify-between text-xs pt-1">
-                            <span className="text-muted-foreground">Belum punya format?</span>
-                            <a
-                                href={route('alumni.template')}
-                                download
-                                className="font-medium text-primary hover:underline inline-flex items-center gap-1"
-                            >
-                                <Download className="h-3.5 w-3.5" /> Unduh Template CSV
-                            </a>
-                        </div>
-
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setIsImportOpen(false)}
-                            >
-                                Batal
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={!importForm.data.file || importForm.processing}
-                            >
-                                {importForm.processing ? 'Mengimpor...' : 'Mulai Impor'}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CsvImportModal
+                open={isImportOpen}
+                onOpenChange={setIsImportOpen}
+                title="Impor Data Alumni (Masal)"
+                description="Unggah CSV berisi data alumni baru maupun siswa yang sudah terdaftar (dicocokkan via NISN)."
+                templateUrl={route('alumni.template')}
+                previewUrl={route('alumni.import.preview')}
+                importUrl={route('alumni.import')}
+            />
 
             {/* Create / Edit Dialog */}
             <Dialog

@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import { MataPelajaran, PaginatedData } from '@/types';
 import Pagination from '@/Components/Pagination';
-import CsvFileDropzone from '@/Components/CsvFileDropzone';
+import CsvImportModal from '@/Components/CsvImportModal';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -98,10 +98,6 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
         keterangan: '',
     });
 
-    const importForm = useForm({
-        file: null as File | null,
-    });
-
     const applyFilter = (params: Record<string, string | undefined>) => {
         router.get(
             route('mata-pelajaran.index'),
@@ -151,18 +147,6 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
                 },
             });
         }
-    };
-
-    const handleImportSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!importForm.data.file) return;
-
-        importForm.post(route('mata-pelajaran.import'), {
-            onSuccess: () => {
-                setIsImportOpen(false);
-                importForm.reset();
-            },
-        });
     };
 
     const handleDelete = () => {
@@ -399,51 +383,15 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
             </div>
 
             {/* Import Dialog */}
-            <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Impor Mata Pelajaran (Masal)</DialogTitle>
-                        <DialogDescription>
-                            Unggah berkas CSV mata pelajaran sesuai template.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form onSubmit={handleImportSubmit} className="space-y-4">
-                        <CsvFileDropzone
-                            file={importForm.data.file}
-                            onFileChange={(file) => importForm.setData('file', file)}
-                            error={importForm.errors.file}
-                        />
-
-                        <div className="flex items-center justify-between text-xs pt-1">
-                            <span className="text-muted-foreground">Belum punya format?</span>
-                            <a
-                                href={route('mata-pelajaran.template')}
-                                download
-                                className="font-medium text-primary hover:underline inline-flex items-center gap-1"
-                            >
-                                <Download className="h-3.5 w-3.5" /> Unduh Template CSV
-                            </a>
-                        </div>
-
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setIsImportOpen(false)}
-                            >
-                                Batal
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={!importForm.data.file || importForm.processing}
-                            >
-                                {importForm.processing ? 'Mengimpor...' : 'Mulai Impor'}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CsvImportModal
+                open={isImportOpen}
+                onOpenChange={setIsImportOpen}
+                title="Impor Mata Pelajaran (Masal)"
+                description="Unggah berkas CSV mata pelajaran sesuai template."
+                templateUrl={route('mata-pelajaran.template')}
+                previewUrl={route('mata-pelajaran.import.preview')}
+                importUrl={route('mata-pelajaran.import')}
+            />
 
             {/* Dialog Form */}
             <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>

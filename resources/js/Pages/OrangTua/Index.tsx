@@ -8,6 +8,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import StatusBadge from '@/Components/StatusBadge';
+import CsvImportModal from '@/Components/CsvImportModal';
 import { DAPODIK_PENGHASILAN_OPTIONS, formatJenjangLabel } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
@@ -43,7 +44,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/Components/ui/select';
-import { Plus, Search, Edit2, Trash2, UserCheck, Phone, MapPin, Download, Lock, Eye, Users, Mail } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, UserCheck, Phone, MapPin, Download, Upload, Lock, Eye, Users, Mail } from 'lucide-react';
 
 interface Props {
     orangTua: PaginatedData<OrangTua>;
@@ -58,6 +59,7 @@ export default function OrangTuaIndex({ orangTua, filters, penghasilanOptions }:
     const [search, setSearch] = useState(filters.search || '');
     const [perPage, setPerPage] = useState(filters.per_page || '10');
     const [isFormOpen, setIsFormOpen] = useState(false);
+    const [isImportOpen, setIsImportOpen] = useState(false);
     const [editingOrtu, setEditingOrtu] = useState<OrangTua | null>(null);
     const [viewingOrtu, setViewingOrtu] = useState<OrangTua | null>(null);
     const [deletingOrtu, setDeletingOrtu] = useState<OrangTua | null>(null);
@@ -248,7 +250,7 @@ export default function OrangTuaIndex({ orangTua, filters, penghasilanOptions }:
                                 Kontak wali dan data keluarga untuk keperluan administrasi kesiswaan
                             </p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <Button
                                 variant="outline"
                                 size="sm"
@@ -256,6 +258,14 @@ export default function OrangTuaIndex({ orangTua, filters, penghasilanOptions }:
                                 className="gap-2"
                             >
                                 <Download className="h-4 w-4" /> Ekspor CSV
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setIsImportOpen(true)}
+                                className="gap-2"
+                            >
+                                <Upload className="h-4 w-4" /> Impor Masal
                             </Button>
                             <Button onClick={openCreateModal} size="sm" className="gap-2">
                                 <Plus className="h-4 w-4" /> Tambah Orang Tua / Wali
@@ -803,6 +813,17 @@ export default function OrangTuaIndex({ orangTua, filters, penghasilanOptions }:
                     </form>
                 </DialogContent>
             </Dialog>
+
+            {/* Import Dialog */}
+            <CsvImportModal
+                open={isImportOpen}
+                onOpenChange={setIsImportOpen}
+                title="Impor Data Orang Tua / Wali (Masal)"
+                description="Unggah berkas CSV data keluarga dan wali murid (otomatis membuat akun login orang tua)."
+                templateUrl={route('orang-tua.template')}
+                previewUrl={route('orang-tua.import.preview')}
+                importUrl={route('orang-tua.import')}
+            />
 
             {/* Delete Alert Dialog */}
             <AlertDialog open={!!deletingOrtu} onOpenChange={() => setDeletingOrtu(null)}>
