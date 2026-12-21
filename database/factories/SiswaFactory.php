@@ -21,21 +21,11 @@ class SiswaFactory extends Factory
     {
         $gender = $this->faker->randomElement(['L', 'P']);
         $fakerGender = $gender === 'L' ? 'male' : 'female';
-        $unit = \App\Models\Unit::inRandomOrder()->first();
-        $unitId = $unit?->id ?? \App\Models\Unit::factory();
-        $jenjang = $unit?->jenjang ?? 'SD';
-
-        $yearOffset = match ($jenjang) {
-            'TPA' => '-3 years',
-            'PG' => '-4 years',
-            'TK' => '-6 years',
-            'SD' => '-10 years',
-            'SMP', 'SMP_BOARDING' => '-14 years',
-            'SMA', 'SMA_BOARDING' => '-17 years',
-            default => '-10 years',
-        };
+        $unitId = \App\Models\Unit::inRandomOrder()->value('id') ?? \App\Models\Unit::factory();
 
         return [
+            'unit_id' => $unitId,
+            'orang_tua_id' => fn () => \App\Models\OrangTua::inRandomOrder()->value('id') ?? \App\Models\OrangTua::factory(),
             'nisn' => $this->faker->unique()->numerify('00########'),
             'nis' => $this->faker->unique()->numerify('2024####'),
             'nik' => $this->faker->unique()->numerify('3302############'),
@@ -43,11 +33,28 @@ class SiswaFactory extends Factory
             'nama_panggilan' => $this->faker->firstName($fakerGender),
             'jenis_kelamin' => $gender,
             'tempat_lahir' => $this->faker->city(),
-            'tanggal_lahir' => $this->faker->dateTimeBetween("{$yearOffset} -1 year", "{$yearOffset} +1 year")->format('Y-m-d'),
+            'tanggal_lahir' => function (array $attributes): string {
+                $jenjang = \App\Models\Unit::find($attributes['unit_id'])?->jenjang ?? 'SD';
+                $yearOffset = match ($jenjang) {
+                    'TPA' => '-3 years',
+                    'PG' => '-4 years',
+                    'TK' => '-6 years',
+                    'SD' => '-10 years',
+                    'SMP', 'SMP_BOARDING' => '-14 years',
+                    'SMA', 'SMA_BOARDING' => '-17 years',
+                    default => '-10 years',
+                };
+
+                return $this->faker->dateTimeBetween("{$yearOffset} -1 year", "{$yearOffset} +1 year")->format('Y-m-d');
+            },
             'agama' => 'Islam',
-            'unit_id' => $unitId,
-            'orang_tua_id' => \App\Models\OrangTua::inRandomOrder()->value('id') ?? \App\Models\OrangTua::factory(),
-            'no_hp' => in_array($jenjang, ['SMP', 'SMA', 'SMP_BOARDING', 'SMA_BOARDING'], true) ? $this->faker->numerify('0812########') : null,
+            'no_hp' => function (array $attributes): ?string {
+                $jenjang = \App\Models\Unit::find($attributes['unit_id'])?->jenjang ?? 'SD';
+
+                return in_array($jenjang, ['SMP', 'SMA', 'SMP_BOARDING', 'SMA_BOARDING'], true)
+                    ? $this->faker->numerify('0812########')
+                    : null;
+            },
             'alamat' => $this->faker->address(),
             'angkatan' => $this->faker->numberBetween(2022, 2026),
             'status' => 'aktif',
