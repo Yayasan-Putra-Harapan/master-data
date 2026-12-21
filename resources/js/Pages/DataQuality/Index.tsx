@@ -210,7 +210,7 @@ export default function DataQualityIndex({ evaluation }: Props) {
                         <CardHeader>
                             <CardTitle className="text-base">Profil Radar 5 Dimensi Kualitas Data</CardTitle>
                             <CardDescription>
-                                Visualisasi keseimbangan mutu data acuan tunggal (ISO/IEC 25012).
+                                Visualisasi keseimbangan kualitas data acuan tunggal (ISO/IEC 25012).
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="h-[280px]">

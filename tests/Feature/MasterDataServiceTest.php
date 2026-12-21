@@ -245,7 +245,7 @@ test('authenticated user can export orang tua to csv', function () {
 
 test('authenticated user can import siswa from valid csv', function () {
     $user = User::factory()->create();
-    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SD']);
+    $unit = Unit::where('jenjang', 'SD')->first() ?? Unit::factory()->create(['kode_unit' => 'SD', 'jenjang' => 'SD']);
 
     $csvContent = "nisn,nis,nik,nama_lengkap,nama_panggilan,jenis_kelamin,tempat_lahir,tanggal_lahir,agama,kode_unit,no_hp,alamat,angkatan,status\n";
     $csvContent .= "0011223344,20251111,3302010101159999,Siswa Impor Uji,Uji,L,Purwokerto,2015-01-01,Islam,{$unit->kode_unit},081234567890,Jl. Raya No. 1,2025,aktif\n";
@@ -266,7 +266,7 @@ test('authenticated user can import siswa from valid csv', function () {
 
 test('authenticated user can export and import kelas', function () {
     $user = User::factory()->create();
-    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SD']);
+    $unit = Unit::where('jenjang', 'SD')->first() ?? Unit::factory()->create(['kode_unit' => 'SD', 'jenjang' => 'SD']);
     $ta = \App\Models\TahunAjaran::first() ?? \App\Models\TahunAjaran::factory()->create();
 
     $this->actingAs($user)->get('/kelas/export')->assertStatus(200)->assertHeader('content-type', 'text/csv; charset=UTF-8');
@@ -282,7 +282,7 @@ test('authenticated user can export and import kelas', function () {
 
 test('authenticated user can export and import mata pelajaran', function () {
     $user = User::factory()->create();
-    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SD']);
+    $unit = Unit::where('jenjang', 'SD')->first() ?? Unit::factory()->create(['kode_unit' => 'SD', 'jenjang' => 'SD']);
 
     $this->actingAs($user)->get('/mata-pelajaran/export')->assertStatus(200);
     $this->actingAs($user)->get('/mata-pelajaran/template')->assertStatus(200);
@@ -297,7 +297,7 @@ test('authenticated user can export and import mata pelajaran', function () {
 
 test('authenticated user can export and import bangunan', function () {
     $user = User::factory()->create();
-    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SD']);
+    $unit = Unit::where('jenjang', 'SD')->first() ?? Unit::factory()->create(['kode_unit' => 'SD', 'jenjang' => 'SD']);
 
     $this->actingAs($user)->get('/bangunan/export')->assertStatus(200);
     $this->actingAs($user)->get('/bangunan/template')->assertStatus(200);
@@ -684,7 +684,7 @@ test('authenticated user can upload student photo and view foto_url', function (
     \Illuminate\Support\Facades\Storage::fake('public');
 
     $user = User::factory()->create();
-    $unit = Unit::first() ?? Unit::factory()->create(['jenjang' => 'SD']);
+    $unit = Unit::where('jenjang', 'SD')->first() ?? Unit::factory()->create(['jenjang' => 'SD']);
     $photo = \Illuminate\Http\UploadedFile::fake()->image('pas_foto_siswa.jpg', 300, 400);
 
     $response = $this->actingAs($user)->post('/siswa', [
@@ -985,7 +985,7 @@ test('can create and update karyawan with photo upload and delete photo', functi
 
 test('authenticated user can export, import, and crud ekstrakurikuler', function () {
     $user = User::factory()->create();
-    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SD']);
+    $unit = Unit::where('jenjang', 'SD')->first() ?? Unit::factory()->create(['kode_unit' => 'SD', 'jenjang' => 'SD']);
 
     $this->actingAs($user)->get('/ekstrakurikuler')->assertStatus(200);
     $this->actingAs($user)->get('/ekstrakurikuler/export')->assertStatus(200);
@@ -1016,7 +1016,7 @@ test('authenticated user can export, import, and crud ekstrakurikuler', function
 
 test('guru and karyawan separation with pustakawan and multi-role works cleanly', function () {
     $user = User::factory()->create(['role' => 'superadmin']);
-    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SD']);
+    $unit = Unit::where('jenjang', 'SD')->first() ?? Unit::factory()->create(['kode_unit' => 'SD', 'jenjang' => 'SD']);
 
     $this->actingAs($user)->get('/guru')->assertStatus(200);
     $this->actingAs($user)->get('/guru/export')->assertStatus(200);

@@ -298,7 +298,7 @@ export default function CsvImportModal({
                                 </div>
                             </div>
                             <div className="rounded-lg border p-3 bg-muted/20">
-                                <div className="text-[11px] text-muted-foreground">Skor Mutu Batch</div>
+                                <div className="text-[11px] text-muted-foreground">Skor Kualitas Data</div>
                                 <div className="text-xl font-bold font-mono text-foreground mt-0.5">
                                     {audit.overall_score}%
                                 </div>
