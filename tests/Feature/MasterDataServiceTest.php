@@ -1,8 +1,11 @@
 <?php
 
+use App\Models\Bangunan;
 use App\Models\Karyawan;
 use App\Models\OrangTua;
+use App\Models\Ruang;
 use App\Models\Siswa;
+use App\Models\TahunAjaran;
 use App\Models\Unit;
 use App\Models\User;
 
@@ -783,8 +786,8 @@ test('master data operations automatically record activity logs', function () {
         'PG' => 4,
         'TK' => 5,
         'SD' => 8,
-        'SMP', 'SMP_BOARDING' => 13,
-        'SMA', 'SMA_BOARDING' => 16,
+        'SMP' => 13,
+        'SMA' => 16,
         default => 10,
     };
     $tanggalLahir = now()->subYears($yearOffset)->format('Y-m-d');
@@ -833,8 +836,8 @@ test('can create and update siswa with photo upload and delete photo', function 
         'PG' => 4,
         'TK' => 5,
         'SD' => 8,
-        'SMP', 'SMP_BOARDING' => 13,
-        'SMA', 'SMA_BOARDING' => 16,
+        'SMP' => 13,
+        'SMA' => 16,
         default => 10,
     };
     $tanggalLahir = now()->subYears($yearOffset)->format('Y-m-d');
@@ -986,6 +989,7 @@ test('can create and update karyawan with photo upload and delete photo', functi
 test('authenticated user can export, import, and crud ekstrakurikuler', function () {
     $user = User::factory()->create();
     $unit = Unit::where('jenjang', 'SD')->first() ?? Unit::factory()->create(['kode_unit' => 'SD', 'jenjang' => 'SD']);
+    Karyawan::factory()->create(['unit_id' => $unit->id, 'role' => 'guru', 'is_aktif' => true]);
 
     $this->actingAs($user)->get('/ekstrakurikuler')->assertStatus(200);
     $this->actingAs($user)->get('/ekstrakurikuler/export')->assertStatus(200);
@@ -1075,7 +1079,7 @@ test('guru and karyawan separation with pustakawan and multi-role works cleanly'
 
 test('musyrif role works across karyawan, guru multi-role, api, import, and user provisioning', function () {
     $admin = User::factory()->create(['role' => 'superadmin']);
-    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SMP-BRD', 'jenjang' => 'SMP_BOARDING']);
+    $unit = Unit::first() ?? Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
 
     // 1. Karyawan khusus Musyrif
     $this->actingAs($admin)->post('/karyawan', [
@@ -1417,44 +1421,47 @@ test('vendor api v1 supports logo upload, preserves logo on json update, and del
     \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($storedPath);
 });
 
-test('units split boarding into SMP_BOARDING and SMA_BOARDING with distinct student age rules', function () {
+test('units reject boarding jenjang and siswa tracks is_boarding flag across web, api, filter, and csv', function () {
     $admin = User::factory()->create(['role' => 'superadmin']);
 
-    // 1. Legacy BOARDING rejected, SMP_BOARDING & SMA_BOARDING accepted
-    $this->actingAs($admin)->post('/units', [
-        'kode_unit' => 'OLD-BRD',
-        'nama_unit' => 'Boarding Lama',
-        'jenjang' => 'BOARDING',
-        'is_aktif' => true,
-    ])->assertSessionHasErrors('jenjang');
+    // 1. Legacy BOARDING / SMP_BOARDING / SMA_BOARDING rejected; SMP & SMA accepted
+    foreach (['BOARDING', 'SMP_BOARDING', 'SMA_BOARDING'] as $deprecatedJenjang) {
+        $this->actingAs($admin)->post('/units', [
+            'kode_unit' => 'OLD-' . substr($deprecatedJenjang, 0, 5),
+            'nama_unit' => "Unit {$deprecatedJenjang}",
+            'jenjang' => $deprecatedJenjang,
+            'is_aktif' => true,
+        ])->assertSessionHasErrors('jenjang');
+    }
 
     $this->actingAs($admin)->post('/units', [
-        'kode_unit' => 'SMP-BRD',
-        'nama_unit' => 'SMP Boarding Putra Harapan',
-        'jenjang' => 'SMP_BOARDING',
-        'is_aktif' => true,
-    ])->assertRedirect('/units');
-
-    $this->actingAs($admin)->post('/units', [
-        'kode_unit' => 'SMA-BRD',
-        'nama_unit' => 'SMA Boarding Putra Harapan',
-        'jenjang' => 'SMA_BOARDING',
+        'kode_unit' => 'SMP',
+        'nama_unit' => 'SMP Putra Harapan',
+        'jenjang' => 'SMP',
         'is_aktif' => true,
     ])->assertRedirect('/units');
 
-    $smpUnit = Unit::where('kode_unit', 'SMP-BRD')->firstOrFail();
-    $smaUnit = Unit::where('kode_unit', 'SMA-BRD')->firstOrFail();
+    $this->actingAs($admin)->post('/units', [
+        'kode_unit' => 'SMA',
+        'nama_unit' => 'SMA Putra Harapan',
+        'jenjang' => 'SMA',
+        'is_aktif' => true,
+    ])->assertRedirect('/units');
 
-    // 2. Age 11 accepted in SMP_BOARDING (10-20), rejected in SMA_BOARDING (13-22)
+    $smpUnit = Unit::where('kode_unit', 'SMP')->firstOrFail();
+    $smaUnit = Unit::where('kode_unit', 'SMA')->firstOrFail();
+
+    // 2. Age 11 accepted in SMP (10-20), rejected in SMA (13-22); is_boarding stored directly on Siswa
     $dob11 = now()->subYears(11)->format('Y-m-d');
 
     $this->actingAs($admin)->post('/siswa', [
         'nisn' => '0099881101',
-        'nama_lengkap' => 'Santri SMP 11 Tahun',
+        'nama_lengkap' => 'Santri SMP Boarding',
         'jenis_kelamin' => 'L',
         'tempat_lahir' => 'Purwokerto',
         'tanggal_lahir' => $dob11,
         'unit_id' => $smpUnit->id,
+        'is_boarding' => '1',
         'alamat' => 'Asrama SMP',
         'angkatan' => 2026,
         'status' => 'aktif',
@@ -1467,23 +1474,36 @@ test('units split boarding into SMP_BOARDING and SMA_BOARDING with distinct stud
         'tempat_lahir' => 'Purwokerto',
         'tanggal_lahir' => $dob11,
         'unit_id' => $smaUnit->id,
+        'is_boarding' => true,
         'alamat' => 'Asrama SMA',
         'angkatan' => 2026,
         'status' => 'aktif',
     ])->assertSessionHasErrors('tanggal_lahir');
 
-    // 3. Age 16 accepted in SMA_BOARDING, accurately evaluated by DataQualityEvaluatorService
+    // 3. Siswa Reguler di SMA (is_boarding = false) & filter Web/API is_boarding
     $this->actingAs($admin)->post('/siswa', [
         'nisn' => '0099881103',
-        'nama_lengkap' => 'Santri SMA 16 Tahun',
+        'nama_lengkap' => 'Siswa SMA Reguler',
         'jenis_kelamin' => 'P',
         'tempat_lahir' => 'Purwokerto',
         'tanggal_lahir' => now()->subYears(16)->format('Y-m-d'),
         'unit_id' => $smaUnit->id,
-        'alamat' => 'Asrama SMA',
+        'is_boarding' => '0',
+        'alamat' => 'Jl. Reguler',
         'angkatan' => 2026,
         'status' => 'aktif',
     ])->assertSessionHasNoErrors();
+
+    expect(Siswa::where('nisn', '0099881101')->firstOrFail()->is_boarding)->toBeTrue()
+        ->and(Siswa::where('nisn', '0099881103')->firstOrFail()->is_boarding)->toBeFalse();
+
+    $boardingFilterPage = $this->actingAs($admin)->get('/siswa?is_boarding=1')->assertOk()->viewData('page')['props'];
+    expect(collect($boardingFilterPage['siswa']['data'])->pluck('nisn')->all())->toBe(['0099881101']);
+
+    $exportCsv = $this->actingAs($admin)->get('/siswa/export?is_boarding=1')->streamedContent();
+    expect($exportCsv)->toContain('0099881101')
+        ->and($exportCsv)->toContain('Ya')
+        ->and($exportCsv)->not->toContain('0099881103');
 
     $accuracy = app(\App\Services\DataQualityEvaluatorService::class)->evaluateAccuracy();
     expect($accuracy['inaccurate_records'])->toBe(0)
@@ -1614,4 +1634,146 @@ test('orang tua enforces dapodik income ranges across web, api, legacy edit, and
 
     expect($webRow[$ayahIncomeIdx] ?? null)->toBe('Rp 5.000.000 - Rp 20.000.000')
         ->and($webRow[$ibuIncomeIdx] ?? null)->toBe('Tidak Berpenghasilan');
+});
+
+test('ekstrakurikuler supports kurikulum mapping with is_wajib flag, same-unit pembina, ruang, conflict checks, and csv import/export', function () {
+    $admin = User::factory()->create(['role' => 'superadmin']);
+    $unitSmp = Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
+    $unitSma = Unit::factory()->create(['kode_unit' => 'SMA', 'jenjang' => 'SMA']);
+    $operatorSmp = User::factory()->create(['role' => 'operator', 'unit_id' => $unitSmp->id]);
+
+    $k13 = \App\Models\Kurikulum::create(['kode_kurikulum' => 'K13-2013', 'nama_kurikulum' => 'Kurikulum 2013', 'is_aktif' => true]);
+    $kumer = \App\Models\Kurikulum::create(['kode_kurikulum' => 'KUMER-2026', 'nama_kurikulum' => 'Kurikulum Merdeka 2026', 'is_aktif' => true]);
+    $ta = TahunAjaran::factory()->create([
+        'kode' => 'TA-EKS-2026',
+        'tanggal_mulai' => '2027-01-04',
+        'tanggal_selesai' => '2027-06-18',
+        'is_aktif' => true,
+        'kurikulum_id' => $kumer->id,
+    ]);
+    $ta->unitKurikulum()->create(['unit_id' => $unitSma->id, 'kurikulum_id' => $k13->id]);
+
+    $pembinaSmp = Karyawan::factory()->create([
+        'unit_id' => $unitSmp->id,
+        'nip' => '199001012026011001',
+        'role' => 'guru',
+        'is_aktif' => true,
+    ]);
+    $pembinaSma = Karyawan::factory()->create([
+        'unit_id' => $unitSma->id,
+        'nip' => '199001012026011002',
+        'role' => 'staf',
+        'is_aktif' => true,
+    ]);
+    $gedungSma = Bangunan::factory()->create(['unit_id' => $unitSma->id, 'kode_bangunan' => 'GDG-SMA']);
+    $ruangSma = Ruang::factory()->create(['bangunan_id' => $gedungSma->id, 'kode_ruang' => 'R-SMA-01']);
+
+    // Tolak pembina lintas unit & ruang lintas unit & jam_selesai <= jam_mulai
+    $this->actingAs($admin)->post('/ekstrakurikuler', [
+        'kode_ekskul' => 'ERR-CROSS',
+        'nama_ekskul' => 'Robotika Error',
+        'unit_id' => $unitSmp->id,
+        'pembina_id' => $pembinaSma->id,
+        'ruang_id' => $ruangSma->id,
+        'hari' => 'jumat',
+        'jam_mulai' => '16:00',
+        'jam_selesai' => '15:00',
+        'kategori' => 'pilihan',
+        'is_aktif' => true,
+    ])->assertSessionHasErrors(['pembina_id', 'ruang_id', 'jam_selesai']);
+
+    // Terima payload lengkap dengan status Wajib berbeda per kurikulum (Pramuka wajib di K13, pilihan di KUMER)
+    $this->actingAs($admin)->post('/ekstrakurikuler', [
+        'kode_ekskul' => 'PRM-SMP',
+        'nama_ekskul' => 'Pramuka Penggalang SMP',
+        'unit_id' => $unitSmp->id,
+        'kurikulum_ids' => [$k13->id, $kumer->id],
+        'wajib_kurikulum_ids' => [$k13->id],
+        'pembina_id' => $pembinaSmp->id,
+        'hari' => 'sabtu',
+        'jam_mulai' => '14:30',
+        'jam_selesai' => '16:00',
+        'lokasi' => 'Lapangan Tengah',
+        'kategori' => 'wajib',
+        'kuota_default' => 40,
+        'is_aktif' => true,
+    ])->assertRedirect('/ekstrakurikuler')->assertSessionHasNoErrors();
+
+    $ekskulSmp = \App\Models\Ekstrakurikuler::where('kode_ekskul', 'PRM-SMP')->firstOrFail();
+    expect($ekskulSmp->pembina_id)->toBe($pembinaSmp->id)
+        ->and($ekskulSmp->hari)->toBe('sabtu')
+        ->and($ekskulSmp->jam_mulai)->toBe('14:30:00')
+        ->and($ekskulSmp->jam_selesai)->toBe('16:00:00')
+        ->and((bool) $ekskulSmp->kurikulum()->where('kurikulum.id', $k13->id)->firstOrFail()->pivot->is_wajib)->toBeTrue()
+        ->and((bool) $ekskulSmp->kurikulum()->where('kurikulum.id', $kumer->id)->firstOrFail()->pivot->is_wajib)->toBeFalse();
+
+    // Bentrok pembina sesama Ekstrakurikuler pada jam yang tumpang tindih ditolak
+    $this->actingAs($admin)->post('/ekstrakurikuler', [
+        'kode_ekskul' => 'ROB-CNF',
+        'nama_ekskul' => 'Robotika Bentrok',
+        'unit_id' => $unitSmp->id,
+        'pembina_id' => $pembinaSmp->id,
+        'hari' => 'sabtu',
+        'jam_mulai' => '15:00',
+        'jam_selesai' => '16:30',
+        'kategori' => 'akademik_ilmiah',
+        'is_aktif' => true,
+    ])->assertSessionHasErrors(['pembina_id']);
+
+    // CSV Export & Import with kode_kurikulum column
+    $csvContent = "kode_ekskul,nama_ekskul,kode_unit,kode_kurikulum,nip_pembina,hari,jam_mulai,jam_selesai,kode_ruang,lokasi,kategori,kuota_default,is_aktif,deskripsi\n";
+    $csvContent .= "FUT-SMP,Futsal SMP,SMP,K13-2013:pilihan; KUMER-2026:pilihan,199001012026011001,minggu,08:00,09:30,,Lapangan Futsal,olahraga,30,1,Latihan rutin\n";
+    $csvContent .= "PRM-SMA,Pramuka Penegak SMA,SMA,K13-2013:wajib,199001012026011002,jumat,15:00,16:30,R-SMA-01,Lapangan SMA,wajib,45,1,Wajib di K13 SMA\n";
+    $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('ekskul.csv', $csvContent);
+
+    $this->actingAs($admin)->post('/ekstrakurikuler/import', ['file' => $file])
+        ->assertRedirect('/ekstrakurikuler');
+
+    $importedSmp = \App\Models\Ekstrakurikuler::where('kode_ekskul', 'FUT-SMP')->firstOrFail();
+    $importedSma = \App\Models\Ekstrakurikuler::where('kode_ekskul', 'PRM-SMA')->firstOrFail();
+    expect($importedSmp->pembina_id)->toBe($pembinaSmp->id)
+        ->and($importedSmp->kurikulum->pluck('id')->all())->toContain($k13->id, $kumer->id);
+
+    // Operator SMP melakukan sync-ekskul hanya untuk unitnya, ekskul SMA pada K13 tetap utuh
+    $this->actingAs($operatorSmp)->put("/kurikulum/{$k13->id}/sync-ekskul", [
+        'ekstrakurikuler_items' => [
+            ['id' => $ekskulSmp->id, 'is_wajib' => true],
+        ],
+    ])->assertRedirect();
+
+    expect($k13->ekstrakurikuler()->where('ekstrakurikuler.id', $importedSma->id)->exists())->toBeTrue()
+        ->and($k13->ekstrakurikuler()->where('ekstrakurikuler.id', $importedSmp->id)->exists())->toBeFalse();
+
+    // SIA API: resolusi is_wajib per kurikulum_id & tahun_ajaran_id + unit_id, plus format Y-m-d TahunAjaran
+    $token = $admin->createToken('sia-consumer')->plainTextToken;
+    $headers = ['Authorization' => "Bearer {$token}"];
+
+    $resKumer = $this->withHeaders($headers)
+        ->getJson("/api/v1/ekstrakurikuler?kurikulum_id={$kumer->id}")
+        ->assertStatus(200);
+    $prmKumer = collect($resKumer->json('data'))->firstWhere('kode_ekskul', 'PRM-SMP');
+    expect($prmKumer['is_wajib'])->toBeFalse();
+
+    $resTaSma = $this->withHeaders($headers)
+        ->getJson("/api/v1/ekstrakurikuler?tahun_ajaran_id={$ta->id}&unit_id={$unitSma->id}")
+        ->assertStatus(200);
+    $prmSma = collect($resTaSma->json('data'))->firstWhere('kode_ekskul', 'PRM-SMA');
+    expect($prmSma['is_wajib'])->toBeTrue();
+
+    // TahunAjaran date serialization preserves Y-m-d without UTC shift under Asia/Jakarta
+    $taApiRes = $this->withHeaders($headers)->getJson('/api/v1/tahun-ajaran')->assertStatus(200);
+    $taPayload = collect($taApiRes->json('data'))->firstWhere('kode', 'TA-EKS-2026');
+    expect($taPayload['tanggal_mulai'])->toBe('2027-01-04')
+        ->and($taPayload['tanggal_selesai'])->toBe('2027-06-18');
+
+    $taWebProps = $this->actingAs($admin)->get('/tahun-ajaran')->viewData('page')['props'];
+    $taWebRow = collect($taWebProps['tahunAjaran']['data'])->firstWhere('kode', 'TA-EKS-2026');
+    expect($taWebRow['tanggal_mulai'])->toBe('2027-01-04')
+        ->and($taWebRow['tanggal_selesai'])->toBe('2027-06-18');
+
+    $exportRes = $this->actingAs($admin)->get('/ekstrakurikuler/export');
+    $exportRes->assertStatus(200);
+    expect($exportRes->streamedContent())->toContain('PRM-SMP')
+        ->and($exportRes->streamedContent())->toContain('KUMER-2026')
+        ->and($exportRes->streamedContent())->toContain('Lapangan Futsal');
 });

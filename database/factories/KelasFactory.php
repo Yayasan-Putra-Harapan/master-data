@@ -23,8 +23,8 @@ class KelasFactory extends Factory
         $tingkat = match ($unit->jenjang) {
             'TPA', 'PG', 'TK' => $this->faker->numberBetween(1, 2),
             'SD' => $this->faker->numberBetween(1, 6),
-            'SMP', 'SMP_BOARDING' => $this->faker->numberBetween(7, 9),
-            'SMA', 'SMA_BOARDING' => $this->faker->numberBetween(10, 12),
+            'SMP' => $this->faker->numberBetween(7, 9),
+            'SMA' => $this->faker->numberBetween(10, 12),
             default => 1,
         };
         $huruf = $this->faker->randomElement(['A', 'B', 'C']);

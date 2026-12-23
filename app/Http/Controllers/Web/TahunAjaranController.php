@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TahunAjaranRequest;
+use App\Models\Kurikulum;
 use App\Models\TahunAjaran;
+use App\Models\Unit;
 use App\Services\TahunAjaranService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,11 +19,18 @@ class TahunAjaranController extends Controller
 
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'semester', 'is_aktif']);
+        $filters = $request->only(['search', 'semester', 'kurikulum_id', 'is_aktif']);
         $tahunAjaran = $this->service->getPaginated($filters, 10);
 
         return Inertia::render('TahunAjaran/Index', [
             'tahunAjaran' => $tahunAjaran,
+            'kurikulumList' => Kurikulum::withCount('mataPelajaran')
+                ->where('is_aktif', true)
+                ->orderBy('nama_kurikulum')
+                ->get(['id', 'kode_kurikulum', 'nama_kurikulum', 'is_aktif']),
+            'units' => Unit::where('is_aktif', true)
+                ->orderBy('id')
+                ->get(['id', 'kode_unit', 'nama_unit', 'jenjang']),
             'filters' => $filters,
         ]);
     }

@@ -40,8 +40,8 @@ class SiswaFactory extends Factory
                     'PG' => '-4 years',
                     'TK' => '-6 years',
                     'SD' => '-10 years',
-                    'SMP', 'SMP_BOARDING' => '-14 years',
-                    'SMA', 'SMA_BOARDING' => '-17 years',
+                    'SMP' => '-14 years',
+                    'SMA' => '-17 years',
                     default => '-10 years',
                 };
 
@@ -51,13 +51,20 @@ class SiswaFactory extends Factory
             'no_hp' => function (array $attributes): ?string {
                 $jenjang = \App\Models\Unit::find($attributes['unit_id'])?->jenjang ?? 'SD';
 
-                return in_array($jenjang, ['SMP', 'SMA', 'SMP_BOARDING', 'SMA_BOARDING'], true)
+                return in_array($jenjang, ['SMP', 'SMA'], true)
                     ? $this->faker->numerify('0812########')
                     : null;
             },
             'alamat' => $this->faker->address(),
             'angkatan' => $this->faker->numberBetween(2022, 2026),
             'status' => 'aktif',
+            'is_boarding' => function (array $attributes): bool {
+                $jenjang = \App\Models\Unit::find($attributes['unit_id'])?->jenjang ?? 'SD';
+
+                return in_array($jenjang, ['SMP', 'SMA'], true)
+                    ? $this->faker->boolean(30)
+                    : false;
+            },
         ];
     }
 }

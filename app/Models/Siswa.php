@@ -43,6 +43,7 @@ class Siswa extends Model
         'alamat',
         'angkatan',
         'status',
+        'is_boarding',
         'foto',
     ];
 
@@ -53,6 +54,7 @@ class Siswa extends Model
     protected $casts = [
         'tanggal_lahir' => 'date',
         'angkatan' => 'integer',
+        'is_boarding' => 'boolean',
     ];
 
     public function getFotoUrlAttribute(): ?string

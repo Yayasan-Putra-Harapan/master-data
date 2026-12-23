@@ -485,15 +485,15 @@ test('soft deleting siswa cascades to alumni and rejects soft-deleted siswa_id c
     expect(Siswa::where('nisn', '0088776631')->exists())->toBeFalse();
 });
 
-test('alumni enforces jenjang hierarchy including SMP_BOARDING == SMP and SMA_BOARDING == SMA', function () {
+test('alumni enforces 6-level jenjang hierarchy across TPA to SMA and preserves is_boarding on siswa', function () {
     $admin = User::factory()->create(['role' => 'superadmin']);
     $unitSd = Unit::factory()->create(['kode_unit' => 'SD', 'jenjang' => 'SD']);
     $unitSmp = Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
-    $unitSmpBoarding = Unit::factory()->create(['kode_unit' => 'SMP-BRD', 'jenjang' => 'SMP_BOARDING']);
+    $unitSmpCabang = Unit::factory()->create(['kode_unit' => 'SMP-2', 'jenjang' => 'SMP']);
     $unitSma = Unit::factory()->create(['kode_unit' => 'SMA', 'jenjang' => 'SMA']);
-    $unitSmaBoarding = Unit::factory()->create(['kode_unit' => 'SMA-BRD', 'jenjang' => 'SMA_BOARDING']);
+    $unitSmaCabang = Unit::factory()->create(['kode_unit' => 'SMA-2', 'jenjang' => 'SMA']);
 
-    // 1. Siswa SD tidak boleh tercatat sebagai alumni SMP, SMP Boarding, SMA, atau SMA Boarding
+    // 1. Siswa SD tidak boleh tercatat sebagai alumni SMP maupun SMA
     $siswaSd = Siswa::create([
         'nisn' => '0088779001',
         'nama_lengkap' => 'Anak SD Aktif',
@@ -506,7 +506,7 @@ test('alumni enforces jenjang hierarchy including SMP_BOARDING == SMP and SMA_BO
         'status' => 'aktif',
     ]);
 
-    foreach ([$unitSmp, $unitSmpBoarding, $unitSma, $unitSmaBoarding] as $higherUnit) {
+    foreach ([$unitSmp, $unitSmpCabang, $unitSma, $unitSmaCabang] as $higherUnit) {
         $this->actingAs($admin)->post('/alumni', [
             'siswa_id' => $siswaSd->id,
             'unit_id' => $higherUnit->id,
@@ -538,7 +538,7 @@ test('alumni enforces jenjang hierarchy including SMP_BOARDING == SMP and SMA_BO
         'tahun_lulus' => 2026,
     ])->assertSessionHasErrors('unit_id');
 
-    // 2. Siswa SMP Reguler ditolak sebagai alumni SMP Boarding (setara beda unit)
+    // 2. Siswa SMP ditolak sebagai alumni unit SMP cabang lain (setara beda unit)
     $siswaSmp = Siswa::create([
         'nisn' => '0088779002',
         'nama_lengkap' => 'Anak SMP Aktif',
@@ -553,18 +553,19 @@ test('alumni enforces jenjang hierarchy including SMP_BOARDING == SMP and SMA_BO
 
     $this->actingAs($admin)->post('/alumni', [
         'siswa_id' => $siswaSmp->id,
-        'unit_id' => $unitSmpBoarding->id,
+        'unit_id' => $unitSmpCabang->id,
         'tahun_lulus' => 2026,
     ])->assertSessionHasErrors('unit_id');
 
-    // 3. Siswa SMA Boarding boleh dicatat sebagai alumni SMP / SD (jenjang di bawahnya)
+    // 3. Siswa SMA dengan is_boarding = true boleh dicatat sebagai alumni SMP / SD (jenjang di bawahnya)
     $siswaSmaBoarding = Siswa::create([
         'nisn' => '0088779003',
         'nama_lengkap' => 'Santri SMA Boarding',
         'jenis_kelamin' => 'L',
         'tempat_lahir' => 'Purwokerto',
         'tanggal_lahir' => now()->subYears(16)->format('Y-m-d'),
-        'unit_id' => $unitSmaBoarding->id,
+        'unit_id' => $unitSmaCabang->id,
+        'is_boarding' => true,
         'alamat' => 'Asrama SMA',
         'angkatan' => 2025,
         'status' => 'aktif',
@@ -578,16 +579,16 @@ test('alumni enforces jenjang hierarchy including SMP_BOARDING == SMP and SMA_BO
 
     $alumniRec = Alumni::where('siswa_id', $siswaSmaBoarding->id)->where('unit_id', $unitSmp->id)->firstOrFail();
 
-    // Edit catatan alumni siswa aktif SMA Boarding ke SMA Reguler (setara beda unit) ditolak
+    // Edit catatan alumni siswa aktif SMA Cabang ke SMA Utama (setara beda unit) ditolak
     $this->actingAs($admin)->put("/alumni/{$alumniRec->id}", [
         'unit_id' => $unitSma->id,
         'tahun_lulus' => 2025,
     ])->assertSessionHasErrors('unit_id');
 
-    // 4. Siswa aktif SMA Reguler boleh dicatat alumni SMP Boarding (5 < 6)
+    // 4. Siswa aktif SMA reguler boleh dicatat alumni SMP cabang lain (5 < 6)
     $siswaSmaReg = Siswa::create([
         'nisn' => '0088779004',
-        'nama_lengkap' => 'Siswa SMA Dari Boarding',
+        'nama_lengkap' => 'Siswa SMA Dari SMP 2',
         'jenis_kelamin' => 'P',
         'tempat_lahir' => 'Purwokerto',
         'tanggal_lahir' => now()->subYears(16)->format('Y-m-d'),
@@ -599,20 +600,20 @@ test('alumni enforces jenjang hierarchy including SMP_BOARDING == SMP and SMA_BO
 
     $this->actingAs($admin)->post('/alumni', [
         'siswa_id' => $siswaSmaReg->id,
-        'unit_id' => $unitSmpBoarding->id,
+        'unit_id' => $unitSmpCabang->id,
         'tahun_lulus' => 2025,
     ])->assertRedirect('/alumni')->assertSessionHasNoErrors();
 
-    // 5. Uji simetri setara (SMA <-> SMA_BOARDING, SMP_BOARDING <-> SMP) dan SMA_BOARDING -> SMP_BOARDING (diizinkan)
+    // 5. Simetri setara (SMA <-> SMA-2, SMP <-> SMP-2) ditolak, SMA Cabang -> SMP Cabang (diizinkan)
     $this->actingAs($admin)->post('/alumni', [
         'siswa_id' => $siswaSmaReg->id,
-        'unit_id' => $unitSmaBoarding->id,
+        'unit_id' => $unitSmaCabang->id,
         'tahun_lulus' => 2026,
     ])->assertSessionHasErrors('unit_id');
 
     $this->actingAs($admin)->post('/alumni', [
         'siswa_id' => $siswaSmaBoarding->id,
-        'unit_id' => $unitSmpBoarding->id,
+        'unit_id' => $unitSmpCabang->id,
         'tahun_lulus' => 2025,
     ])->assertRedirect('/alumni')->assertSessionHasNoErrors();
 
@@ -628,7 +629,8 @@ test('alumni enforces jenjang hierarchy including SMP_BOARDING == SMP and SMA_BO
         'jenis_kelamin' => 'L',
         'tempat_lahir' => 'Purwokerto',
         'tanggal_lahir' => now()->subYears(13)->format('Y-m-d'),
-        'unit_id' => $unitSmpBoarding->id,
+        'unit_id' => $unitSmpCabang->id,
+        'is_boarding' => true,
         'alamat' => 'Asrama SMP',
         'angkatan' => 2025,
         'status' => 'aktif',
@@ -640,9 +642,9 @@ test('alumni enforces jenjang hierarchy including SMP_BOARDING == SMP and SMA_BO
         'tahun_lulus' => 2026,
     ])->assertSessionHasErrors('unit_id');
 
-    // Edit catatan alumni lama milik siswa aktif SMA Boarding ke unit aktifnya (tanpa proses lulus) ditolak
+    // Edit catatan alumni lama milik siswa aktif SMA Cabang ke unit aktifnya (tanpa proses lulus) ditolak
     $this->actingAs($admin)->put("/alumni/{$alumniRec->id}", [
-        'unit_id' => $unitSmaBoarding->id,
+        'unit_id' => $unitSmaCabang->id,
         'tahun_lulus' => 2025,
     ])->assertSessionHasErrors('unit_id');
 
@@ -681,25 +683,25 @@ test('alumni enforces jenjang hierarchy including SMP_BOARDING == SMP and SMA_BO
     $alumniMultiSmp = Alumni::syncForGraduation($siswaMultiLulus, $unitSmp, 2022, true);
     $alumniMultiSma = Alumni::syncForGraduation($siswaMultiLulus, $unitSma, 2025, true);
 
-    // Tidak boleh menurunkan catatan SMA (2025) ke SD maupun menyetarakan ke SMP Boarding (konflik dgn SMP 2022)
+    // Tidak boleh menurunkan catatan SMA (2025) ke SD maupun menyetarakan ke SMP Cabang (konflik dgn SMP 2022)
     $this->actingAs($admin)->put("/alumni/{$alumniMultiSma->id}", [
         'unit_id' => $unitSd->id,
         'tahun_lulus' => 2025,
     ])->assertSessionHasErrors('unit_id');
 
     $this->actingAs($admin)->put("/alumni/{$alumniMultiSma->id}", [
-        'unit_id' => $unitSmpBoarding->id,
+        'unit_id' => $unitSmpCabang->id,
         'tahun_lulus' => 2025,
     ])->assertSessionHasErrors('unit_id');
 
-    // Koreksi SMA (2025) -> SMA Boarding (2025) diperbolehkan dan ikut memperbarui siswa.unit_id
+    // Koreksi SMA (2025) -> SMA-2 (2025) diperbolehkan dan ikut memperbarui siswa.unit_id
     $this->actingAs($admin)->put("/alumni/{$alumniMultiSma->id}", [
-        'unit_id' => $unitSmaBoarding->id,
+        'unit_id' => $unitSmaCabang->id,
         'tahun_lulus' => 2025,
     ])->assertRedirect('/alumni')->assertSessionHasNoErrors();
-    expect($siswaMultiLulus->fresh()->unit_id)->toBe($unitSmaBoarding->id);
+    expect($siswaMultiLulus->fresh()->unit_id)->toBe($unitSmaCabang->id);
 
-    // Edit catatan lama SMP (2022) ke SMA Reguler ditolak (setara beda unit dgn unit_id terkini SMA Boarding)
+    // Edit catatan lama SMP (2022) ke SMA Utama ditolak (setara beda unit dgn unit_id terkini SMA-2)
     $this->actingAs($admin)->put("/alumni/{$alumniMultiSmp->id}", [
         'unit_id' => $unitSma->id,
         'tahun_lulus' => 2022,

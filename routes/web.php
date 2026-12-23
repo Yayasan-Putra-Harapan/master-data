@@ -15,6 +15,7 @@ use App\Http\Controllers\Web\GuruMapelController;
 use App\Http\Controllers\Web\JadwalPelajaranController;
 use App\Http\Controllers\Web\KaryawanController;
 use App\Http\Controllers\Web\KelasController;
+use App\Http\Controllers\Web\KurikulumController;
 use App\Http\Controllers\Web\MataPelajaranController;
 use App\Http\Controllers\Web\OrangTuaController;
 use App\Http\Controllers\Web\RuangController;
@@ -111,7 +112,10 @@ Route::middleware(['auth', 'verified', 'backoffice'])->group(function () {
     Route::post('ruang/import', [RuangController::class, 'import'])->name('ruang.import');
     Route::resource('ruang', RuangController::class)->except(['create', 'edit', 'show']);
 
-    // Mata Pelajaran Bulk Import & Export
+    // Mata Pelajaran & Kurikulum
+    Route::put('kurikulum/{kurikulum}/sync-mapel', [KurikulumController::class, 'syncMapel'])->name('kurikulum.sync-mapel');
+    Route::put('kurikulum/{kurikulum}/sync-ekskul', [KurikulumController::class, 'syncEkskul'])->name('kurikulum.sync-ekskul');
+    Route::resource('kurikulum', KurikulumController::class)->except(['create', 'edit', 'show']);
     Route::get('mata-pelajaran/export', [MataPelajaranController::class, 'export'])->name('mata-pelajaran.export');
     Route::get('mata-pelajaran/template', [MataPelajaranController::class, 'template'])->name('mata-pelajaran.template');
     Route::post('mata-pelajaran/import/preview', [MataPelajaranController::class, 'previewImport'])->name('mata-pelajaran.import.preview');

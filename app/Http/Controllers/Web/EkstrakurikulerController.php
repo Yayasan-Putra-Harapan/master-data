@@ -6,6 +6,10 @@ use App\Http\Controllers\Concerns\HandlesCsvImport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EkstrakurikulerRequest;
 use App\Models\Ekstrakurikuler;
+use App\Models\JadwalPelajaran;
+use App\Models\Karyawan;
+use App\Models\Kurikulum;
+use App\Models\Ruang;
 use App\Models\Unit;
 use App\Services\EkstrakurikulerService;
 use App\Services\MasterDataExportService;
@@ -29,7 +33,7 @@ class EkstrakurikulerController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $filters = $request->only(['search', 'unit_id', 'kategori', 'is_aktif', 'per_page']);
+        $filters = $request->only(['search', 'unit_id', 'kurikulum_id', 'pembina_id', 'hari', 'kategori', 'is_aktif', 'per_page']);
 
         if ($user && $user->isOperator()) {
             $filters['unit_id'] = (string) $user->unit_id;
@@ -39,14 +43,29 @@ class EkstrakurikulerController extends Controller
         $ekstrakurikuler = $this->service->getPaginated($filters, $perPage);
 
         $unitsQuery = Unit::select('id', 'kode_unit', 'nama_unit')->where('is_aktif', true);
+        $pembinaQuery = Karyawan::with('roles:id,karyawan_id,role')
+            ->select('id', 'nip', 'nama', 'unit_id', 'role')
+            ->where('is_aktif', true)
+            ->orderBy('nama');
+        $ruangQuery = Ruang::with('bangunan:id,unit_id,nama_bangunan')
+            ->select('id', 'kode_ruang', 'nama_ruang', 'bangunan_id', 'kapasitas')
+            ->orderBy('nama_ruang');
+
         if ($user && $user->isOperator()) {
             $unitsQuery->where('id', $user->unit_id);
+            $pembinaQuery->where('unit_id', $user->unit_id);
+            $ruangQuery->whereHas('bangunan', fn ($q) => $q->where('unit_id', $user->unit_id));
         }
-        $units = $unitsQuery->get();
 
         return Inertia::render('Ekstrakurikuler/Index', [
             'ekstrakurikuler' => $ekstrakurikuler,
-            'units' => $units,
+            'units' => $unitsQuery->get(),
+            'kurikulumList' => Kurikulum::select('id', 'kode_kurikulum', 'nama_kurikulum', 'is_aktif')
+                ->orderBy('nama_kurikulum')
+                ->get(),
+            'pembinaList' => $pembinaQuery->get(),
+            'ruangList' => $ruangQuery->get(),
+            'hariOptions' => JadwalPelajaran::HARI_LABELS,
             'filters' => $filters,
             'isOperator' => $user?->isOperator() ?? false,
         ]);

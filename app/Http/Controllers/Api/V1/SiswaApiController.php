@@ -17,7 +17,7 @@ class SiswaApiController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $filters = $request->only(['search', 'unit_id', 'status', 'angkatan']);
+        $filters = $request->only(['search', 'unit_id', 'status', 'is_boarding', 'angkatan']);
         $perPage = (int)$request->input('per_page', 15);
         $siswa = $this->siswaService->getPaginated($filters, $perPage);
 

@@ -30,7 +30,7 @@ class SiswaController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $filters = $request->only(['search', 'unit_id', 'status', 'angkatan', 'per_page']);
+        $filters = $request->only(['search', 'unit_id', 'status', 'is_boarding', 'angkatan', 'per_page']);
 
         if ($user && $user->isOperator()) {
             $filters['unit_id'] = (string) $user->unit_id;

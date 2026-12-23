@@ -58,9 +58,11 @@ class GuruMapelController extends Controller
             ->orderByDesc('tahun_ajaran_id')
             ->orderBy('tingkat')
             ->orderBy('nama_kelas');
-        $mapelQuery = MataPelajaran::select('id', 'kode_mapel', 'nama_mapel', 'unit_id', 'kelompok', 'beban_jam')
+        $mapelQuery = MataPelajaran::with(['unit:id,kode_unit', 'kurikulum:id,kode_kurikulum,nama_kurikulum'])
+            ->select('id', 'kode_mapel', 'nama_mapel', 'unit_id', 'kelompok', 'beban_jam')
             ->orderBy('nama_mapel');
-        $guruQuery = Karyawan::select('id', 'nip', 'nama', 'unit_id')
+        $guruQuery = Karyawan::with('unit:id,kode_unit')
+            ->select('id', 'nip', 'nama', 'unit_id')
             ->withRole('guru')
             ->where('is_aktif', true)
             ->orderBy('nama');
@@ -75,7 +77,11 @@ class GuruMapelController extends Controller
         return Inertia::render('GuruMapel/Index', [
             'assignments' => $assignments,
             'units' => $unitsQuery->get(),
-            'tahunAjaranList' => TahunAjaran::select('id', 'kode', 'nama', 'semester', 'is_aktif')
+            'tahunAjaranList' => TahunAjaran::with([
+                'kurikulum:id,kode_kurikulum,nama_kurikulum',
+                'unitKurikulum.kurikulum:id,kode_kurikulum,nama_kurikulum',
+            ])
+                ->select('id', 'kode', 'nama', 'semester', 'is_aktif', 'kurikulum_id')
                 ->orderByDesc('is_aktif')
                 ->orderByDesc('id')
                 ->get(),

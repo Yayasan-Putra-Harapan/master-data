@@ -43,9 +43,13 @@ interface AkademikProps extends BiBaseProps {
         avg_kapasitas: number;
         okupansi_persen: number;
         total_mapel: number;
+        total_kurikulum?: number;
+        active_kurikulum?: string;
         total_guru_mapel: number;
         total_jadwal: number;
         total_ekskul: number;
+        ekskul_with_pembina?: number;
+        ekskul_with_jadwal?: number;
         active_tahun_ajaran: string;
     };
     kelasByUnit: BiUnitDistributionItem[];
@@ -135,7 +139,7 @@ export default function BiAkademik({
                     <BiKpiCard
                         title="Katalog Mata Pelajaran"
                         value={formatNumber(kpis.total_mapel)}
-                        description="Total kurikulum lintas unit"
+                        description={`${formatNumber(kpis.total_kurikulum ?? 0)} kurikulum (${kpis.active_kurikulum || '-'})`}
                         icon={BookOpen}
                     />
                     <BiKpiCard
@@ -153,7 +157,7 @@ export default function BiAkademik({
                     <BiKpiCard
                         title="Ekstrakurikuler Aktif"
                         value={formatNumber(kpis.total_ekskul ?? 0)}
-                        description="Program pengembangan siswa"
+                        description={`${formatNumber(kpis.ekskul_with_pembina ?? 0)} ber-pembina • ${formatNumber(kpis.ekskul_with_jadwal ?? 0)} terjadwal`}
                         icon={Sparkles}
                     />
                 </div>

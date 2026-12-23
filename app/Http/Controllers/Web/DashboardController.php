@@ -7,6 +7,7 @@ use App\Models\Bangunan;
 use App\Models\Ekstrakurikuler;
 use App\Models\Karyawan;
 use App\Models\Kelas;
+use App\Models\Kurikulum;
 use App\Models\MataPelajaran;
 use App\Models\OrangTua;
 use App\Models\Ruang;
@@ -50,11 +51,13 @@ class DashboardController extends Controller
 
         $metrics = [
             'total_units' => $isOperator ? 1 : Unit::count(),
-            'total_siswa' => $siswaQuery->count(),
+            'total_siswa' => (clone $siswaQuery)->count(),
+            'total_siswa_boarding' => (clone $siswaQuery)->where('is_boarding', true)->count(),
             'total_guru' => $guruQuery->count(),
             'total_karyawan' => $karyawanQuery->count(),
             'total_orang_tua' => OrangTua::count(),
             'total_tahun_ajaran' => TahunAjaran::count(),
+            'total_kurikulum' => Kurikulum::count(),
             'total_kelas' => $kelasQuery->count(),
             'total_bangunan' => $bangunanQuery->count(),
             'total_ruang' => $ruangQuery->count(),

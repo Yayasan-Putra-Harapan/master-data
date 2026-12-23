@@ -479,7 +479,7 @@ export default function KelasAnggota({
                         </div>
 
                         {/* List of Available Students */}
-                        <div className="flex-1 overflow-y-auto border rounded-md p-2 space-y-1 max-h-60">
+                        <div className="relative flex-1 overflow-y-auto overflow-x-hidden border rounded-md p-2 space-y-1 max-h-60">
                             {filteredAvailable.length === 0 ? (
                                 <div className="text-center py-6 text-xs text-muted-foreground">
                                     Tidak ada siswa yang belum memiliki kelas di unit ini.
@@ -490,7 +490,7 @@ export default function KelasAnggota({
                                     return (
                                         <label
                                             key={s.id}
-                                            className={`flex items-center justify-between p-2 rounded-md hover:bg-muted/50 cursor-pointer text-xs ${
+                                            className={`relative flex items-center justify-between p-2 rounded-md hover:bg-muted/50 cursor-pointer text-xs overflow-hidden ${
                                                 isChecked ? 'bg-muted' : ''
                                             }`}
                                         >

@@ -7,8 +7,6 @@ const JENJANG_LABELS: Record<string, string> = {
     SD: 'SD',
     SMP: 'SMP',
     SMA: 'SMA',
-    SMP_BOARDING: 'SMP Boarding',
-    SMA_BOARDING: 'SMA Boarding',
 };
 
 export const JENJANG_LEVELS: Record<string, number> = {
@@ -17,9 +15,7 @@ export const JENJANG_LEVELS: Record<string, number> = {
     TK: 3,
     SD: 4,
     SMP: 5,
-    SMP_BOARDING: 5,
     SMA: 6,
-    SMA_BOARDING: 6,
 };
 
 export function getJenjangLevel(jenjang?: string | null): number | null {
@@ -219,4 +215,67 @@ export function formatSiswaDefaultEmail(
     const local = trimmed || '{nama_depan.belakang}';
 
     return `${local}@siswa.putraharapan.my.id`;
+}
+
+function parseCalendarDate(value?: string | null): { year: number; month: number; day: number } | null {
+    if (!value) {
+        return null;
+    }
+
+    const trimmed = String(value).trim();
+    const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (dateOnlyMatch) {
+        return {
+            year: Number(dateOnlyMatch[1]),
+            month: Number(dateOnlyMatch[2]),
+            day: Number(dateOnlyMatch[3]),
+        };
+    }
+
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) {
+        return null;
+    }
+
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(parsed);
+
+    const year = Number(parts.find((p) => p.type === 'year')?.value);
+    const month = Number(parts.find((p) => p.type === 'month')?.value);
+    const day = Number(parts.find((p) => p.type === 'day')?.value);
+    if (!year || !month || !day) {
+        return null;
+    }
+
+    return { year, month, day };
+}
+
+export function toDateInputValue(value?: string | null): string {
+    const cal = parseCalendarDate(value);
+    if (!cal) {
+        return '';
+    }
+    return `${String(cal.year).padStart(4, '0')}-${String(cal.month).padStart(2, '0')}-${String(cal.day).padStart(2, '0')}`;
+}
+
+export function formatTanggalIndonesia(
+    value?: string | null,
+    monthStyle: 'short' | 'long' = 'short',
+): string {
+    const cal = parseCalendarDate(value);
+    if (!cal) {
+        return value || '-';
+    }
+
+    const date = new Date(Date.UTC(cal.year, cal.month - 1, cal.day, 12, 0, 0));
+    return new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'UTC',
+        day: 'numeric',
+        month: monthStyle,
+        year: 'numeric',
+    }).format(date);
 }

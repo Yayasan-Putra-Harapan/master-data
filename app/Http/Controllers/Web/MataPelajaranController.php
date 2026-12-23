@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Concerns\HandlesCsvImport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MataPelajaranRequest;
+use App\Models\Kurikulum;
 use App\Models\MataPelajaran;
 use App\Models\Unit;
 use App\Services\MasterDataExportService;
@@ -29,7 +30,7 @@ class MataPelajaranController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $filters = $request->only(['search', 'unit_id', 'kelompok', 'per_page']);
+        $filters = $request->only(['search', 'unit_id', 'kelompok', 'kurikulum_id', 'per_page']);
 
         if ($user && $user->isOperator()) {
             $filters['unit_id'] = (string) $user->unit_id;
@@ -47,6 +48,9 @@ class MataPelajaranController extends Controller
         return Inertia::render('MataPelajaran/Index', [
             'mataPelajaran' => $mataPelajaran,
             'units' => $units,
+            'kurikulumList' => Kurikulum::where('is_aktif', true)
+                ->orderBy('nama_kurikulum')
+                ->get(['id', 'kode_kurikulum', 'nama_kurikulum', 'is_aktif']),
             'filters' => $filters,
             'isOperator' => $user?->isOperator() ?? false,
         ]);

@@ -567,7 +567,7 @@ export default function KelasIndex({ kelas, units, tahunAjaranList, guruList, fi
                                         <SelectItem value="none">Belum Ditentukan</SelectItem>
                                         {filteredWali.map((g) => (
                                             <SelectItem key={g.id} value={g.id.toString()}>
-                                                {g.nama}
+                                                {g.nama} {g.nip ? `(${g.nip})` : ''}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>

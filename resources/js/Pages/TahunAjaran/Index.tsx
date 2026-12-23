@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { PaginatedData, TahunAjaran } from '@/types';
+import { Kurikulum, PaginatedData, TahunAjaran, Unit } from '@/types';
+import { formatTanggalIndonesia, toDateInputValue } from '@/lib/utils';
 import Pagination from '@/Components/Pagination';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -42,10 +43,26 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/Components/ui/select';
-import { Plus, Search, Edit2, Trash2, CalendarDays, CheckCircle2 } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, CalendarDays, CheckCircle2, BookOpenCheck } from 'lucide-react';
+
+interface UnitOption {
+    id: number;
+    kode_unit: string;
+    nama_unit: string;
+    jenjang: Unit['jenjang'];
+}
+
+interface KurikulumOption {
+    id: number;
+    kode_kurikulum: string;
+    nama_kurikulum: string;
+    is_aktif: boolean;
+}
 
 interface Props {
     tahunAjaran: PaginatedData<TahunAjaran>;
+    kurikulumList: KurikulumOption[];
+    units: UnitOption[];
     filters: {
         search?: string;
         semester?: string;
@@ -53,10 +70,11 @@ interface Props {
     };
 }
 
-export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
+export default function TahunAjaranIndex({ tahunAjaran, kurikulumList, units, filters }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [semesterFilter, setSemesterFilter] = useState(filters.semester || 'all');
     const [isFormOpen, setIsFormOpen] = useState(false);
+    const [showUnitOverrides, setShowUnitOverrides] = useState(false);
     const [editingItem, setEditingItem] = useState<TahunAjaran | null>(null);
     const [deletingItem, setDeletingItem] = useState<TahunAjaran | null>(null);
 
@@ -82,13 +100,15 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, put, processing, errors, reset, clearErrors, transform } = useForm({
         kode: '',
         nama: '',
         semester: 'ganjil' as TahunAjaran['semester'],
         tanggal_mulai: '',
         tanggal_selesai: '',
         is_aktif: false,
+        kurikulum_id: '' as string,
+        unit_kurikulum: {} as Record<string, string>,
     });
 
     const handleSemesterChange = (val: string) => {
@@ -105,6 +125,7 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
 
     const openCreateModal = () => {
         setEditingItem(null);
+        setShowUnitOverrides(false);
         reset();
         clearErrors();
         setIsFormOpen(true);
@@ -113,19 +134,44 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
     const openEditModal = (item: TahunAjaran) => {
         setEditingItem(item);
         clearErrors();
+        const overridesMap: Record<string, string> = {};
+        if (item.unit_kurikulum && item.unit_kurikulum.length > 0) {
+            item.unit_kurikulum.forEach((uk) => {
+                overridesMap[uk.unit_id.toString()] = uk.kurikulum_id.toString();
+            });
+        }
+        setShowUnitOverrides(Object.keys(overridesMap).length > 0);
         setData({
             kode: item.kode,
             nama: item.nama,
             semester: item.semester,
-            tanggal_mulai: item.tanggal_mulai ? item.tanggal_mulai.substring(0, 10) : '',
-            tanggal_selesai: item.tanggal_selesai ? item.tanggal_selesai.substring(0, 10) : '',
+            tanggal_mulai: toDateInputValue(item.tanggal_mulai),
+            tanggal_selesai: toDateInputValue(item.tanggal_selesai),
             is_aktif: item.is_aktif,
+            kurikulum_id: item.kurikulum_id ? item.kurikulum_id.toString() : '',
+            unit_kurikulum: overridesMap,
         });
         setIsFormOpen(true);
     };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        transform((current) => ({
+            kode: current.kode,
+            nama: current.nama,
+            semester: current.semester,
+            tanggal_mulai: current.tanggal_mulai,
+            tanggal_selesai: current.tanggal_selesai,
+            is_aktif: current.is_aktif,
+            kurikulum_id: current.kurikulum_id ? parseInt(current.kurikulum_id, 10) : null,
+            unit_kurikulum: Object.entries(current.unit_kurikulum)
+                .filter(([, kurId]) => kurId !== '' && kurId !== 'default')
+                .map(([unitId, kurId]) => ({
+                    unit_id: parseInt(unitId, 10),
+                    kurikulum_id: parseInt(kurId, 10),
+                })),
+        }));
+
         if (editingItem) {
             put(route('tahun-ajaran.update', editingItem.id), {
                 onSuccess: () => setIsFormOpen(false),
@@ -210,6 +256,7 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
                                         <TableHead className="w-40">Kode</TableHead>
                                         <TableHead>Nama Periode</TableHead>
                                         <TableHead>Semester</TableHead>
+                                        <TableHead>Kurikulum</TableHead>
                                         <TableHead>Rentang Tanggal</TableHead>
                                         <TableHead className="text-center">Jumlah Kelas</TableHead>
                                         <TableHead>Status Aktif</TableHead>
@@ -219,7 +266,7 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
                                 <TableBody>
                                     {tahunAjaran.data.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                                            <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                                                 Tidak ada data tahun ajaran ditemukan.
                                             </TableCell>
                                         </TableRow>
@@ -235,8 +282,24 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
                                                 <TableCell className="capitalize">
                                                     <Badge variant="outline">{item.semester}</Badge>
                                                 </TableCell>
-                                                <TableCell className="text-xs text-muted-foreground">
-                                                    {item.tanggal_mulai} s/d {item.tanggal_selesai}
+                                                <TableCell className="text-xs">
+                                                    {item.kurikulum ? (
+                                                        <div className="space-y-0.5">
+                                                            <Badge variant="secondary" className="font-mono text-[11px]">
+                                                                {item.kurikulum.kode_kurikulum}
+                                                            </Badge>
+                                                            {item.unit_kurikulum && item.unit_kurikulum.length > 0 && (
+                                                                <div className="text-[11px] text-amber-600 dark:text-amber-400">
+                                                                    +{item.unit_kurikulum.length} pengecualian unit
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-muted-foreground">-</span>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                                                    {formatTanggalIndonesia(item.tanggal_mulai)} s/d {formatTanggalIndonesia(item.tanggal_selesai)}
                                                 </TableCell>
                                                 <TableCell className="text-center font-medium">
                                                     {item.kelas_count ?? 0}
@@ -288,7 +351,7 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
 
             {/* Dialog Form */}
             <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>
                             {editingItem ? 'Ubah Tahun Ajaran' : 'Tambah Tahun Ajaran Baru'}
@@ -381,6 +444,89 @@ export default function TahunAjaranIndex({ tahunAjaran, filters }: Props) {
                                     <p className="text-xs text-destructive">{errors.tanggal_selesai}</p>
                                 )}
                             </div>
+                        </div>
+
+                        <div className="space-y-2 rounded-md border p-3 bg-muted/20">
+                            <div className="flex items-center justify-between gap-2">
+                                <Label htmlFor="ta-kurikulum" className="flex items-center gap-1.5 text-xs font-semibold">
+                                    <BookOpenCheck className="h-3.5 w-3.5 text-primary" />
+                                    Kurikulum Default Tahun Ajaran
+                                </Label>
+                            </div>
+                            <Select
+                                value={data.kurikulum_id || 'none'}
+                                onValueChange={(val) => setData('kurikulum_id', val === 'none' ? '' : val)}
+                            >
+                                <SelectTrigger id="ta-kurikulum">
+                                    <SelectValue placeholder="Pilih Kurikulum Default" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">Belum ditentukan (semua mapel)</SelectItem>
+                                    {kurikulumList.map((k) => (
+                                        <SelectItem key={k.id} value={k.id.toString()}>
+                                            {k.kode_kurikulum} — {k.nama_kurikulum}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            {errors.kurikulum_id && (
+                                <p className="text-xs text-destructive">{errors.kurikulum_id}</p>
+                            )}
+
+                            <div className="pt-1">
+                                <button
+                                    type="button"
+                                    className="text-xs font-medium text-primary hover:underline"
+                                    onClick={() => setShowUnitOverrides((prev) => !prev)}
+                                >
+                                    {showUnitOverrides
+                                        ? 'Sembunyikan Pengecualian Kurikulum per Unit'
+                                        : 'Atur Kurikulum Khusus per Unit (Opsional)'}
+                                </button>
+                            </div>
+
+                            {showUnitOverrides && (
+                                <div className="space-y-2 pt-2 border-t">
+                                    <p className="text-[11px] text-muted-foreground">
+                                        Biarkan pada &ldquo;Ikuti Default TA&rdquo; jika unit menggunakan kurikulum bawaan di atas.
+                                    </p>
+                                    <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                                        {units.map((u) => (
+                                            <div key={u.id} className="grid grid-cols-12 items-center gap-2 text-xs">
+                                                <span className="col-span-5 font-medium truncate">
+                                                    {u.kode_unit} — {u.nama_unit}
+                                                </span>
+                                                <div className="col-span-7">
+                                                    <Select
+                                                        value={data.unit_kurikulum[u.id.toString()] || 'default'}
+                                                        onValueChange={(val) =>
+                                                            setData((prev) => ({
+                                                                ...prev,
+                                                                unit_kurikulum: {
+                                                                    ...prev.unit_kurikulum,
+                                                                    [u.id.toString()]: val,
+                                                                },
+                                                            }))
+                                                        }
+                                                    >
+                                                        <SelectTrigger className="h-8 text-xs">
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="default">Ikuti Default TA</SelectItem>
+                                                            {kurikulumList.map((k) => (
+                                                                <SelectItem key={k.id} value={k.id.toString()}>
+                                                                    {k.kode_kurikulum} — {k.nama_kurikulum}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         <DialogFooter className="pt-2">

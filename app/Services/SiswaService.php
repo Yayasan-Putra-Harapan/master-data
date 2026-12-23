@@ -39,6 +39,10 @@ class SiswaService
             $query->where('status', $filters['status']);
         }
 
+        if (isset($filters['is_boarding']) && $filters['is_boarding'] !== '') {
+            $query->where('is_boarding', filter_var($filters['is_boarding'], FILTER_VALIDATE_BOOLEAN));
+        }
+
         if (!empty($filters['angkatan'])) {
             $query->where('angkatan', $filters['angkatan']);
         }

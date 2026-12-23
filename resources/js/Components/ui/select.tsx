@@ -5,10 +5,209 @@ import { cn } from "cn"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 import { Select as SelectPrimitive } from "radix-ui"
 
+import {
+  extractSelectNodeText,
+  SearchableSelect,
+  type SearchableSelectOption,
+} from "@/Components/ui/searchable-select"
+
+const DEFAULT_SEARCHABLE_THRESHOLD = 10
+
+type ExtractedTriggerMeta = {
+  id?: string
+  className?: string
+  disabled?: boolean
+  size?: "sm" | "default"
+  "aria-invalid"?: boolean | "true" | "false"
+  placeholder?: React.ReactNode
+  triggerPrefix?: React.ReactNode[]
+}
+
+function getComponentSlotName(type: unknown): string | undefined {
+  if (!type || (typeof type !== "function" && typeof type !== "object")) {
+    return undefined
+  }
+  const typed = type as { displayName?: string; name?: string }
+  return typed.displayName ?? typed.name
+}
+
+function inspectTriggerChildren(
+  node: React.ReactNode,
+  meta: ExtractedTriggerMeta
+): void {
+  React.Children.forEach(node, (child) => {
+    if (child === null || child === undefined || typeof child === "boolean") {
+      return
+    }
+    if (!React.isValidElement(child)) {
+      if (typeof child === "string" || typeof child === "number") {
+        meta.triggerPrefix = [...(meta.triggerPrefix ?? []), child]
+      }
+      return
+    }
+
+    if (child.type === React.Fragment) {
+      inspectTriggerChildren(
+        (child.props as { children?: React.ReactNode }).children,
+        meta
+      )
+      return
+    }
+
+    const slotName = getComponentSlotName(child.type)
+    if (child.type === SelectValue || slotName === "SelectValue") {
+      const valueProps = child.props as { placeholder?: React.ReactNode }
+      if (valueProps.placeholder !== undefined) {
+        meta.placeholder = valueProps.placeholder
+      }
+      return
+    }
+
+    meta.triggerPrefix = [...(meta.triggerPrefix ?? []), child]
+  })
+}
+
+function collectSelectItems(
+  node: React.ReactNode,
+  options: SearchableSelectOption[]
+): void {
+  React.Children.forEach(node, (child) => {
+    if (child === null || child === undefined || typeof child === "boolean") {
+      return
+    }
+    if (!React.isValidElement(child)) {
+      return
+    }
+
+    const slotName = getComponentSlotName(child.type)
+    if (child.type === SelectItem || slotName === "SelectItem") {
+      const itemProps = child.props as {
+        value?: string
+        disabled?: boolean
+        children?: React.ReactNode
+      }
+      if (itemProps.value !== undefined) {
+        options.push({
+          value: String(itemProps.value),
+          label: itemProps.children ?? itemProps.value,
+          textValue: extractSelectNodeText(itemProps.children),
+          disabled: itemProps.disabled,
+        })
+      }
+      return
+    }
+
+    const props = child.props as { children?: React.ReactNode }
+    if (props.children !== undefined) {
+      collectSelectItems(props.children, options)
+    }
+  })
+}
+
+function parseSelectChildren(children: React.ReactNode): {
+  trigger: ExtractedTriggerMeta
+  contentClassName?: string
+  options: SearchableSelectOption[]
+} {
+  const trigger: ExtractedTriggerMeta = {}
+  let contentClassName: string | undefined
+  const options: SearchableSelectOption[] = []
+
+  const visit = (node: React.ReactNode) => {
+    React.Children.forEach(node, (child) => {
+      if (!React.isValidElement(child)) {
+        return
+      }
+      if (child.type === React.Fragment) {
+        visit((child.props as { children?: React.ReactNode }).children)
+        return
+      }
+
+      const slotName = getComponentSlotName(child.type)
+      if (child.type === SelectTrigger || slotName === "SelectTrigger") {
+        const props = child.props as {
+          id?: string
+          className?: string
+          disabled?: boolean
+          size?: "sm" | "default"
+          "aria-invalid"?: boolean | "true" | "false"
+          children?: React.ReactNode
+        }
+        trigger.id = props.id
+        trigger.className = props.className
+        trigger.disabled = props.disabled
+        trigger.size = props.size
+        trigger["aria-invalid"] = props["aria-invalid"]
+        inspectTriggerChildren(props.children, trigger)
+        return
+      }
+
+      if (child.type === SelectContent || slotName === "SelectContent") {
+        const props = child.props as {
+          className?: string
+          children?: React.ReactNode
+        }
+        contentClassName = props.className
+        collectSelectItems(props.children, options)
+      }
+    })
+  }
+
+  visit(children)
+  return { trigger, contentClassName, options }
+}
+
+type SelectProps = React.ComponentProps<typeof SelectPrimitive.Root> & {
+  searchable?: boolean
+  searchableThreshold?: number
+  searchPlaceholder?: string
+  emptyText?: string
+}
+
 function Select({
+  searchable,
+  searchableThreshold = DEFAULT_SEARCHABLE_THRESHOLD,
+  searchPlaceholder,
+  emptyText,
+  children,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" {...props} />
+}: SelectProps) {
+  const parsed = React.useMemo(() => parseSelectChildren(children), [children])
+  const useSearchable =
+    searchable !== undefined
+      ? searchable
+      : parsed.options.length > searchableThreshold
+
+  if (useSearchable) {
+    return (
+      <SearchableSelect
+        id={parsed.trigger.id}
+        value={props.value}
+        defaultValue={props.defaultValue}
+        onValueChange={props.onValueChange}
+        options={parsed.options}
+        placeholder={parsed.trigger.placeholder}
+        searchPlaceholder={searchPlaceholder}
+        emptyText={emptyText}
+        disabled={Boolean(props.disabled || parsed.trigger.disabled)}
+        size={parsed.trigger.size ?? "default"}
+        className={parsed.trigger.className}
+        contentClassName={parsed.contentClassName}
+        triggerPrefix={
+          parsed.trigger.triggerPrefix && parsed.trigger.triggerPrefix.length > 0
+            ? parsed.trigger.triggerPrefix
+            : undefined
+        }
+        aria-invalid={parsed.trigger["aria-invalid"]}
+      />
+    )
+  }
+
+  return (
+    <SelectPrimitive.Root data-slot="select" {...props}>
+      {children}
+    </SelectPrimitive.Root>
+  )
 }
 
 function SelectGroup({
@@ -175,7 +374,14 @@ function SelectScrollDownButton({
   )
 }
 
+Select.displayName = "Select"
+SelectTrigger.displayName = "SelectTrigger"
+SelectValue.displayName = "SelectValue"
+SelectContent.displayName = "SelectContent"
+SelectItem.displayName = "SelectItem"
+
 export {
+  SearchableSelect,
   Select,
   SelectContent,
   SelectGroup,

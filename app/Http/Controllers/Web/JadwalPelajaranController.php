@@ -57,13 +57,15 @@ class JadwalPelajaranController extends Controller
             ->orderByDesc('tahun_ajaran_id')
             ->orderBy('tingkat')
             ->orderBy('nama_kelas');
-        $mapelQuery = MataPelajaran::select('id', 'kode_mapel', 'nama_mapel', 'unit_id', 'kelompok', 'beban_jam')
+        $mapelQuery = MataPelajaran::with(['unit:id,kode_unit', 'kurikulum:id,kode_kurikulum,nama_kurikulum'])
+            ->select('id', 'kode_mapel', 'nama_mapel', 'unit_id', 'kelompok', 'beban_jam')
             ->orderBy('nama_mapel');
-        $guruQuery = Karyawan::select('id', 'nip', 'nama', 'unit_id')
+        $guruQuery = Karyawan::with('unit:id,kode_unit')
+            ->select('id', 'nip', 'nama', 'unit_id')
             ->withRole('guru')
             ->where('is_aktif', true)
             ->orderBy('nama');
-        $ruangQuery = Ruang::with('bangunan:id,unit_id,nama_bangunan')
+        $ruangQuery = Ruang::with(['bangunan:id,unit_id,nama_bangunan', 'bangunan.unit:id,kode_unit'])
             ->select('id', 'kode_ruang', 'nama_ruang', 'bangunan_id', 'fungsi', 'kapasitas', 'kondisi')
             ->orderBy('nama_ruang');
         $guruMapelQuery = GuruMapel::with(['mataPelajaran:id,kode_mapel,nama_mapel', 'guru:id,nip,nama'])
@@ -83,7 +85,11 @@ class JadwalPelajaranController extends Controller
             'jadwal' => $jadwal,
             'weeklyJadwal' => $weeklyJadwal,
             'units' => $unitsQuery->get(),
-            'tahunAjaranList' => TahunAjaran::select('id', 'kode', 'nama', 'semester', 'is_aktif')
+            'tahunAjaranList' => TahunAjaran::with([
+                'kurikulum:id,kode_kurikulum,nama_kurikulum',
+                'unitKurikulum.kurikulum:id,kode_kurikulum,nama_kurikulum',
+            ])
+                ->select('id', 'kode', 'nama', 'semester', 'is_aktif', 'kurikulum_id')
                 ->orderByDesc('is_aktif')
                 ->orderByDesc('id')
                 ->get(),

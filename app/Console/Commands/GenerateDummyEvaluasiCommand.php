@@ -66,18 +66,17 @@ class GenerateDummyEvaluasiCommand extends Command
                     ?? ('PAI-'.($units->first()->kode_unit ?? 'SD'));
             }
         } catch (\Throwable) {
-            $this->warn('Koneksi database tidak aktif; memakai kode referensi seeder standar (PG..SMA-BRD).');
+            $this->warn('Koneksi database tidak aktif; memakai kode referensi seeder standar (TPA..SMA).');
         }
 
         if ($units->isEmpty()) {
             $units = collect([
+                (object) ['kode_unit' => 'TPA', 'jenjang' => 'TPA'],
                 (object) ['kode_unit' => 'PG', 'jenjang' => 'PG'],
                 (object) ['kode_unit' => 'TK', 'jenjang' => 'TK'],
                 (object) ['kode_unit' => 'SD', 'jenjang' => 'SD'],
                 (object) ['kode_unit' => 'SMP', 'jenjang' => 'SMP'],
                 (object) ['kode_unit' => 'SMA', 'jenjang' => 'SMA'],
-                (object) ['kode_unit' => 'SMP-BRD', 'jenjang' => 'SMP_BOARDING'],
-                (object) ['kode_unit' => 'SMA-BRD', 'jenjang' => 'SMA_BOARDING'],
             ]);
         }
         $unitList = $units->values()->all();
@@ -128,7 +127,7 @@ class GenerateDummyEvaluasiCommand extends Command
     {
         $headers = [
             'nisn', 'nis', 'nik', 'nama_lengkap', 'nama_panggilan', 'jenis_kelamin',
-            'tempat_lahir', 'tanggal_lahir', 'agama', 'kode_unit', 'no_hp', 'alamat', 'angkatan', 'status',
+            'tempat_lahir', 'tanggal_lahir', 'agama', 'kode_unit', 'is_boarding', 'no_hp', 'alamat', 'angkatan', 'status',
         ];
 
         $dirtyPerDim = (int) floor($totalRows * 0.10); // 10% per dimensi = 50% cacat, 50% bersih
@@ -150,6 +149,7 @@ class GenerateDummyEvaluasiCommand extends Command
             $last = $faker->lastName();
             $nisn = sprintf('009%07d', 100000 + $idx);
             $usedNisn[] = $nisn;
+            $isBoarding = in_array($unit->jenjang, ['SMP', 'SMA'], true) && $idx % 3 === 0 ? '1' : '0';
 
             return [
                 $nisn,
@@ -162,6 +162,7 @@ class GenerateDummyEvaluasiCommand extends Command
                 $makeValidDob($unit->jenjang),
                 'Islam',
                 $unit->kode_unit,
+                $isBoarding,
                 '0812'.sprintf('%08d', 1000000 + $idx),
                 $faker->streetAddress().', Purwokerto',
                 '2026',
@@ -479,8 +480,8 @@ class GenerateDummyEvaluasiCommand extends Command
             $tingkat = match ($unit->jenjang) {
                 'TPA', 'PG', 'TK' => 1,
                 'SD' => (($idx - 1) % 6) + 1,
-                'SMP', 'SMP_BOARDING' => 7 + (($idx - 1) % 3),
-                'SMA', 'SMA_BOARDING' => 10 + (($idx - 1) % 3),
+                'SMP' => 7 + (($idx - 1) % 3),
+                'SMA' => 10 + (($idx - 1) % 3),
                 default => 1,
             };
 
@@ -522,18 +523,21 @@ class GenerateDummyEvaluasiCommand extends Command
 
     private function generateMataPelajaranCsv(string $path, \Faker\Generator $faker, array $units, int $totalRows): array
     {
-        $headers = ['kode_mapel', 'nama_mapel', 'kode_unit', 'kelompok', 'beban_jam', 'keterangan'];
+        $headers = ['kode_mapel', 'nama_mapel', 'kode_unit', 'kelompok', 'beban_jam', 'kode_kurikulum', 'keterangan'];
+        $kurikulumKode = (string) (\App\Models\Kurikulum::where('is_aktif', true)->value('kode_kurikulum')
+            ?? \App\Models\Kurikulum::value('kode_kurikulum')
+            ?? '');
         $dirtyPerDim = (int) floor($totalRows / 10);
         $cleanCount = $totalRows - ($dirtyPerDim * 5);
         $rows = [];
         $usedCodes = [];
 
-        $makeCleanRow = function (int $idx) use ($faker, $units, &$usedCodes): array {
+        $makeCleanRow = function (int $idx) use ($faker, $units, $kurikulumKode, &$usedCodes): array {
             $unit = $units[$idx % count($units)];
             $kode = sprintf('MP-UJI-%03d', $idx);
             $usedCodes[] = $kode;
 
-            return [$kode, 'Mapel '.$faker->word(), $unit->kode_unit, 'wajib', '3', 'Data simulasi'];
+            return [$kode, 'Mapel '.$faker->word(), $unit->kode_unit, 'wajib', '3', $kurikulumKode, 'Data simulasi'];
         };
 
         $seq = 1;
@@ -668,18 +672,59 @@ class GenerateDummyEvaluasiCommand extends Command
 
     private function generateEkstrakurikulerCsv(string $path, \Faker\Generator $faker, array $units, int $totalRows): array
     {
-        $headers = ['kode_ekskul', 'nama_ekskul', 'kode_unit', 'kategori', 'kuota_default', 'is_aktif', 'deskripsi'];
+        $headers = [
+            'kode_ekskul', 'nama_ekskul', 'kode_unit', 'kode_kurikulum', 'nip_pembina',
+            'hari', 'jam_mulai', 'jam_selesai', 'kode_ruang', 'lokasi',
+            'kategori', 'kuota_default', 'is_aktif', 'deskripsi',
+        ];
+        $aktifKurKode = (string) (
+            \App\Models\Kurikulum::where('is_aktif', true)->whereNull('unit_id')->value('kode_kurikulum')
+            ?? \App\Models\Kurikulum::where('is_aktif', true)->value('kode_kurikulum')
+            ?? ''
+        );
+        $pembinaByUnit = Karyawan::where('is_aktif', true)->get()->groupBy('unit_id');
         $dirtyPerDim = (int) floor($totalRows / 10);
         $cleanCount = $totalRows - ($dirtyPerDim * 5);
         $rows = [];
         $usedCodes = [];
 
-        $makeCleanRow = function (int $idx) use ($faker, $units, &$usedCodes): array {
+        $slots = [
+            ['14:00', '14:40'],
+            ['14:40', '15:20'],
+            ['15:20', '16:00'],
+            ['16:00', '16:40'],
+            ['16:40', '17:20'],
+            ['17:20', '18:00'],
+        ];
+
+        $makeCleanRow = function (int $idx) use ($faker, $units, $aktifKurKode, $pembinaByUnit, $slots, &$usedCodes): array {
             $unit = $units[$idx % count($units)];
             $kode = sprintf('EKS-UJI-%03d', $idx);
             $usedCodes[] = $kode;
+            $unitPembinas = $pembinaByUnit->get($unit->id, collect())->values();
+            $unitPembina = $unitPembinas->isNotEmpty()
+                ? $unitPembinas->get($idx % $unitPembinas->count())
+                : null;
+            $nipPembina = $unitPembina ? (string) ($unitPembina->nip ?: $unitPembina->nik) : '';
+            $hariList = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
+            $slot = $slots[intdiv($idx, count($hariList)) % count($slots)];
 
-            return [$kode, 'Ekskul '.$faker->word(), $unit->kode_unit, 'pilihan', '25', '1', 'Simulasi ekskul'];
+            return [
+                $kode,
+                'Ekskul '.$faker->word(),
+                $unit->kode_unit,
+                $aktifKurKode,
+                $nipPembina,
+                $hariList[$idx % count($hariList)],
+                $slot[0],
+                $slot[1],
+                '',
+                'Lapangan '.$unit->kode_unit,
+                'pilihan',
+                '25',
+                '1',
+                'Simulasi ekskul',
+            ];
         };
 
         $seq = 1;
@@ -703,12 +748,12 @@ class GenerateDummyEvaluasiCommand extends Command
         }
         for ($i = 0; $i < $dirtyPerDim; $i++) {
             $r = $makeCleanRow($seq++);
-            $r[3] = 'kategori_salah';
+            $r[10] = 'kategori_salah';
             $rows[] = $r;
         }
         for ($i = 0; $i < $dirtyPerDim; $i++) {
             $r = $makeCleanRow($seq++);
-            $r[4] = '999';
+            $r[11] = '999';
             $rows[] = $r;
         }
 
@@ -760,15 +805,19 @@ class GenerateDummyEvaluasiCommand extends Command
     {
         $pairs = [];
         $gurusByUnit = Karyawan::where('is_aktif', true)->withRole('guru')->get()->groupBy('unit_id');
-        $mapelByUnit = MataPelajaran::all()->groupBy('unit_id');
+        $mapelByUnit = MataPelajaran::with('kurikulum:id')->get()->groupBy('unit_id');
         $existingSet = GuruMapel::select('kelas_id', 'mata_pelajaran_id', 'guru_id')
             ->get()
             ->map(fn ($gm) => "{$gm->kelas_id}:{$gm->mata_pelajaran_id}:{$gm->guru_id}")
             ->flip()
             ->all();
 
-        foreach (Kelas::all() as $kelas) {
+        foreach (Kelas::with('tahunAjaran')->get() as $kelas) {
             $unitMapels = $mapelByUnit->get($kelas->unit_id, collect());
+            $activeKurikulumId = $kelas->tahunAjaran?->resolveKurikulumIdForUnit((int) $kelas->unit_id);
+            if ($activeKurikulumId) {
+                $unitMapels = $unitMapels->filter(fn ($m) => $m->kurikulum->contains('id', $activeKurikulumId));
+            }
             $unitGurus = $gurusByUnit->get($kelas->unit_id, collect());
 
             foreach ($unitMapels as $mapel) {

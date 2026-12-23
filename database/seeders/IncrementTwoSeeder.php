@@ -6,6 +6,7 @@ use App\Models\AnggotaKelas;
 use App\Models\Bangunan;
 use App\Models\Karyawan;
 use App\Models\Kelas;
+use App\Models\Kurikulum;
 use App\Models\MataPelajaran;
 use App\Models\Ruang;
 use App\Models\Siswa;
@@ -18,12 +19,31 @@ class IncrementTwoSeeder extends Seeder
 {
     public function run(): void
     {
+        // 0. Kurikulum Master
+        $k13 = Kurikulum::firstOrCreate(
+            ['kode_kurikulum' => 'K13-2013'],
+            [
+                'nama_kurikulum' => 'Kurikulum 2013 (K-13)',
+                'deskripsi' => 'Struktur kurikulum nasional 2013 untuk masa transisi.',
+                'is_aktif' => true,
+            ]
+        );
+        $kumer = Kurikulum::firstOrCreate(
+            ['kode_kurikulum' => 'KUMER-2026'],
+            [
+                'nama_kurikulum' => 'Kurikulum Merdeka Putra Harapan',
+                'deskripsi' => 'Struktur kurikulum merdeka terintegrasi muatan lokal kepesantrenan.',
+                'is_aktif' => true,
+            ]
+        );
+
         // 1. Tahun Ajaran
         $taList = [
             [
                 'kode' => 'TA-2024/2025-GANJIL',
                 'nama' => 'Tahun Ajaran 2024/2025 Semester Ganjil',
                 'semester' => 'ganjil',
+                'kurikulum_id' => $k13->id,
                 'tanggal_mulai' => '2024-07-15',
                 'tanggal_selesai' => '2024-12-20',
                 'is_aktif' => false,
@@ -32,6 +52,7 @@ class IncrementTwoSeeder extends Seeder
                 'kode' => 'TA-2024/2025-GENAP',
                 'nama' => 'Tahun Ajaran 2024/2025 Semester Genap',
                 'semester' => 'genap',
+                'kurikulum_id' => $k13->id,
                 'tanggal_mulai' => '2025-01-06',
                 'tanggal_selesai' => '2025-06-20',
                 'is_aktif' => false,
@@ -40,6 +61,7 @@ class IncrementTwoSeeder extends Seeder
                 'kode' => 'TA-2025/2026-GANJIL',
                 'nama' => 'Tahun Ajaran 2025/2026 Semester Ganjil',
                 'semester' => 'ganjil',
+                'kurikulum_id' => $kumer->id,
                 'tanggal_mulai' => '2025-07-14',
                 'tanggal_selesai' => '2025-12-19',
                 'is_aktif' => false,
@@ -48,6 +70,7 @@ class IncrementTwoSeeder extends Seeder
                 'kode' => 'TA-2025/2026-GENAP',
                 'nama' => 'Tahun Ajaran 2025/2026 Semester Genap',
                 'semester' => 'genap',
+                'kurikulum_id' => $kumer->id,
                 'tanggal_mulai' => '2026-01-05',
                 'tanggal_selesai' => '2026-06-19',
                 'is_aktif' => false,
@@ -56,6 +79,7 @@ class IncrementTwoSeeder extends Seeder
                 'kode' => 'TA-2026/2027-GANJIL',
                 'nama' => 'Tahun Ajaran 2026/2027 Semester Ganjil',
                 'semester' => 'ganjil',
+                'kurikulum_id' => $kumer->id,
                 'tanggal_mulai' => '2026-07-13',
                 'tanggal_selesai' => '2026-12-18',
                 'is_aktif' => true,
@@ -64,6 +88,7 @@ class IncrementTwoSeeder extends Seeder
                 'kode' => 'TA-2026/2027-GENAP',
                 'nama' => 'Tahun Ajaran 2026/2027 Semester Genap',
                 'semester' => 'genap',
+                'kurikulum_id' => $kumer->id,
                 'tanggal_mulai' => '2027-01-04',
                 'tanggal_selesai' => '2027-06-18',
                 'is_aktif' => false,
@@ -71,7 +96,7 @@ class IncrementTwoSeeder extends Seeder
         ];
 
         foreach ($taList as $ta) {
-            // updateOrCreate agar status aktif selalu konsisten saat seeder dijalankan ulang.
+            // updateOrCreate agar status aktif & kurikulum bawaan selalu konsisten saat seeder dijalankan ulang.
             TahunAjaran::updateOrCreate(['kode' => $ta['kode']], $ta);
         }
 
@@ -80,6 +105,9 @@ class IncrementTwoSeeder extends Seeder
         // 2. Bangunan & Fasilitas
         $units = Unit::all();
         $bangunanConfigs = [
+            'TPA' => [
+                ['kode' => 'GDG-TPA', 'nama' => 'Gedung Taman Penitipan Anak', 'lantai' => 1, 'luas' => 250],
+            ],
             'PG' => [
                 ['kode' => 'GDG-PG', 'nama' => 'Gedung Ceria Playgroup', 'lantai' => 1, 'luas' => 300],
             ],
@@ -92,17 +120,13 @@ class IncrementTwoSeeder extends Seeder
             ],
             'SMP' => [
                 ['kode' => 'GDG-SMP', 'nama' => 'Gedung Terpadu SMP (Umar bin Khattab)', 'lantai' => 3, 'luas' => 1400],
+                ['kode' => 'GDG-SMP-PA', 'nama' => 'Asrama Putra SMP (Thoriq bin Ziyad)', 'lantai' => 2, 'luas' => 1100],
+                ['kode' => 'GDG-SMP-PI', 'nama' => 'Asrama Putri SMP (Khadijah)', 'lantai' => 2, 'luas' => 1100],
             ],
             'SMA' => [
                 ['kode' => 'GDG-SMA', 'nama' => 'Gedung Sains & Humaniora SMA', 'lantai' => 4, 'luas' => 1800],
-            ],
-            'SMP_BOARDING' => [
-                ['kode' => 'GDG-SMPB-PA', 'nama' => 'Asrama Putra SMP Boarding (Thoriq bin Ziyad)', 'lantai' => 2, 'luas' => 1100],
-                ['kode' => 'GDG-SMPB-PI', 'nama' => 'Asrama Putri SMP Boarding (Khadijah)', 'lantai' => 2, 'luas' => 1100],
-            ],
-            'SMA_BOARDING' => [
-                ['kode' => 'GDG-SMAB-PA', 'nama' => 'Asrama Putra SMA Boarding (Shalahuddin)', 'lantai' => 3, 'luas' => 1400],
-                ['kode' => 'GDG-SMAB-PI', 'nama' => 'Asrama Putri SMA Boarding (Aisyah)', 'lantai' => 3, 'luas' => 1400],
+                ['kode' => 'GDG-SMA-PA', 'nama' => 'Asrama Putra SMA (Shalahuddin)', 'lantai' => 3, 'luas' => 1400],
+                ['kode' => 'GDG-SMA-PI', 'nama' => 'Asrama Putri SMA (Aisyah)', 'lantai' => 3, 'luas' => 1400],
             ],
         ];
 
@@ -169,9 +193,11 @@ class IncrementTwoSeeder extends Seeder
             ['kode' => 'THZ', 'nama' => 'Tahfidz Al-Qur\'an', 'kelompok' => 'muatan_lokal', 'jam' => 3],
         ];
 
+        $kumerMapelIds = [];
+        $k13MapelIds = [];
         foreach ($units as $unit) {
             foreach ($commonMapel as $m) {
-                MataPelajaran::firstOrCreate(
+                $mapel = MataPelajaran::firstOrCreate(
                     ['kode_mapel' => "{$m['kode']}-{$unit->kode_unit}"],
                     [
                         'nama_mapel' => $m['nama'],
@@ -181,7 +207,18 @@ class IncrementTwoSeeder extends Seeder
                         'keterangan' => 'Kurikulum Merdeka Putra Harapan',
                     ]
                 );
+                $kumerMapelIds[] = $mapel->id;
+                if ($m['kelompok'] === 'wajib') {
+                    $k13MapelIds[] = $mapel->id;
+                }
             }
+        }
+
+        if (!empty($kumerMapelIds)) {
+            $kumer->mataPelajaran()->syncWithoutDetaching($kumerMapelIds);
+        }
+        if (!empty($k13MapelIds)) {
+            $k13->mataPelajaran()->syncWithoutDetaching($k13MapelIds);
         }
 
         // 6. Vendor
@@ -293,8 +330,8 @@ class IncrementTwoSeeder extends Seeder
             'TPA', 'PG' => [1],
             'TK' => [1, 2],
             'SD' => [1, 2, 3, 4, 5, 6],
-            'SMP', 'SMP_BOARDING' => [7, 8, 9],
-            'SMA', 'SMA_BOARDING' => [10, 11, 12],
+            'SMP' => [7, 8, 9],
+            'SMA' => [10, 11, 12],
             default => [1],
         };
 

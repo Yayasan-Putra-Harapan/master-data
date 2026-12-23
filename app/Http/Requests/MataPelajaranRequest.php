@@ -46,6 +46,8 @@ class MataPelajaranRequest extends FormRequest
             'kelompok' => ['required', Rule::in(['wajib', 'peminatan', 'muatan_lokal', 'ekstrakurikuler'])],
             'beban_jam' => ['required', 'integer', 'between:1,10'],
             'keterangan' => ['nullable', 'string', 'max:500'],
+            'kurikulum_ids' => ['nullable', 'array'],
+            'kurikulum_ids.*' => ['integer', Rule::exists('kurikulum', 'id')->whereNull('deleted_at')],
         ];
     }
 
@@ -55,6 +57,7 @@ class MataPelajaranRequest extends FormRequest
             'kode_mapel.required' => 'Kode mata pelajaran wajib diisi.',
             'kode_mapel.unique' => 'Kode mata pelajaran sudah digunakan.',
             'unit_id.exists' => 'Unit pendidikan yang dipilih tidak ditemukan.',
+            'kurikulum_ids.*.exists' => 'Kurikulum yang dipilih tidak ditemukan.',
         ];
     }
 }

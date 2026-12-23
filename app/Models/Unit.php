@@ -19,8 +19,6 @@ class Unit extends Model
         'SD',
         'SMP',
         'SMA',
-        'SMP_BOARDING',
-        'SMA_BOARDING',
     ];
 
     public const JENJANG_LABELS = [
@@ -30,8 +28,6 @@ class Unit extends Model
         'SD' => 'SD',
         'SMP' => 'SMP',
         'SMA' => 'SMA',
-        'SMP_BOARDING' => 'SMP Boarding',
-        'SMA_BOARDING' => 'SMA Boarding',
     ];
 
     public const JENJANG_SHORT_LABELS = [
@@ -41,12 +37,10 @@ class Unit extends Model
         'SD' => 'SD',
         'SMP' => 'SMP',
         'SMA' => 'SMA',
-        'SMP_BOARDING' => 'SMP Boarding',
-        'SMA_BOARDING' => 'SMA Boarding',
     ];
 
     /**
-     * Progressive education hierarchy level (SMP_BOARDING == SMP, SMA_BOARDING == SMA).
+     * Progressive education hierarchy level.
      */
     public const JENJANG_LEVELS = [
         'TPA' => 1,
@@ -54,9 +48,7 @@ class Unit extends Model
         'TK' => 3,
         'SD' => 4,
         'SMP' => 5,
-        'SMP_BOARDING' => 5,
         'SMA' => 6,
-        'SMA_BOARDING' => 6,
     ];
 
     protected $table = 'units';
@@ -82,8 +74,8 @@ class Unit extends Model
             'PG' => [2, 8],
             'TK' => [3, 10],
             'SD' => [5, 16],
-            'SMP', 'SMP_BOARDING' => [10, 20],
-            'SMA', 'SMA_BOARDING' => [13, 22],
+            'SMP' => [10, 20],
+            'SMA' => [13, 22],
             default => [0, 100],
         };
     }

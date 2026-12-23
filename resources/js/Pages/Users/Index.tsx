@@ -195,7 +195,7 @@ export default function UsersIndex({ users, units, filters }: Props) {
                             </div>
                         </CardHeader>
                         <CardContent className="p-4 pt-1 text-xs text-muted-foreground">
-                            Memiliki hak akses global lintas seluruh unit pendidikan (TPA hingga SMP/SMA Boarding), mengelola unit, data master, API token, dan akun pengguna.
+                            Memiliki hak akses global lintas seluruh unit pendidikan (TPA hingga SMA), mengelola unit, data master, API token, dan akun pengguna.
                         </CardContent>
                     </Card>
 

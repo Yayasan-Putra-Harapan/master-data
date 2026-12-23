@@ -37,6 +37,7 @@ import {
     Building,
     DoorOpen,
     BookOpen,
+    BookOpenCheck,
     ClipboardList,
     Clock,
     Trophy,
@@ -147,6 +148,12 @@ export default function AuthenticatedLayout({
             href: route('ruang.index'),
             icon: DoorOpen,
             current: route().current('ruang.*'),
+        },
+        {
+            name: 'Kurikulum',
+            href: route('kurikulum.index'),
+            icon: BookOpenCheck,
+            current: route().current('kurikulum.*'),
         },
         {
             name: 'Mata Pelajaran',

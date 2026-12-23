@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\GuruMapelApiController;
 use App\Http\Controllers\Api\V1\JadwalPelajaranApiController;
 use App\Http\Controllers\Api\V1\KaryawanApiController;
 use App\Http\Controllers\Api\V1\KelasApiController;
+use App\Http\Controllers\Api\V1\KurikulumApiController;
 use App\Http\Controllers\Api\V1\MataPelajaranApiController;
 use App\Http\Controllers\Api\V1\OrangTuaApiController;
 use App\Http\Controllers\Api\V1\RuangApiController;
@@ -55,6 +56,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function
     Route::apiResource('kelas', KelasApiController::class);
     Route::apiResource('bangunan', BangunanApiController::class);
     Route::apiResource('ruang', RuangApiController::class);
+    Route::apiResource('kurikulum', KurikulumApiController::class);
     Route::apiResource('mata-pelajaran', MataPelajaranApiController::class);
     Route::apiResource('guru-mapel', GuruMapelApiController::class);
     Route::apiResource('jadwal-pelajaran', JadwalPelajaranApiController::class);

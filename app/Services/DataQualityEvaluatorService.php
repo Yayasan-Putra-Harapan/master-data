@@ -10,6 +10,7 @@ use App\Models\GuruMapel;
 use App\Models\JadwalPelajaran;
 use App\Models\Karyawan;
 use App\Models\Kelas;
+use App\Models\Kurikulum;
 use App\Models\MataPelajaran;
 use App\Models\OrangTua;
 use App\Models\Ruang;
@@ -24,7 +25,7 @@ use Illuminate\Support\Collection;
 class DataQualityEvaluatorService
 {
     /**
-     * Evaluasi 5 Dimensi Kualitas Data (ISO/IEC 25012) pada seluruh 15 entitas master domain.
+     * Evaluasi 5 Dimensi Kualitas Data (ISO/IEC 25012) pada seluruh 16 entitas master domain.
      */
     public function evaluateAll(): array
     {
@@ -73,8 +74,14 @@ class DataQualityEvaluatorService
         $siswaList = Siswa::all();
         $siswaById = $siswaList->keyBy('id');
 
-        $tahunAjaranList = TahunAjaran::all();
+        $tahunAjaranList = TahunAjaran::with('unitKurikulum:id,tahun_ajaran_id,unit_id,kurikulum_id')->get();
         $taById = $tahunAjaranList->keyBy('id');
+
+        $kurikulumList = Kurikulum::with([
+            'mataPelajaran:id,unit_id',
+            'ekstrakurikuler:id,unit_id',
+        ])->get();
+        $kurikulumById = $kurikulumList->keyBy('id');
 
         $kelasList = Kelas::all();
         $kelasById = $kelasList->keyBy('id');
@@ -103,7 +110,8 @@ class DataQualityEvaluatorService
             $this->auditKaryawan($karyawanList, $unitsById),
             $this->auditSiswa($siswaList, $unitsById, $orangTuaById),
             $this->auditAlumni(Alumni::all(), $siswaById, $unitsById),
-            $this->auditTahunAjaran($tahunAjaranList),
+            $this->auditTahunAjaran($tahunAjaranList, $kurikulumById, $unitsById),
+            $this->auditKurikulum($kurikulumList, $unitsById),
             $this->auditKelas($kelasList, $unitsById, $taById, $karyawanById, $activeAnggotaCountByKelas),
             $this->auditAnggotaKelas($anggotaKelasList, $siswaById, $kelasById, $taById, $activeAnggotaCountByKelas),
             $this->auditBangunan($bangunanList, $unitsById),
@@ -111,7 +119,7 @@ class DataQualityEvaluatorService
             $this->auditMataPelajaran($mapelList, $unitsById),
             $this->auditGuruMapel($guruMapelList, $kelasById, $mapelById, $karyawanById, $taById),
             $this->auditJadwalPelajaran(JadwalPelajaran::all(), $kelasById, $taById, $mapelById, $karyawanById, $ruangById, $bangunanById, $guruMapelById),
-            $this->auditEkstrakurikuler(Ekstrakurikuler::all(), $unitsById),
+            $this->auditEkstrakurikuler(Ekstrakurikuler::with('kurikulum:id')->get(), $unitsById, $kurikulumById, $karyawanById, $ruangById, $bangunanById),
             $this->auditVendor(Vendor::all()),
         ];
 
@@ -424,7 +432,8 @@ class DataQualityEvaluatorService
             $hpValid = blank($r->no_hp) || $this->isValidIndonesianPhone((string) $r->no_hp);
             $genderValid = in_array($r->jenis_kelamin, ['L', 'P'], true);
             $statusValid = in_array($r->status, ['aktif', 'lulus', 'mutasi', 'keluar'], true);
-            if ($nisnValid && $nikValid && $hpValid && $genderValid && $statusValid) {
+            $boardingValid = $r->is_boarding !== null;
+            if ($nisnValid && $nikValid && $hpValid && $genderValid && $statusValid && $boardingValid) {
                 $val++;
             }
 
@@ -495,7 +504,7 @@ class DataQualityEvaluatorService
         return $this->packAudit('alumni', 'Alumni', $total, $comp, $uniq, $cons, $val, $acc);
     }
 
-    private function auditTahunAjaran(Collection $rows): array
+    private function auditTahunAjaran(Collection $rows, Collection $kurikulumById, Collection $unitsById): array
     {
         $total = $rows->count();
         $dupSet = $this->duplicateValueSet($rows->map(fn ($r) => strtoupper(trim((string) $r->kode))));
@@ -514,7 +523,11 @@ class DataQualityEvaluatorService
                 $uniq++;
             }
             $semesterOk = in_array($r->semester, ['ganjil', 'genap'], true);
-            if ($semesterOk) {
+            $kurikulumOk = $r->kurikulum_id === null || $kurikulumById->has($r->kurikulum_id);
+            $overrideOk = ! $r->relationLoaded('unitKurikulum') || $r->unitKurikulum->every(
+                fn ($uk) => $unitsById->has($uk->unit_id) && $kurikulumById->has($uk->kurikulum_id)
+            );
+            if ($semesterOk && $kurikulumOk && $overrideOk) {
                 $cons++;
             }
             $start = $this->safeCarbon($r->tanggal_mulai);
@@ -528,6 +541,46 @@ class DataQualityEvaluatorService
         }
 
         return $this->packAudit('tahun_ajaran', 'Tahun Ajaran', $total, $comp, $uniq, $cons, $val, $acc);
+    }
+
+    private function auditKurikulum(Collection $rows, Collection $unitsById): array
+    {
+        $total = $rows->count();
+        $dupSet = $this->duplicateValueSet($rows->map(fn ($r) => strtoupper(trim((string) $r->kode_kurikulum))));
+
+        $comp = 0;
+        $uniq = 0;
+        $cons = 0;
+        $val = 0;
+        $acc = 0;
+        foreach ($rows as $r) {
+            if (! blank($r->kode_kurikulum) && ! blank($r->nama_kurikulum)) {
+                $comp++;
+            }
+            $kode = strtoupper(trim((string) $r->kode_kurikulum));
+            if ($kode !== '' && ! isset($dupSet[$kode])) {
+                $uniq++;
+            }
+            $mapelUnitsOk = ! $r->relationLoaded('mataPelajaran') || $r->mataPelajaran->every(
+                fn ($m) => $unitsById->has($m->unit_id)
+            );
+            $ekskulUnitsOk = ! $r->relationLoaded('ekstrakurikuler') || $r->ekstrakurikuler->every(
+                fn ($e) => $unitsById->has($e->unit_id)
+            );
+            if ($mapelUnitsOk && $ekskulUnitsOk && $r->is_aktif !== null) {
+                $cons++;
+            }
+            $kodeOk = preg_match('/^[A-Z0-9_-]{2,30}$/', $kode) === 1;
+            $namaOk = mb_strlen(trim((string) $r->nama_kurikulum)) >= 2 && mb_strlen((string) $r->nama_kurikulum) <= 120;
+            if ($kodeOk && $namaOk) {
+                $val++;
+            }
+            if ($namaOk && $mapelUnitsOk && $ekskulUnitsOk) {
+                $acc++;
+            }
+        }
+
+        return $this->packAudit('kurikulum', 'Kurikulum', $total, $comp, $uniq, $cons, $val, $acc);
     }
 
     private function auditKelas(
@@ -850,11 +903,42 @@ class DataQualityEvaluatorService
         return $this->packAudit('jadwal_pelajaran', 'Jadwal Pelajaran', $total, $comp, $uniq, $cons, $val, $acc);
     }
 
-    private function auditEkstrakurikuler(Collection $rows, Collection $unitsById): array
-    {
+    private function auditEkstrakurikuler(
+        Collection $rows,
+        Collection $unitsById,
+        Collection $kurikulumById,
+        Collection $karyawanById,
+        Collection $ruangById,
+        Collection $bangunanById
+    ): array {
         $total = $rows->count();
         $dupSet = $this->duplicateValueSet($rows->map(fn ($r) => strtoupper(trim((string) $r->kode_ekskul))));
         $validKategori = ['wajib', 'pilihan', 'olahraga', 'seni_budaya', 'akademik_ilmiah', 'keagamaan', 'lainnya'];
+        $timeRegex = '/^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/';
+
+        $conflictIds = [];
+        $activeByDay = $rows->where('is_aktif', true)
+            ->filter(fn ($r) => ! blank($r->hari) && ! blank($r->jam_mulai) && ! blank($r->jam_selesai))
+            ->groupBy('hari');
+
+        foreach ($activeByDay as $group) {
+            $items = $group->values();
+            $count = $items->count();
+            for ($i = 0; $i < $count; $i++) {
+                $a = $items[$i];
+                for ($j = $i + 1; $j < $count; $j++) {
+                    $b = $items[$j];
+                    if ((string) $a->jam_mulai < (string) $b->jam_selesai && (string) $a->jam_selesai > (string) $b->jam_mulai) {
+                        $samePembina = $a->pembina_id !== null && $b->pembina_id !== null && (int) $a->pembina_id === (int) $b->pembina_id;
+                        $sameRoom = $a->ruang_id !== null && $b->ruang_id !== null && (int) $a->ruang_id === (int) $b->ruang_id;
+                        if ($samePembina || $sameRoom) {
+                            $conflictIds[$a->id] = true;
+                            $conflictIds[$b->id] = true;
+                        }
+                    }
+                }
+            }
+        }
 
         $comp = 0;
         $uniq = 0;
@@ -869,13 +953,33 @@ class DataQualityEvaluatorService
             if ($kode !== '' && ! isset($dupSet[$kode])) {
                 $uniq++;
             }
-            if ($unitsById->has($r->unit_id)) {
+
+            $unitOk = $unitsById->has($r->unit_id);
+            $kurOk = ! $r->relationLoaded('kurikulum') || $r->kurikulum->every(fn ($k) => $kurikulumById->has($k->id));
+            $pembina = $r->pembina_id !== null ? $karyawanById->get($r->pembina_id) : null;
+            $pembinaOk = $r->pembina_id === null || ($pembina && $pembina->is_aktif && (int) $pembina->unit_id === (int) $r->unit_id);
+            $ruang = $r->ruang_id !== null ? $ruangById->get($r->ruang_id) : null;
+            $bangunan = $ruang ? $bangunanById->get($ruang->bangunan_id) : null;
+            $ruangOk = $r->ruang_id === null || ($ruang && $bangunan && (int) $bangunan->unit_id === (int) $r->unit_id);
+            $hasMulai = ! blank($r->jam_mulai);
+            $hasSelesai = ! blank($r->jam_selesai);
+            $pairOk = $hasMulai === $hasSelesai && (! $hasMulai || ! blank($r->hari));
+
+            if ($unitOk && $kurOk && $pembinaOk && $ruangOk && $pairOk) {
                 $cons++;
             }
-            if (in_array($r->kategori, $validKategori, true)) {
+
+            $kategoriOk = in_array($r->kategori, $validKategori, true);
+            $hariOk = $r->hari === null || in_array($r->hari, JadwalPelajaran::HARI_OPTIONS, true);
+            $jamMulaiOk = ! $hasMulai || preg_match($timeRegex, (string) $r->jam_mulai) === 1;
+            $jamSelesaiOk = ! $hasSelesai || preg_match($timeRegex, (string) $r->jam_selesai) === 1;
+            if ($kategoriOk && $hariOk && $jamMulaiOk && $jamSelesaiOk) {
                 $val++;
             }
-            if ($r->kuota_default === null || ((int) $r->kuota_default >= 1 && (int) $r->kuota_default <= 500)) {
+
+            $kuotaOk = $r->kuota_default === null || ((int) $r->kuota_default >= 1 && (int) $r->kuota_default <= 500);
+            $timeOrderOk = ! $hasMulai || ! $hasSelesai || (string) $r->jam_selesai > (string) $r->jam_mulai;
+            if ($kuotaOk && $timeOrderOk && ! isset($conflictIds[$r->id])) {
                 $acc++;
             }
         }

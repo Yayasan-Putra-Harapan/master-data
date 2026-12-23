@@ -51,6 +51,8 @@ interface OverviewProps extends BiBaseProps {
     kpis: {
         total_siswa: number;
         siswa_aktif: number;
+        siswa_boarding?: number;
+        siswa_reguler?: number;
         total_karyawan: number;
         pendidik_count: number;
         teacher_ratio: string;
@@ -60,6 +62,7 @@ interface OverviewProps extends BiBaseProps {
         okupansi_persen: number;
         total_bangunan: number;
         total_ruang: number;
+        total_kurikulum?: number;
         total_guru_mapel: number;
         total_jadwal: number;
         total_ekskul: number;
@@ -69,6 +72,7 @@ interface OverviewProps extends BiBaseProps {
     angkatanTrend: { angkatan: string; jumlah: number }[];
     genderDistribution: { name: string; value: number }[];
     statusDistribution: { name: string; value: number }[];
+    boardingDistribution?: { name: string; value: number }[];
 }
 
 const CHART_COLORS = [
@@ -91,6 +95,7 @@ export default function BiOverview({
     angkatanTrend,
     genderDistribution,
     statusDistribution,
+    boardingDistribution = [],
 }: OverviewProps) {
     const exportUrl = route('bi.export', {
         ...(filters.unit_id !== 'all' ? { unit_id: filters.unit_id } : {}),
@@ -143,7 +148,7 @@ export default function BiOverview({
                     <BiKpiCard
                         title="Total Peserta Didik"
                         value={formatNumber(kpis.total_siswa)}
-                        description={`${formatNumber(kpis.siswa_aktif)} berstatus aktif`}
+                        description={`${formatNumber(kpis.siswa_aktif)} aktif • ${formatNumber(kpis.siswa_boarding ?? 0)} boarding`}
                         icon={GraduationCap}
                     />
                     <BiKpiCard
@@ -270,7 +275,7 @@ export default function BiOverview({
                 </div>
 
                 {/* Charts Row 2 */}
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-4 md:grid-cols-3">
                     <Card className="shadow-xs">
                         <CardHeader>
                             <CardTitle className="text-base">Demografi Jenis Kelamin Siswa</CardTitle>
@@ -326,6 +331,38 @@ export default function BiOverview({
                                     >
                                         {statusDistribution.map((_, idx) => (
                                             <Cell key={`s-${idx}`} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip />
+                                    <Legend />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="shadow-xs">
+                        <CardHeader>
+                            <CardTitle className="text-base">Program Reguler vs Boarding</CardTitle>
+                            <CardDescription>
+                                Proporsi siswa penghuni asrama (boarding) dan reguler.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="h-[260px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={boardingDistribution}
+                                        dataKey="value"
+                                        nameKey="name"
+                                        cx="50%"
+                                        cy="50%"
+                                        innerRadius={55}
+                                        outerRadius={88}
+                                        paddingAngle={4}
+                                        label
+                                    >
+                                        {boardingDistribution.map((_, idx) => (
+                                            <Cell key={`b-${idx}`} fill={CHART_COLORS[(idx + 2) % CHART_COLORS.length]} />
                                         ))}
                                     </Pie>
                                     <Tooltip />

@@ -18,6 +18,12 @@ class MataPelajaranResource extends JsonResource
             'kelompok' => $this->kelompok,
             'beban_jam' => $this->beban_jam,
             'keterangan' => $this->keterangan,
+            'kurikulum' => $this->whenLoaded('kurikulum', fn () => $this->kurikulum->map(fn ($k) => [
+                'id' => $k->id,
+                'kode_kurikulum' => $k->kode_kurikulum,
+                'nama_kurikulum' => $k->nama_kurikulum,
+                'is_aktif' => (bool) $k->is_aktif,
+            ])->values()->all()),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

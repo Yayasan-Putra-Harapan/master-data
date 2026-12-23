@@ -209,7 +209,7 @@ test('bi analytics service accurately aggregates occupancy, sdm, and sarpras acr
 
 test('musyrif is counted as tendik by default and pendidik when dual-roled with guru in bi sdm', function () {
     $superadmin = User::factory()->create(['role' => 'superadmin']);
-    $unit = Unit::factory()->create(['kode_unit' => 'SMP-BRD', 'jenjang' => 'SMP_BOARDING']);
+    $unit = Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
 
     Karyawan::factory()->create([
         'unit_id' => $unit->id,
@@ -228,17 +228,23 @@ test('musyrif is counted as tendik by default and pendidik when dual-roled with 
     expect($sdm['kpis']['total_karyawan'])->toBe(2)
         ->and($sdm['kpis']['pendidik_count'])->toBe(1)
         ->and($sdm['kpis']['tendik_count'])->toBe(1)
-        ->and($sdm['sdmByUnit'][0]['jenjang_label'])->toBe('SMP Boarding');
+        ->and($sdm['sdmByUnit'][0]['jenjang_label'])->toBe('SMP');
 
     $roles = collect($sdm['roleDistribution'])->keyBy('role');
     expect($roles['guru']['value'])->toBe(1)
         ->and($roles['musyrif']['value'])->toBe(2);
 });
 
-test('bi analytics includes smp/sma boarding labels, plotting guru mapel, jadwal by day, ekskul, and vendor logo metrics', function () {
+test('bi analytics includes boarding students, kurikulum, plotting guru mapel, jadwal by day, ekskul with pembina/jadwal, and vendor logo metrics', function () {
     $superadmin = User::factory()->create(['role' => 'superadmin']);
-    $smpBoarding = Unit::factory()->create(['kode_unit' => 'SMP-BRD', 'nama_unit' => 'SMP Boarding', 'jenjang' => 'SMP_BOARDING']);
-    $smaBoarding = Unit::factory()->create(['kode_unit' => 'SMA-BRD', 'nama_unit' => 'SMA Boarding', 'jenjang' => 'SMA_BOARDING']);
+    $smpUnit = Unit::factory()->create(['kode_unit' => 'SMP', 'nama_unit' => 'SMP Putra Harapan', 'jenjang' => 'SMP']);
+    $smaUnit = Unit::factory()->create(['kode_unit' => 'SMA', 'nama_unit' => 'SMA Putra Harapan', 'jenjang' => 'SMA']);
+
+    $kurikulum = \App\Models\Kurikulum::create([
+        'kode_kurikulum' => 'KUMER-2026',
+        'nama_kurikulum' => 'Kurikulum Merdeka 2026',
+        'is_aktif' => true,
+    ]);
 
     $ta = TahunAjaran::create([
         'kode' => 'TA-2026-BI',
@@ -247,25 +253,31 @@ test('bi analytics includes smp/sma boarding labels, plotting guru mapel, jadwal
         'tanggal_mulai' => '2026-07-13',
         'tanggal_selesai' => '2026-12-18',
         'is_aktif' => true,
+        'kurikulum_id' => $kurikulum->id,
     ]);
 
-    $guruSmp = Karyawan::factory()->create(['unit_id' => $smpBoarding->id, 'role' => 'guru', 'is_aktif' => true]);
+    Siswa::factory()->create(['unit_id' => $smpUnit->id, 'is_boarding' => true, 'status' => 'aktif']);
+    Siswa::factory()->create(['unit_id' => $smaUnit->id, 'is_boarding' => false, 'status' => 'aktif']);
+
+    $guruSmp = Karyawan::factory()->create(['unit_id' => $smpUnit->id, 'role' => 'guru', 'is_aktif' => true]);
     $kelas7 = Kelas::create([
-        'kode_kelas' => 'KLS-SMPB-7A',
-        'nama_kelas' => 'Kelas 7A Boarding',
+        'kode_kelas' => 'KLS-SMP-7A',
+        'nama_kelas' => 'Kelas 7A',
         'tingkat' => 7,
-        'unit_id' => $smpBoarding->id,
+        'unit_id' => $smpUnit->id,
         'tahun_ajaran_id' => $ta->id,
         'wali_kelas_id' => $guruSmp->id,
         'kapasitas' => 25,
     ]);
     $mapel = MataPelajaran::create([
-        'kode_mapel' => 'THZ-SMPB',
+        'kode_mapel' => 'THZ-SMP',
         'nama_mapel' => 'Tahfidz',
-        'unit_id' => $smpBoarding->id,
+        'unit_id' => $smpUnit->id,
         'kelompok' => 'muatan_lokal',
         'beban_jam' => 3,
     ]);
+    $kurikulum->mataPelajaran()->sync([$mapel->id]);
+
     $gm = \App\Models\GuruMapel::create([
         'kelas_id' => $kelas7->id,
         'mata_pelajaran_id' => $mapel->id,
@@ -285,14 +297,20 @@ test('bi analytics includes smp/sma boarding labels, plotting guru mapel, jadwal
         'jam_selesai' => '08:20:00',
         'is_aktif' => true,
     ]);
-    \App\Models\Ekstrakurikuler::create([
-        'kode_ekskul' => 'PAN-SMPB',
+    $ekskul = \App\Models\Ekstrakurikuler::create([
+        'kode_ekskul' => 'PAN-SMP',
         'nama_ekskul' => 'Panahan',
-        'unit_id' => $smpBoarding->id,
+        'unit_id' => $smpUnit->id,
+        'pembina_id' => $guruSmp->id,
+        'hari' => 'sabtu',
+        'jam_mulai' => '15:00:00',
+        'jam_selesai' => '16:30:00',
+        'lokasi' => 'Lapangan Panahan',
         'kategori' => 'olahraga',
         'kuota_default' => 20,
         'is_aktif' => true,
     ]);
+    $ekskul->kurikulum()->sync([$kurikulum->id => ['is_wajib' => false]]);
     Vendor::create([
         'kode_vendor' => 'VND-BI-01',
         'nama_vendor' => 'Mitra Berlogo',
@@ -311,17 +329,24 @@ test('bi analytics includes smp/sma boarding labels, plotting guru mapel, jadwal
     ]);
 
     $overview = $this->actingAs($superadmin)->get('/bi')->viewData('page')['props'];
-    expect($overview['kpis']['total_guru_mapel'])->toBe(1)
+    expect($overview['kpis']['siswa_boarding'])->toBe(1)
+        ->and($overview['kpis']['siswa_reguler'])->toBe(1)
+        ->and($overview['kpis']['total_kurikulum'])->toBe(1)
+        ->and($overview['kpis']['total_guru_mapel'])->toBe(1)
         ->and($overview['kpis']['total_jadwal'])->toBe(1)
         ->and($overview['kpis']['total_ekskul'])->toBe(1)
+        ->and(collect($overview['boardingDistribution'])->firstWhere('name', 'Boarding (Asrama)')['value'])->toBe(1)
         ->and(collect($overview['unitDistribution'])->pluck('jenjang_label')->all())
-        ->toContain('SMP Boarding', 'SMA Boarding');
+        ->toContain('SMP', 'SMA');
 
-    $akademik = $this->actingAs($superadmin)->get("/bi/akademik?unit_id={$smpBoarding->id}&tahun_ajaran_id={$ta->id}")->viewData('page')['props'];
-    expect($akademik['kpis']['total_guru_mapel'])->toBe(1)
+    $akademik = $this->actingAs($superadmin)->get("/bi/akademik?unit_id={$smpUnit->id}&tahun_ajaran_id={$ta->id}")->viewData('page')['props'];
+    expect($akademik['kpis']['total_kurikulum'])->toBe(1)
+        ->and($akademik['kpis']['total_guru_mapel'])->toBe(1)
         ->and($akademik['kpis']['total_jadwal'])->toBe(1)
         ->and($akademik['kpis']['total_ekskul'])->toBe(1)
-        ->and($akademik['kelasList'][0]['jenjang_label'])->toBe('SMP Boarding')
+        ->and($akademik['kpis']['ekskul_with_pembina'])->toBe(1)
+        ->and($akademik['kpis']['ekskul_with_jadwal'])->toBe(1)
+        ->and($akademik['kelasList'][0]['jenjang_label'])->toBe('SMP')
         ->and($akademik['kelasList'][0]['guru_mapel_count'])->toBe(1)
         ->and($akademik['kelasList'][0]['jadwal_count'])->toBe(1)
         ->and(collect($akademik['jadwalByHari'])->firstWhere('hari', 'senin')['jumlah'])->toBe(1);
@@ -333,6 +358,6 @@ test('bi analytics includes smp/sma boarding labels, plotting guru mapel, jadwal
     $exportRes = $this->actingAs($superadmin)->get('/bi/export');
     $exportRes->assertStatus(200);
     $csvContent = $exportRes->streamedContent();
-    expect($csvContent)->toContain('SMP Boarding')
-        ->and($csvContent)->toContain('SMA Boarding');
+    expect($csvContent)->toContain('SMP')
+        ->and($csvContent)->toContain('SMA');
 });

@@ -33,6 +33,7 @@ class SiswaResource extends JsonResource
             'alamat' => $this->alamat,
             'angkatan' => $this->angkatan,
             'status' => $this->status,
+            'is_boarding' => (bool) $this->is_boarding,
             'foto_url' => $this->foto_url,
             'jenjang_lulus_terakhir' => $this->whenLoaded('latestAlumni', fn () => $this->latestAlumni?->jenjang_lulus),
             'tahun_lulus_terakhir' => $this->whenLoaded('latestAlumni', fn () => $this->latestAlumni?->tahun_lulus),

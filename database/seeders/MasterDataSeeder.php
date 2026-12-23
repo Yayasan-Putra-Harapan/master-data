@@ -29,8 +29,18 @@ class MasterDataSeeder extends Seeder
             ]
         );
 
-        // 2. Unit Pendidikan Putra Harapan
+        // 2. Unit Pendidikan Putra Harapan (6 Jenjang: TPA s.d. SMA; status boarding melekat pada siswa)
         $unitsData = [
+            [
+                'kode_unit' => 'TPA',
+                'nama_unit' => 'TPA Putra Harapan',
+                'jenjang' => 'TPA',
+                'alamat' => 'Jl. Kompol Sumarto No. 98, Purwokerto',
+                'telepon' => '0281-635110',
+                'email' => 'tpa@putraharapan.sch.id',
+                'kepala_sekolah' => 'Ustadzah Fatimah Azzahra, S.Pd.',
+                'is_aktif' => true,
+            ],
             [
                 'kode_unit' => 'PG',
                 'nama_unit' => 'Playgroup Putra Harapan',
@@ -81,26 +91,6 @@ class MasterDataSeeder extends Seeder
                 'kepala_sekolah' => 'Dr. Tri Wulandari, M.Pd.',
                 'is_aktif' => true,
             ],
-            [
-                'kode_unit' => 'SMP-BRD',
-                'nama_unit' => 'SMP Boarding Putra Harapan',
-                'jenjang' => 'SMP_BOARDING',
-                'alamat' => 'Jl. Raya Baturraden KM 7, Purwokerto',
-                'telepon' => '0281-635116',
-                'email' => 'smpboarding@putraharapan.sch.id',
-                'kepala_sekolah' => 'Ustadz Ahmad Fauzi, Lc., M.A.',
-                'is_aktif' => true,
-            ],
-            [
-                'kode_unit' => 'SMA-BRD',
-                'nama_unit' => 'SMA Boarding Putra Harapan',
-                'jenjang' => 'SMA_BOARDING',
-                'alamat' => 'Jl. Raya Baturraden KM 7, Purwokerto',
-                'telepon' => '0281-635117',
-                'email' => 'smaboarding@putraharapan.sch.id',
-                'kepala_sekolah' => 'Ustadz Ridwan Hakim, M.Pd.I.',
-                'is_aktif' => true,
-            ],
         ];
 
         foreach ($unitsData as $data) {
@@ -118,12 +108,27 @@ class MasterDataSeeder extends Seeder
             ]);
         }
 
-        // 5. Siswa
+        // 5. Siswa (Unit SMP & SMA mencakup siswa reguler dan boarding)
         foreach ($units as $unit) {
-            Siswa::factory()->count(10)->create([
-                'unit_id' => $unit->id,
-                'orang_tua_id' => $orangTuaList->random()->id,
-            ]);
+            $isSecondary = in_array($unit->jenjang, ['SMP', 'SMA'], true);
+            $boardingCount = $isSecondary ? 4 : 0;
+            $regularCount = 10 - $boardingCount;
+
+            if ($regularCount > 0) {
+                Siswa::factory()->count($regularCount)->create([
+                    'unit_id' => $unit->id,
+                    'orang_tua_id' => $orangTuaList->random()->id,
+                    'is_boarding' => false,
+                ]);
+            }
+
+            if ($boardingCount > 0) {
+                Siswa::factory()->count($boardingCount)->create([
+                    'unit_id' => $unit->id,
+                    'orang_tua_id' => $orangTuaList->random()->id,
+                    'is_boarding' => true,
+                ]);
+            }
         }
     }
 }

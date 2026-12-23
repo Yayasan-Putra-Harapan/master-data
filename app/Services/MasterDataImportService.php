@@ -6,8 +6,10 @@ use App\Models\Alumni;
 use App\Models\Bangunan;
 use App\Models\Ekstrakurikuler;
 use App\Models\GuruMapel;
+use App\Models\JadwalPelajaran;
 use App\Models\Karyawan;
 use App\Models\Kelas;
+use App\Models\Kurikulum;
 use App\Models\MataPelajaran;
 use App\Models\OrangTua;
 use App\Models\Ruang;
@@ -107,6 +109,18 @@ class MasterDataImportService
                 $this->checkUniqueValue($nik, $existingNik, $seen['nik'], $rowNum, 'NIK', $violations);
                 $this->checkUniqueValue($nis, $existingNis, $seen['nis'], $rowNum, 'NIS', $violations);
 
+                $rawBoarding = strtolower(trim((string) ($data['is_boarding'] ?? '')));
+                $isBoarding = false;
+                if ($rawBoarding !== '') {
+                    if (in_array($rawBoarding, ['1', 'true', 'ya', 'yes', 'boarding'], true)) {
+                        $isBoarding = true;
+                    } elseif (in_array($rawBoarding, ['0', 'false', 'tidak', 'no', 'reguler'], true)) {
+                        $isBoarding = false;
+                    } else {
+                        $violations['validity'][] = "Nilai kolom is_boarding '{$data['is_boarding']}' tidak valid (gunakan 1/0 atau Ya/Tidak)";
+                    }
+                }
+
                 $validator = Validator::make([
                     'nisn' => $nisn !== '' ? $nisn : null,
                     'nik' => $nik !== '' ? $nik : null,
@@ -174,6 +188,7 @@ class MasterDataImportService
                         'tanggal_lahir' => $data['tanggal_lahir'],
                         'agama' => ($data['agama'] ?? '') !== '' ? $data['agama'] : 'Islam',
                         'unit_id' => $unit->id,
+                        'is_boarding' => $isBoarding,
                         'orang_tua_id' => $orangTuaId,
                         'no_hp' => ($data['no_hp'] ?? '') !== '' ? $data['no_hp'] : null,
                         'alamat' => $data['alamat'],
@@ -586,6 +601,9 @@ class MasterDataImportService
     public function importMataPelajaran(UploadedFile $file, bool $dryRun = false): array
     {
         $unitsCache = Unit::pluck('id', 'kode_unit')->all();
+        $kurikulumCache = \App\Models\Kurikulum::pluck('id', 'kode_kurikulum')
+            ->mapWithKeys(fn ($id, $code) => [strtoupper(trim((string) $code)) => (int) $id])
+            ->all();
         $existingCodes = array_flip(MataPelajaran::withTrashed()->pluck('kode_mapel')->map(fn ($v) => strtoupper($v))->all());
         $seen = ['kode_mapel' => []];
 
@@ -594,7 +612,7 @@ class MasterDataImportService
             ['kode_mapel', 'nama_mapel', 'kode_unit', 'kelompok', 'beban_jam'],
             'mata_pelajaran',
             $dryRun,
-            function (array $data, int $rowNum, bool $isDryRun) use ($unitsCache, $existingCodes, &$seen): array {
+            function (array $data, int $rowNum, bool $isDryRun) use ($unitsCache, $kurikulumCache, $existingCodes, &$seen): array {
                 $violations = $this->emptyViolations();
                 $kodeMapel = strtoupper($data['kode_mapel'] ?? '');
                 $kodeUnit = strtoupper($data['kode_unit'] ?? '');
@@ -612,6 +630,23 @@ class MasterDataImportService
                 $unitId = $kodeUnit !== '' ? ($unitsCache[$kodeUnit] ?? null) : null;
                 if ($kodeUnit !== '' && ! $unitId) {
                     $violations['consistency'][] = "Kode unit '{$kodeUnit}' tidak ditemukan";
+                }
+
+                $rawKurCodes = trim((string) ($data['kode_kurikulum'] ?? ''));
+                $kurikulumIds = [];
+                if ($rawKurCodes !== '') {
+                    foreach (preg_split('/[;|,]+/', $rawKurCodes) ?: [] as $code) {
+                        $normCode = strtoupper(trim($code));
+                        if ($normCode === '') {
+                            continue;
+                        }
+                        if (! isset($kurikulumCache[$normCode])) {
+                            $violations['consistency'][] = "Kode kurikulum '{$normCode}' tidak ditemukan";
+                        } else {
+                            $kurikulumIds[] = $kurikulumCache[$normCode];
+                        }
+                    }
+                    $kurikulumIds = array_values(array_unique($kurikulumIds));
                 }
 
                 $this->checkUniqueValue($kodeMapel, $existingCodes, $seen['kode_mapel'], $rowNum, 'Kode mapel', $violations);
@@ -640,7 +675,7 @@ class MasterDataImportService
                 }
 
                 if (! $isDryRun) {
-                    MataPelajaran::create([
+                    $mapel = MataPelajaran::create([
                         'kode_mapel' => $kodeMapel,
                         'nama_mapel' => $data['nama_mapel'],
                         'unit_id' => $unitId,
@@ -648,6 +683,10 @@ class MasterDataImportService
                         'beban_jam' => (int) $data['beban_jam'],
                         'keterangan' => ($data['keterangan'] ?? '') !== '' ? $data['keterangan'] : null,
                     ]);
+
+                    if (! empty($kurikulumIds)) {
+                        $mapel->kurikulum()->syncWithoutDetaching($kurikulumIds);
+                    }
                 }
 
                 return ['valid' => true];
@@ -924,15 +963,36 @@ class MasterDataImportService
     public function importEkstrakurikuler(UploadedFile $file, bool $dryRun = false): array
     {
         $unitsCache = Unit::pluck('id', 'kode_unit')->all();
+        $kurikulumCache = \App\Models\Kurikulum::all(['id', 'kode_kurikulum', 'unit_id'])
+            ->keyBy(fn ($k) => strtoupper(trim((string) $k->kode_kurikulum)));
+        $karyawanByNip = Karyawan::whereNotNull('nip')
+            ->get()
+            ->keyBy(fn ($k) => strtoupper(trim((string) $k->nip)));
+        $karyawanByNik = Karyawan::whereNotNull('nik')
+            ->get()
+            ->keyBy(fn ($k) => trim((string) $k->nik));
+        $ruangByCode = Ruang::with('bangunan')
+            ->get()
+            ->keyBy(fn ($r) => strtoupper(trim((string) $r->kode_ruang)));
         $existingCodes = array_flip(Ekstrakurikuler::withTrashed()->pluck('kode_ekskul')->map(fn ($v) => strtoupper($v))->all());
-        $seen = ['kode_ekskul' => []];
+        $conflictService = app(\App\Services\ScheduleConflictService::class);
+        $seen = ['kode_ekskul' => [], 'schedules' => []];
 
         return $this->runCsvImport(
             $file,
             ['kode_ekskul', 'nama_ekskul', 'kode_unit', 'kategori'],
             'ekstrakurikuler',
             $dryRun,
-            function (array $data, int $rowNum, bool $isDryRun) use ($unitsCache, $existingCodes, &$seen): array {
+            function (array $data, int $rowNum, bool $isDryRun) use (
+                $unitsCache,
+                $kurikulumCache,
+                $karyawanByNip,
+                $karyawanByNik,
+                $ruangByCode,
+                $existingCodes,
+                $conflictService,
+                &$seen
+            ): array {
                 $violations = $this->emptyViolations();
                 $kodeEkskul = strtoupper($data['kode_ekskul'] ?? '');
                 $kodeUnit = strtoupper($data['kode_unit'] ?? '');
@@ -940,6 +1000,13 @@ class MasterDataImportService
                 $kuota = isset($data['kuota_default']) && $data['kuota_default'] !== '' ? $data['kuota_default'] : null;
                 $rawAktif = strtolower((string) (($data['is_aktif'] ?? '') !== '' ? $data['is_aktif'] : '1'));
                 $isAktif = ! in_array($rawAktif, ['0', 'false', 'non_aktif', 'nonaktif', 'tidak'], true);
+                $rawKurikulum = trim((string) ($data['kode_kurikulum'] ?? ''));
+                $rawPembina = trim((string) ($data['nip_pembina'] ?? ''));
+                $rawRuang = strtoupper(trim((string) ($data['kode_ruang'] ?? '')));
+                $hari = ($data['hari'] ?? '') !== '' ? strtolower(trim((string) $data['hari'])) : null;
+                $jamMulai = ($data['jam_mulai'] ?? '') !== '' ? trim((string) $data['jam_mulai']) : null;
+                $jamSelesai = ($data['jam_selesai'] ?? '') !== '' ? trim((string) $data['jam_selesai']) : null;
+                $lokasi = ($data['lokasi'] ?? '') !== '' ? trim((string) $data['lokasi']) : null;
                 $identifier = $kodeEkskul !== '' ? $kodeEkskul : ($data['nama_ekskul'] ?: "Baris {$rowNum}");
 
                 $this->checkRequiredCells($data, [
@@ -954,6 +1021,59 @@ class MasterDataImportService
                     $violations['consistency'][] = "Kode unit '{$kodeUnit}' tidak ditemukan";
                 }
 
+                $syncKurMap = [];
+                if ($rawKurikulum !== '') {
+                    $tokens = array_filter(array_map('trim', preg_split('/[;|,]+/', $rawKurikulum) ?: []));
+                    foreach ($tokens as $token) {
+                        $parts = array_map('trim', explode(':', $token, 2));
+                        $kurCode = strtoupper($parts[0]);
+                        if ($kurCode === '') {
+                            continue;
+                        }
+                        $kurModel = $kurikulumCache->get($kurCode);
+                        if (! $kurModel) {
+                            $violations['consistency'][] = "Kode kurikulum '{$kurCode}' tidak ditemukan";
+                            continue;
+                        }
+                        if ($kurModel->unit_id !== null && $unitId && (int) $kurModel->unit_id !== (int) $unitId) {
+                            $violations['consistency'][] = "Kurikulum '{$kurCode}' tidak berada pada unit '{$kodeUnit}'";
+                            continue;
+                        }
+                        $isWajibFlag = $kategori === 'wajib';
+                        if (isset($parts[1]) && $parts[1] !== '') {
+                            $flag = strtolower($parts[1]);
+                            $isWajibFlag = in_array($flag, ['1', 'true', 'wajib', 'ya'], true);
+                        }
+                        $syncKurMap[$kurModel->id] = ['is_wajib' => $isWajibFlag];
+                    }
+                }
+
+                $pembinaId = null;
+                if ($rawPembina !== '') {
+                    $pembina = $karyawanByNip->get(strtoupper($rawPembina)) ?? $karyawanByNik->get($rawPembina);
+                    if (! $pembina) {
+                        $violations['consistency'][] = "Pembina dengan NIP/NIK '{$rawPembina}' tidak ditemukan";
+                    } elseif (! $pembina->is_aktif) {
+                        $violations['consistency'][] = "Pembina '{$pembina->nama}' sedang non-aktif";
+                    } elseif ($unitId && (int) $pembina->unit_id !== (int) $unitId) {
+                        $violations['consistency'][] = "Pembina '{$pembina->nama}' bukan berasal dari unit yang sama";
+                    } else {
+                        $pembinaId = $pembina->id;
+                    }
+                }
+
+                $ruangId = null;
+                if ($rawRuang !== '') {
+                    $ruang = $ruangByCode->get($rawRuang);
+                    if (! $ruang) {
+                        $violations['consistency'][] = "Kode ruang '{$rawRuang}' tidak ditemukan";
+                    } elseif ($ruang->bangunan && $unitId && (int) $ruang->bangunan->unit_id !== (int) $unitId) {
+                        $violations['consistency'][] = "Ruangan '{$rawRuang}' tidak berada pada unit pendidikan yang sama";
+                    } else {
+                        $ruangId = $ruang->id;
+                    }
+                }
+
                 $this->checkUniqueValue($kodeEkskul, $existingCodes, $seen['kode_ekskul'], $rowNum, 'Kode ekstrakurikuler', $violations);
 
                 $validator = Validator::make([
@@ -961,33 +1081,107 @@ class MasterDataImportService
                     'nama_ekskul' => $data['nama_ekskul'] !== '' ? $data['nama_ekskul'] : null,
                     'kategori' => $kategori,
                     'kuota_default' => $kuota,
+                    'hari' => $hari,
+                    'jam_mulai' => $jamMulai,
+                    'jam_selesai' => $jamSelesai,
+                    'lokasi' => $lokasi,
                 ], [
                     'kode_ekskul' => ['nullable', 'string', 'max:30'],
                     'nama_ekskul' => ['nullable', 'string', 'max:100'],
                     'kategori' => ['required', 'in:wajib,pilihan,olahraga,seni_budaya,akademik_ilmiah,keagamaan,lainnya'],
                     'kuota_default' => ['nullable', 'integer', 'between:1,500'],
+                    'hari' => ['nullable', Rule::in(JadwalPelajaran::HARI_OPTIONS)],
+                    'jam_mulai' => ['nullable', 'string', 'regex:/^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+                    'jam_selesai' => ['nullable', 'string', 'regex:/^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+                    'lokasi' => ['nullable', 'string', 'max:120'],
                 ], [
                     'kuota_default.between' => 'Kuota default harus antara 1 hingga 500 siswa',
+                    'hari.in' => 'Hari kegiatan ekstrakurikuler tidak valid',
+                    'jam_mulai.regex' => 'Format jam mulai tidak valid (gunakan HH:MM)',
+                    'jam_selesai.regex' => 'Format jam selesai tidak valid (gunakan HH:MM)',
                 ]);
 
                 $this->collectValidatorViolations($validator, $violations, [
                     'kuota_default.Between' => 'accuracy',
                 ]);
 
+                $normMulai = null;
+                $normSelesai = null;
+                if (($jamMulai && ! $jamSelesai) || (! $jamMulai && $jamSelesai)) {
+                    $violations['consistency'][] = 'Jam mulai dan jam selesai ekstrakurikuler harus diisi berpasangan';
+                } elseif ($jamMulai && $jamSelesai && ! $validator->errors()->has('jam_mulai') && ! $validator->errors()->has('jam_selesai')) {
+                    $normMulai = JadwalPelajaran::normalizeTime($jamMulai);
+                    $normSelesai = JadwalPelajaran::normalizeTime($jamSelesai);
+                    if ($normSelesai <= $normMulai) {
+                        $violations['accuracy'][] = 'Jam selesai ekstrakurikuler harus lebih besar dari jam mulai';
+                    }
+                    if (! $hari) {
+                        $violations['consistency'][] = 'Hari kegiatan wajib diisi jika jam pelaksanaan ditentukan';
+                    }
+                }
+
+                if ($isAktif && $hari && $normMulai && $normSelesai && $normSelesai > $normMulai && ! $validator->errors()->has('hari')) {
+                    $scheduleConflicts = $conflictService->validateEkstrakurikulerConflicts([
+                        'is_aktif' => true,
+                        'hari' => $hari,
+                        'jam_mulai' => $normMulai,
+                        'jam_selesai' => $normSelesai,
+                        'pembina_id' => $pembinaId,
+                        'ruang_id' => $ruangId,
+                    ]);
+                    foreach ($scheduleConflicts as $conflictMessage) {
+                        $violations['consistency'][] = $conflictMessage;
+                    }
+
+                    foreach ($seen['schedules'] as $prev) {
+                        if ($prev['hari'] !== $hari || $normMulai >= $prev['jam_selesai'] || $normSelesai <= $prev['jam_mulai']) {
+                            continue;
+                        }
+                        if ($pembinaId && $prev['pembina_id'] === $pembinaId) {
+                            $violations['consistency'][] = "Bentrok pembina di berkas CSV dengan baris {$prev['row']} ({$prev['kode']}) pada hari {$hari}";
+                        }
+                        if ($ruangId && $prev['ruang_id'] === $ruangId) {
+                            $violations['consistency'][] = "Bentrok ruangan di berkas CSV dengan baris {$prev['row']} ({$prev['kode']}) pada hari {$hari}";
+                        }
+                    }
+                }
+
                 if ($this->hasViolations($violations)) {
                     return $this->failRow($identifier, $violations);
                 }
 
+                if ($isAktif && $hari && $normMulai && $normSelesai) {
+                    $seen['schedules'][] = [
+                        'row' => $rowNum,
+                        'kode' => $kodeEkskul,
+                        'hari' => $hari,
+                        'jam_mulai' => $normMulai,
+                        'jam_selesai' => $normSelesai,
+                        'pembina_id' => $pembinaId,
+                        'ruang_id' => $ruangId,
+                    ];
+                }
+
                 if (! $isDryRun) {
-                    Ekstrakurikuler::create([
+                    $ekskul = Ekstrakurikuler::create([
                         'kode_ekskul' => $kodeEkskul,
                         'nama_ekskul' => $data['nama_ekskul'],
                         'unit_id' => $unitId,
+                        'pembina_id' => $pembinaId,
+                        'ruang_id' => $ruangId,
+                        'hari' => $hari,
+                        'jam_mulai' => $normMulai,
+                        'jam_selesai' => $normSelesai,
+                        'lokasi' => $lokasi,
                         'kategori' => $kategori,
                         'kuota_default' => $kuota !== null ? (int) $kuota : null,
                         'is_aktif' => $isAktif,
                         'deskripsi' => ($data['deskripsi'] ?? '') !== '' ? $data['deskripsi'] : null,
                     ]);
+
+                    if (! empty($syncKurMap)) {
+                        $ekskul->kurikulum()->sync($syncKurMap);
+                    }
                 }
 
                 return ['valid' => true];
@@ -1184,6 +1378,18 @@ class MasterDataImportService
                 ], $violations);
 
                 $gender = strtoupper($data['jenis_kelamin'] ?? '');
+                $rawBoarding = strtolower(trim((string) ($data['is_boarding'] ?? '')));
+                $isBoarding = false;
+                if ($rawBoarding !== '') {
+                    if (in_array($rawBoarding, ['1', 'true', 'ya', 'yes', 'boarding'], true)) {
+                        $isBoarding = true;
+                    } elseif (in_array($rawBoarding, ['0', 'false', 'tidak', 'no', 'reguler'], true)) {
+                        $isBoarding = false;
+                    } else {
+                        $violations['validity'][] = "Nilai kolom is_boarding '{$data['is_boarding']}' tidak valid (gunakan 1/0 atau Ya/Tidak)";
+                    }
+                }
+
                 $validator = Validator::make([
                     'nisn' => $nisn !== '' ? $nisn : null,
                     'nis' => ! empty($data['nis']) ? $data['nis'] : null,

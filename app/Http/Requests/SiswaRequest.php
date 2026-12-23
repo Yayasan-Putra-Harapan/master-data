@@ -64,6 +64,7 @@ class SiswaRequest extends FormRequest
             'password' => ['nullable', 'string', 'min:6'],
             'foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'hapus_foto' => ['nullable', 'boolean'],
+            'is_boarding' => ['nullable', 'boolean'],
         ];
     }
 

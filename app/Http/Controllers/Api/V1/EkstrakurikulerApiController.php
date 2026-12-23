@@ -17,7 +17,7 @@ class EkstrakurikulerApiController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $filters = $request->only(['search', 'unit_id', 'kategori', 'is_aktif']);
+        $filters = $request->only(['search', 'unit_id', 'kurikulum_id', 'tahun_ajaran_id', 'pembina_id', 'hari', 'kategori', 'is_aktif']);
         $perPage = (int) $request->input('per_page', 15);
         $data = $this->service->getPaginated($filters, $perPage);
 
@@ -28,21 +28,21 @@ class EkstrakurikulerApiController extends Controller
     {
         $item = $this->service->create($request->validated());
 
-        return (new EkstrakurikulerResource($item->load('unit')))
+        return (new EkstrakurikulerResource($item->load(['unit', 'kurikulum', 'pembina', 'ruang.bangunan'])))
             ->response()
             ->setStatusCode(201);
     }
 
     public function show(Ekstrakurikuler $ekstrakurikuler): EkstrakurikulerResource
     {
-        return new EkstrakurikulerResource($ekstrakurikuler->load('unit'));
+        return new EkstrakurikulerResource($ekstrakurikuler->load(['unit', 'kurikulum', 'pembina', 'ruang.bangunan']));
     }
 
     public function update(EkstrakurikulerRequest $request, Ekstrakurikuler $ekstrakurikuler): EkstrakurikulerResource
     {
         $updated = $this->service->update($ekstrakurikuler, $request->validated());
 
-        return new EkstrakurikulerResource($updated->load('unit'));
+        return new EkstrakurikulerResource($updated->load(['unit', 'kurikulum', 'pembina', 'ruang.bangunan']));
     }
 
     public function destroy(Ekstrakurikuler $ekstrakurikuler): JsonResponse

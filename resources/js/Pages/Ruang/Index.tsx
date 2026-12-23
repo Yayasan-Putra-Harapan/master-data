@@ -250,6 +250,7 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
                                         <SelectItem value="all">Semua Gedung</SelectItem>
                                         {bangunanList.map((b) => (
                                             <SelectItem key={b.id} value={b.id.toString()}>
+                                                {b.unit?.kode_unit ? `[${b.unit.kode_unit}] ` : ''}
                                                 {b.kode_bangunan} - {b.nama_bangunan}
                                             </SelectItem>
                                         ))}
@@ -444,6 +445,7 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
                                     <SelectContent>
                                         {bangunanList.map((b) => (
                                             <SelectItem key={b.id} value={b.id.toString()}>
+                                                {b.unit?.kode_unit ? `[${b.unit.kode_unit}] ` : ''}
                                                 {b.kode_bangunan} - {b.nama_bangunan}
                                             </SelectItem>
                                         ))}

@@ -24,14 +24,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Laravel\Sanctum\Sanctum;
 
-test('data quality evaluator audits all 15 master entities and preserves 100 percent on valid dataset', function () {
+test('data quality evaluator audits all 16 master entities and preserves 100 percent on valid dataset', function () {
     $admin = User::factory()->create(['role' => 'superadmin']);
     $unit = Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
-    $ta = TahunAjaran::factory()->create(['is_aktif' => true]);
+    $kurikulum = \App\Models\Kurikulum::create([
+        'kode_kurikulum' => 'KUMER-2026',
+        'nama_kurikulum' => 'Kurikulum Merdeka 2026',
+        'is_aktif' => true,
+    ]);
+    $ta = TahunAjaran::factory()->create(['is_aktif' => true, 'kurikulum_id' => $kurikulum->id]);
     $ortu = OrangTua::factory()->create();
     $guru = Karyawan::factory()->create(['unit_id' => $unit->id, 'role' => 'guru', 'is_aktif' => true]);
     $siswa = Siswa::factory()->create([
         'unit_id' => $unit->id,
+        'is_boarding' => true,
         'orang_tua_id' => $ortu->id,
         'tanggal_lahir' => now()->subYears(13)->format('Y-m-d'),
         'status' => 'aktif',
@@ -55,6 +61,7 @@ test('data quality evaluator audits all 15 master entities and preserves 100 per
     $bangunan = Bangunan::factory()->create(['unit_id' => $unit->id, 'jumlah_lantai' => 2]);
     $ruang = Ruang::factory()->create(['bangunan_id' => $bangunan->id, 'lantai' => 1, 'kapasitas' => 30]);
     $mapel = MataPelajaran::factory()->create(['unit_id' => $unit->id]);
+    $kurikulum->mataPelajaran()->sync([$mapel->id]);
     $gm = GuruMapel::create([
         'kelas_id' => $kelas->id,
         'mata_pelajaran_id' => $mapel->id,
@@ -75,7 +82,16 @@ test('data quality evaluator audits all 15 master entities and preserves 100 per
         'jam_selesai' => '08:20:00',
         'is_aktif' => true,
     ]);
-    Ekstrakurikuler::factory()->create(['unit_id' => $unit->id]);
+    $ekskul = Ekstrakurikuler::factory()->create([
+        'unit_id' => $unit->id,
+        'pembina_id' => $guru->id,
+        'ruang_id' => $ruang->id,
+        'hari' => 'sabtu',
+        'jam_mulai' => '15:00:00',
+        'jam_selesai' => '16:30:00',
+        'lokasi' => 'Lapangan Basket',
+    ]);
+    $ekskul->kurikulum()->sync([$kurikulum->id => ['is_wajib' => false]]);
     Vendor::factory()->create();
 
     $sdUnit = Unit::factory()->create(['kode_unit' => 'SD', 'jenjang' => 'SD']);
@@ -87,8 +103,8 @@ test('data quality evaluator audits all 15 master entities and preserves 100 per
 
     $evaluation = app(DataQualityEvaluatorService::class)->evaluateAll();
 
-    expect($evaluation['total_entities'])->toBe(15)
-        ->and($evaluation['entities'])->toHaveCount(15)
+    expect($evaluation['total_entities'])->toBe(16)
+        ->and($evaluation['entities'])->toHaveCount(16)
         ->and($evaluation['completeness']['score'])->toBe(100.0)
         ->and($evaluation['uniqueness']['score'])->toBe(100.0)
         ->and($evaluation['consistency']['score'])->toBe(100.0)
@@ -100,7 +116,7 @@ test('data quality evaluator audits all 15 master entities and preserves 100 per
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('DataQuality/Index')
-            ->has('evaluation.entities', 15)
+            ->has('evaluation.entities', 16)
             ->where('evaluation.summary', 100)
         );
 });
@@ -363,6 +379,47 @@ test('non-csv entities enforce pre-validation via api and achieve 100 percent po
         'hari' => 'senin',
         'jam_mulai' => '07:00',
         'jam_selesai' => '08:20',
+    ])->assertStatus(201);
+
+    // 5. Kurikulum & Ekstrakurikuler API pre-validation
+    $this->postJson('/api/v1/kurikulum', [
+        'kode_kurikulum' => '',
+        'nama_kurikulum' => 'Kurikulum Tanpa Kode',
+    ])->assertStatus(422);
+
+    $kurRes = $this->postJson('/api/v1/kurikulum', [
+        'kode_kurikulum' => 'KUMER-API',
+        'nama_kurikulum' => 'Kurikulum Merdeka API',
+        'is_aktif' => true,
+        'mata_pelajaran_ids' => [$mapel->id],
+    ])->assertStatus(201);
+    expect($kurRes->json('data.kode_kurikulum'))->toBe('KUMER-API');
+
+    $this->postJson('/api/v1/ekstrakurikuler', [
+        'kode_ekskul' => 'PRM-ERR',
+        'nama_ekskul' => 'Pramuka Error Jam',
+        'unit_id' => $unitId,
+        'kategori' => 'wajib',
+        'hari' => 'jumat',
+        'jam_mulai' => '16:30',
+        'jam_selesai' => '15:00',
+    ])->assertStatus(422);
+
+    $kurId = $kurRes->json('data.id');
+
+    $this->postJson('/api/v1/ekstrakurikuler', [
+        'kode_ekskul' => 'PRM-API',
+        'nama_ekskul' => 'Pramuka Wajib API',
+        'unit_id' => $unitId,
+        'kurikulum_ids' => [$kurId],
+        'wajib_kurikulum_ids' => [$kurId],
+        'pembina_id' => $guru->id,
+        'hari' => 'jumat',
+        'jam_mulai' => '15:00',
+        'jam_selesai' => '16:30',
+        'lokasi' => 'Lapangan Utama',
+        'kategori' => 'wajib',
+        'is_aktif' => true,
     ])->assertStatus(201);
 
     $eval = app(DataQualityEvaluatorService::class)->evaluateAll();

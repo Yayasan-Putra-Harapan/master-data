@@ -136,18 +136,23 @@ export default function SiswaCetak({ siswa }: Props) {
                                     <td className="py-1.5 font-medium">{siswa.unit?.nama_unit} ({siswa.unit?.jenjang})</td>
                                 </tr>
                                 <tr className="border-b border-neutral-100">
-                                    <td className="py-1.5 text-neutral-600">10. Tahun Angkatan Masuk</td>
+                                    <td className="py-1.5 text-neutral-600">10. Program Asrama / Boarding</td>
+                                    <td className="py-1.5">:</td>
+                                    <td className="py-1.5 font-medium">{siswa.is_boarding ? 'Boarding (Asrama)' : 'Reguler'}</td>
+                                </tr>
+                                <tr className="border-b border-neutral-100">
+                                    <td className="py-1.5 text-neutral-600">11. Tahun Angkatan Masuk</td>
                                     <td className="py-1.5">:</td>
                                     <td className="py-1.5">{siswa.angkatan}</td>
                                 </tr>
                                 <tr className="border-b border-neutral-100">
-                                    <td className="py-1.5 text-neutral-600">11. Status Keaktifan</td>
+                                    <td className="py-1.5 text-neutral-600">12. Status Keaktifan</td>
                                     <td className="py-1.5">:</td>
                                     <td className="py-1.5 uppercase font-semibold">{siswa.status}</td>
                                 </tr>
                                 {activeEnrollment && (
                                     <tr className="border-b border-neutral-100">
-                                        <td className="py-1.5 text-neutral-600">12. Rombongan Belajar Saat Ini</td>
+                                        <td className="py-1.5 text-neutral-600">13. Rombongan Belajar Saat Ini</td>
                                         <td className="py-1.5">:</td>
                                         <td className="py-1.5 font-medium">
                                             {activeEnrollment.kelas?.nama_kelas} ({activeEnrollment.tahun_ajaran?.nama})

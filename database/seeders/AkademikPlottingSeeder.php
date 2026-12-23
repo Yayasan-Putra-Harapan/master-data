@@ -38,13 +38,55 @@ class AkademikPlottingSeeder extends Seeder
         ['jam_ke' => 5, 'jam_mulai' => '13:15:00', 'jam_selesai' => '14:35:00'],
     ];
 
-    private const TEACHER_TEMPLATES = [
-        ['nama' => 'Rahmat Hidayat, S.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Pendidikan'],
-        ['nama' => 'Siti Maryam, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Pendidikan'],
-        ['nama' => 'Ahmad Fauzan, M.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S2 Pendidikan'],
-        ['nama' => 'Nurul Azizah, S.Pd.I.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Pendidikan Agama'],
-        ['nama' => 'Hendra Wijaya, S.Si.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Sains'],
-        ['nama' => 'Dewi Kartika, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Pendidikan'],
+    private const TEACHER_TEMPLATES_BY_JENJANG = [
+        'TPA' => [
+            ['nama' => 'Budi Santoso, S.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Pendidikan'],
+            ['nama' => 'Aisyah Rahma, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 PAUD'],
+            ['nama' => 'Fajar Pratama, S.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Pendidikan'],
+            ['nama' => 'Lestari Putri, S.Pd.I.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Pendidikan Agama'],
+            ['nama' => 'Rizky Maulana, S.Psi.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Psikologi'],
+            ['nama' => 'Nadia Permata, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Pendidikan'],
+        ],
+        'PG' => [
+            ['nama' => 'Dimas Saputra, S.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Pendidikan'],
+            ['nama' => 'Fitria Handayani, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 PAUD'],
+            ['nama' => 'Arif Nugroho, S.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Pendidikan'],
+            ['nama' => 'Salma Khairunnisa, S.Pd.I.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Pendidikan Agama'],
+            ['nama' => 'Galih Prakoso, S.Sn.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Seni'],
+            ['nama' => 'Wulan Sari, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 PAUD'],
+        ],
+        'TK' => [
+            ['nama' => 'Ilham Setiawan, S.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Pendidikan'],
+            ['nama' => 'Ratna Kusuma, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 PAUD'],
+            ['nama' => 'Bagas Wibowo, S.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Pendidikan'],
+            ['nama' => 'Hana Maharani, S.Pd.I.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Pendidikan Agama'],
+            ['nama' => 'Taufik Hidayat, S.Or.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Olahraga'],
+            ['nama' => 'Melati Anggraini, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 PAUD'],
+        ],
+        'SD' => [
+            ['nama' => 'Rahmat Hidayat, S.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 PGSD'],
+            ['nama' => 'Siti Maryam, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 PGSD'],
+            ['nama' => 'Ahmad Fauzan, M.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S2 Pendidikan Dasar'],
+            ['nama' => 'Nurul Azizah, S.Pd.I.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Pendidikan Agama'],
+            ['nama' => 'Hendra Wijaya, S.Si.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Sains'],
+            ['nama' => 'Dewi Kartika, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Bahasa Inggris'],
+        ],
+        'SMP' => [
+            ['nama' => 'Agus Salim, M.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S2 Pendidikan Matematika'],
+            ['nama' => 'Indah Puspita, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Bahasa Indonesia'],
+            ['nama' => 'Eko Prasetyo, S.Si.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Fisika'],
+            ['nama' => 'Nisa Fadilah, S.Pd.I.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Pendidikan Agama'],
+            ['nama' => 'Dodi Kurniawan, S.Kom.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S1 Informatika'],
+            ['nama' => 'Rina Oktaviani, S.Pd.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S1 Pendidikan IPS'],
+        ],
+        'SMA' => [
+            ['nama' => 'Dr. Bambang Hermanto, M.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S3 Manajemen Pendidikan'],
+            ['nama' => 'Yuniarti Larasati, M.Si.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S2 Kimia'],
+            ['nama' => 'Wahyu Ramadhan, M.Pd.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S2 Bahasa Inggris'],
+            ['nama' => 'Khadijah Amalia, M.Ag.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S2 Studi Islam'],
+            ['nama' => 'Reza Firmansyah, M.Kom.', 'jenis_kelamin' => 'L', 'pendidikan' => 'S2 Ilmu Komputer'],
+            ['nama' => 'Kartini Puspitasari, M.E.', 'jenis_kelamin' => 'P', 'pendidikan' => 'S2 Ekonomi'],
+        ],
     ];
 
     /** @var array<string, list<array{jam_mulai: string, jam_selesai: string, kelas_id: int, guru_id: int, ruang_id: ?int}>> */
@@ -241,8 +283,8 @@ class AkademikPlottingSeeder extends Seeder
             'PG' => 4,
             'TK' => 5,
             'SD' => min(13, max(7, (int) $kelas->tingkat + 6)),
-            'SMP', 'SMP_BOARDING' => min(16, max(12, (int) $kelas->tingkat + 6)),
-            'SMA', 'SMA_BOARDING' => min(18, max(15, (int) $kelas->tingkat + 6)),
+            'SMP' => min(16, max(12, (int) $kelas->tingkat + 6)),
+            'SMA' => min(18, max(15, (int) $kelas->tingkat + 6)),
             default => 10,
         };
 
@@ -280,10 +322,14 @@ class AkademikPlottingSeeder extends Seeder
             ->get();
 
         $kodeLower = strtolower((string) preg_replace('/[^a-zA-Z0-9]/', '', $unit->kode_unit));
+        $unitKey = strtoupper((string) ($unit->jenjang ?: $unit->kode_unit));
+        $fallbackGroups = array_values(self::TEACHER_TEMPLATES_BY_JENJANG);
+        $templates = self::TEACHER_TEMPLATES_BY_JENJANG[$unitKey]
+            ?? $fallbackGroups[((int) $unit->id) % count($fallbackGroups)];
         $slot = 1;
 
         while ($teachers->count() < $minTeachers) {
-            $template = self::TEACHER_TEMPLATES[($slot - 1) % count(self::TEACHER_TEMPLATES)];
+            $template = $templates[($slot - 1) % count($templates)];
 
             $nik = $this->nextUniqueNumericValue(
                 fn ($s) => '330297' . sprintf('%04d%06d', $unit->id % 10000, $s),
@@ -340,9 +386,20 @@ class AkademikPlottingSeeder extends Seeder
      */
     protected function seedGuruMapel(Unit $unit, TahunAjaran $activeTA, Collection $classes, Collection $teachers): array
     {
-        $subjects = MataPelajaran::where('unit_id', $unit->id)
-            ->orderBy('id')
-            ->get();
+        $activeKurikulumId = $activeTA->resolveKurikulumIdForUnit($unit->id);
+
+        $subjectsQuery = MataPelajaran::where('unit_id', $unit->id);
+        if ($activeKurikulumId) {
+            $kurikulumSubjects = (clone $subjectsQuery)
+                ->whereHas('kurikulum', fn ($q) => $q->where('kurikulum.id', $activeKurikulumId))
+                ->orderBy('id')
+                ->get();
+            $subjects = $kurikulumSubjects->isNotEmpty()
+                ? $kurikulumSubjects
+                : (clone $subjectsQuery)->orderBy('id')->get();
+        } else {
+            $subjects = $subjectsQuery->orderBy('id')->get();
+        }
 
         if ($subjects->isEmpty() || $teachers->isEmpty()) {
             return [];

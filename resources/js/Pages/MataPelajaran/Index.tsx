@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { MataPelajaran, PaginatedData } from '@/types';
+import { Kurikulum, MataPelajaran, PaginatedData } from '@/types';
 import Pagination from '@/Components/Pagination';
 import CsvImportModal from '@/Components/CsvImportModal';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
     Table,
@@ -55,18 +56,21 @@ import {
 interface Props {
     mataPelajaran: PaginatedData<MataPelajaran>;
     units: { id: number; kode_unit: string; nama_unit: string }[];
+    kurikulumList: Pick<Kurikulum, 'id' | 'kode_kurikulum' | 'nama_kurikulum' | 'is_aktif'>[];
     filters: {
         search?: string;
         unit_id?: string;
         kelompok?: string;
+        kurikulum_id?: string;
         per_page?: string;
     };
 }
 
-export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Props) {
+export default function MataPelajaranIndex({ mataPelajaran, units, kurikulumList, filters }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [unitFilter, setUnitFilter] = useState(filters.unit_id || 'all');
     const [kelompokFilter, setKelompokFilter] = useState(filters.kelompok || 'all');
+    const [kurikulumFilter, setKurikulumFilter] = useState(filters.kurikulum_id || 'all');
     const [perPage, setPerPage] = useState(filters.per_page || '10');
 
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -96,6 +100,7 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
         kelompok: 'wajib' as MataPelajaran['kelompok'],
         beban_jam: 2,
         keterangan: '',
+        kurikulum_ids: [] as number[],
     });
 
     const applyFilter = (params: Record<string, string | undefined>) => {
@@ -105,11 +110,21 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
                 search: search || undefined,
                 unit_id: unitFilter !== 'all' ? unitFilter : undefined,
                 kelompok: kelompokFilter !== 'all' ? kelompokFilter : undefined,
+                kurikulum_id: kurikulumFilter !== 'all' ? kurikulumFilter : undefined,
                 per_page: perPage !== '10' ? perPage : undefined,
                 ...params,
             },
             { preserveState: true, preserveScroll: true, replace: true }
         );
+    };
+
+    const toggleKurikulum = (kurId: number, checked: boolean) => {
+        setData((prev) => ({
+            ...prev,
+            kurikulum_ids: checked
+                ? Array.from(new Set([...prev.kurikulum_ids, kurId]))
+                : prev.kurikulum_ids.filter((id) => id !== kurId),
+        }));
     };
 
     const openCreateModal = () => {
@@ -129,6 +144,7 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
             kelompok: item.kelompok,
             beban_jam: item.beban_jam,
             keterangan: item.keterangan || '',
+            kurikulum_ids: item.kurikulum ? item.kurikulum.map((k) => k.id) : [],
         });
         setIsFormOpen(true);
     };
@@ -161,6 +177,7 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
         if (search) queryParams.append('search', search);
         if (unitFilter !== 'all') queryParams.append('unit_id', unitFilter);
         if (kelompokFilter !== 'all') queryParams.append('kelompok', kelompokFilter);
+        if (kurikulumFilter !== 'all') queryParams.append('kurikulum_id', kurikulumFilter);
 
         window.location.href = `${route('mata-pelajaran.export')}?${queryParams.toString()}`;
     };
@@ -281,6 +298,28 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
                                 </Select>
                             </div>
 
+                            <div className="w-full sm:w-44">
+                                <Select
+                                    value={kurikulumFilter}
+                                    onValueChange={(val) => {
+                                        setKurikulumFilter(val);
+                                        applyFilter({ kurikulum_id: val !== 'all' ? val : undefined });
+                                    }}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Filter Kurikulum" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Semua Kurikulum</SelectItem>
+                                        {kurikulumList.map((k) => (
+                                            <SelectItem key={k.id} value={k.id.toString()}>
+                                                {k.kode_kurikulum}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
                             <div className="w-full sm:w-32">
                                 <Select
                                     value={perPage}
@@ -312,6 +351,7 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
                                         <TableHead>Unit</TableHead>
                                         <TableHead>Kelompok</TableHead>
                                         <TableHead className="text-center">Beban Jam</TableHead>
+                                        <TableHead>Kurikulum</TableHead>
                                         <TableHead>Keterangan</TableHead>
                                         <TableHead className="text-right">Aksi</TableHead>
                                     </TableRow>
@@ -319,7 +359,7 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
                                 <TableBody>
                                     {mataPelajaran.data.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                                            <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                                                 Tidak ada data mata pelajaran ditemukan.
                                             </TableCell>
                                         </TableRow>
@@ -340,6 +380,19 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
                                                 <TableCell>{getKelompokBadge(item.kelompok)}</TableCell>
                                                 <TableCell className="text-center font-medium">
                                                     {item.beban_jam} JP / Minggu
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {item.kurikulum && item.kurikulum.length > 0 ? (
+                                                            item.kurikulum.map((k) => (
+                                                                <Badge key={k.id} variant="secondary" className="font-mono text-[10px]">
+                                                                    {k.kode_kurikulum}
+                                                                </Badge>
+                                                            ))
+                                                        ) : (
+                                                            <span className="text-xs text-muted-foreground">-</span>
+                                                        )}
+                                                    </div>
                                                 </TableCell>
                                                 <TableCell className="text-xs text-muted-foreground">
                                                     {item.keterangan || '-'}
@@ -495,6 +548,34 @@ export default function MataPelajaranIndex({ mataPelajaran, units, filters }: Pr
                                 onChange={(e) => setData('keterangan', e.target.value)}
                             />
                         </div>
+
+                        {kurikulumList.length > 0 && (
+                            <div className="space-y-2">
+                                <Label>Termasuk dalam Kurikulum</Label>
+                                <div className="relative rounded-md border p-2.5 max-h-32 overflow-y-auto overflow-x-hidden space-y-1.5 bg-muted/20">
+                                    {kurikulumList.map((k) => {
+                                        const checked = data.kurikulum_ids.includes(k.id);
+                                        return (
+                                            <label
+                                                key={k.id}
+                                                className="relative flex items-center gap-2 text-xs cursor-pointer select-none overflow-hidden"
+                                            >
+                                                <Checkbox
+                                                    checked={checked}
+                                                    onCheckedChange={(val) => toggleKurikulum(k.id, val === true)}
+                                                />
+                                                <span className="font-mono text-[11px] text-muted-foreground">
+                                                    {k.kode_kurikulum}
+                                                </span>
+                                                <span className="font-medium text-foreground">
+                                                    {k.nama_kurikulum}
+                                                </span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
 
                         <DialogFooter className="pt-2">
                             <Button

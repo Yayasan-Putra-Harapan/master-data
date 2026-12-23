@@ -221,8 +221,6 @@ export default function UnitsIndex({ units, filters, isOperator = false }: Props
                                         <SelectItem value="SD">SD</SelectItem>
                                         <SelectItem value="SMP">SMP</SelectItem>
                                         <SelectItem value="SMA">SMA</SelectItem>
-                                        <SelectItem value="SMP_BOARDING">SMP Boarding</SelectItem>
-                                        <SelectItem value="SMA_BOARDING">SMA Boarding</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -364,8 +362,6 @@ export default function UnitsIndex({ units, filters, isOperator = false }: Props
                                         <SelectItem value="SD">SD</SelectItem>
                                         <SelectItem value="SMP">SMP</SelectItem>
                                         <SelectItem value="SMA">SMA</SelectItem>
-                                        <SelectItem value="SMP_BOARDING">SMP Boarding</SelectItem>
-                                        <SelectItem value="SMA_BOARDING">SMA Boarding</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 {errors.jenjang && (

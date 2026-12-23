@@ -68,7 +68,7 @@ class GuruMapelService
     {
         $errors = [];
 
-        $kelas = !empty($data['kelas_id']) ? Kelas::find((int) $data['kelas_id']) : null;
+        $kelas = !empty($data['kelas_id']) ? Kelas::with('tahunAjaran')->find((int) $data['kelas_id']) : null;
         $mapel = !empty($data['mata_pelajaran_id']) ? MataPelajaran::find((int) $data['mata_pelajaran_id']) : null;
         $guru = !empty($data['guru_id']) ? Karyawan::find((int) $data['guru_id']) : null;
 
@@ -78,6 +78,11 @@ class GuruMapelService
 
         if ((int) $mapel->unit_id !== (int) $kelas->unit_id) {
             $errors['mata_pelajaran_id'] = 'Mata pelajaran harus berasal dari unit yang sama dengan kelas.';
+        } else {
+            $activeKurikulum = $kelas->tahunAjaran?->resolveKurikulumForUnit((int) $kelas->unit_id);
+            if ($activeKurikulum && !$mapel->kurikulum()->where('kurikulum.id', $activeKurikulum->id)->exists()) {
+                $errors['mata_pelajaran_id'] = "Mata pelajaran ini tidak terdaftar pada {$activeKurikulum->nama_kurikulum} untuk unit kelas terkait.";
+            }
         }
 
         if (!$guru->hasRole('guru')) {

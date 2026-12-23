@@ -29,6 +29,9 @@ class MasterDataExportService
         if (!empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
+        if (isset($filters['is_boarding']) && $filters['is_boarding'] !== '') {
+            $query->where('is_boarding', filter_var($filters['is_boarding'], FILTER_VALIDATE_BOOLEAN));
+        }
         if (!empty($filters['search'])) {
             $s = $filters['search'];
             $query->where(function ($q) use ($s) {
@@ -45,7 +48,7 @@ class MasterDataExportService
 
             fputcsv($out, [
                 'ID', 'NISN', 'NIS', 'NIK', 'Nama Lengkap', 'Gender',
-                'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Kode Unit', 'Unit Sekolah',
+                'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Kode Unit', 'Unit Sekolah', 'Boarding',
                 'Nama Wali', 'Kontak Wali', 'No HP Siswa', 'Alamat', 'Angkatan', 'Status'
             ]);
 
@@ -64,6 +67,7 @@ class MasterDataExportService
                         $s->agama ?: '',
                         $s->unit?->kode_unit ?: '',
                         $s->unit?->nama_unit ?: '',
+                        $s->is_boarding ? 'Ya' : 'Tidak',
                         $wali,
                         $s->orangTua?->telepon ?: '',
                         $s->no_hp ?: '',
@@ -88,11 +92,11 @@ class MasterDataExportService
             fputs($out, "\xEF\xBB\xBF");
             fputcsv($out, [
                 'nisn', 'nis', 'nik', 'nama_lengkap', 'nama_panggilan', 'jenis_kelamin',
-                'tempat_lahir', 'tanggal_lahir', 'agama', 'kode_unit', 'no_hp', 'alamat', 'angkatan', 'status'
+                'tempat_lahir', 'tanggal_lahir', 'agama', 'kode_unit', 'is_boarding', 'no_hp', 'alamat', 'angkatan', 'status'
             ]);
             fputcsv($out, [
                 '0098765432', '20250001', '3302010101150001', 'Ahmad Dani Pratama', 'Ahmad', 'L',
-                'Purwokerto', '2015-05-12', 'Islam', 'SD', '081234567890', 'Jl. Merdeka No. 10, Purwokerto', '2025', 'aktif'
+                'Purwokerto', '2015-05-12', 'Islam', 'SD', '0', '081234567890', 'Jl. Merdeka No. 10, Purwokerto', '2025', 'aktif'
             ]);
             fclose($out);
         }, 'template-impor-siswa.csv', [
@@ -369,10 +373,13 @@ class MasterDataExportService
     // ================= MATA PELAJARAN =================
     public function exportMataPelajaran(array $filters = []): StreamedResponse
     {
-        $query = MataPelajaran::query()->with('unit');
+        $query = MataPelajaran::query()->with(['unit', 'kurikulum:id,kode_kurikulum']);
 
         if (!empty($filters['unit_id'])) {
             $query->where('unit_id', $filters['unit_id']);
+        }
+        if (!empty($filters['kurikulum_id'])) {
+            $query->whereHas('kurikulum', fn ($q) => $q->where('kurikulum.id', $filters['kurikulum_id']));
         }
         if (!empty($filters['kelompok'])) {
             $query->where('kelompok', $filters['kelompok']);
@@ -393,7 +400,7 @@ class MasterDataExportService
 
             fputcsv($out, [
                 'ID', 'Kode Mapel', 'Nama Mata Pelajaran', 'Kode Unit', 'Unit Sekolah',
-                'Kelompok', 'Beban Jam (JP)', 'Keterangan'
+                'Kelompok', 'Beban Jam (JP)', 'Kurikulum', 'Keterangan'
             ]);
 
             $query->chunk(500, function ($rows) use ($out) {
@@ -406,6 +413,7 @@ class MasterDataExportService
                         $m->unit?->nama_unit ?: '',
                         $m->kelompok,
                         $m->beban_jam,
+                        $m->kurikulum->pluck('kode_kurikulum')->implode('; '),
                         $m->keterangan ?: '',
                     ]);
                 }
@@ -423,10 +431,10 @@ class MasterDataExportService
             $out = fopen('php://output', 'w');
             fputs($out, "\xEF\xBB\xBF");
             fputcsv($out, [
-                'kode_mapel', 'nama_mapel', 'kode_unit', 'kelompok', 'beban_jam', 'keterangan'
+                'kode_mapel', 'nama_mapel', 'kode_unit', 'kelompok', 'beban_jam', 'kode_kurikulum', 'keterangan'
             ]);
             fputcsv($out, [
-                'ROB-SMP', 'Robotika & Kecerdasan Buatan', 'SMP', 'ekstrakurikuler', '2', 'Kurikulum Tambahan'
+                'ROB-SMP', 'Robotika & Kecerdasan Buatan', 'SMP', 'ekstrakurikuler', '2', 'KUMER-2026', 'Kurikulum Tambahan'
             ]);
             fclose($out);
         }, 'template-impor-mata-pelajaran.csv', [
@@ -653,10 +661,23 @@ class MasterDataExportService
     // ================= EKSTRAKURIKULER =================
     public function exportEkstrakurikuler(array $filters = []): StreamedResponse
     {
-        $query = Ekstrakurikuler::query()->with('unit');
+        $query = Ekstrakurikuler::query()->with(['unit', 'kurikulum:id,kode_kurikulum,nama_kurikulum', 'pembina', 'ruang']);
 
         if (!empty($filters['unit_id'])) {
             $query->where('unit_id', $filters['unit_id']);
+        }
+        if (!empty($filters['kurikulum_id'])) {
+            $kurId = (int) $filters['kurikulum_id'];
+            $query->whereHas('kurikulum', fn ($q) => $q->where('kurikulum.id', $kurId));
+        } elseif (!empty($filters['tahun_ajaran_id'])) {
+            $taId = (int) $filters['tahun_ajaran_id'];
+            $query->whereHas('kurikulum.tahunAjaran', fn ($q) => $q->where('tahun_ajaran.id', $taId));
+        }
+        if (!empty($filters['pembina_id'])) {
+            $query->where('pembina_id', $filters['pembina_id']);
+        }
+        if (!empty($filters['hari'])) {
+            $query->where('hari', strtolower((string) $filters['hari']));
         }
         if (!empty($filters['kategori'])) {
             $query->where('kategori', $filters['kategori']);
@@ -668,7 +689,8 @@ class MasterDataExportService
             $s = $filters['search'];
             $query->where(function ($q) use ($s) {
                 $q->where('nama_ekskul', 'like', "%{$s}%")
-                  ->orWhere('kode_ekskul', 'like', "%{$s}%");
+                  ->orWhere('kode_ekskul', 'like', "%{$s}%")
+                  ->orWhere('lokasi', 'like', "%{$s}%");
             });
         }
 
@@ -680,17 +702,29 @@ class MasterDataExportService
 
             fputcsv($out, [
                 'ID', 'Kode Ekskul', 'Nama Ekstrakurikuler', 'Kode Unit', 'Unit Sekolah',
-                'Kategori', 'Kuota Default', 'Status', 'Deskripsi'
+                'Kurikulum', 'Pembina', 'Hari', 'Jam Mulai', 'Jam Selesai',
+                'Ruang', 'Lokasi', 'Kategori', 'Kuota Default', 'Status', 'Deskripsi'
             ]);
 
             $query->chunk(500, function ($rows) use ($out) {
                 foreach ($rows as $e) {
+                    $kurikulumLabel = $e->kurikulum
+                        ->map(fn ($k) => $k->kode_kurikulum . ($k->pivot?->is_wajib ? ':wajib' : ':pilihan'))
+                        ->implode('; ');
+
                     fputcsv($out, [
                         $e->id,
                         $e->kode_ekskul,
                         $e->nama_ekskul,
                         $e->unit?->kode_unit ?: '',
                         $e->unit?->nama_unit ?: '',
+                        $kurikulumLabel,
+                        $e->pembina?->nama ?: '',
+                        $e->hari ? (JadwalPelajaran::HARI_LABELS[$e->hari] ?? ucfirst($e->hari)) : '',
+                        JadwalPelajaran::formatTimeShort($e->jam_mulai) ?: '',
+                        JadwalPelajaran::formatTimeShort($e->jam_selesai) ?: '',
+                        $e->ruang?->nama_ruang ?: '',
+                        $e->lokasi ?: '',
                         $e->kategori,
                         $e->kuota_default ?? '',
                         $e->is_aktif ? 'aktif' : 'non_aktif',
@@ -711,10 +745,14 @@ class MasterDataExportService
             $out = fopen('php://output', 'w');
             fputs($out, "\xEF\xBB\xBF");
             fputcsv($out, [
-                'kode_ekskul', 'nama_ekskul', 'kode_unit', 'kategori', 'kuota_default', 'is_aktif', 'deskripsi'
+                'kode_ekskul', 'nama_ekskul', 'kode_unit', 'kode_kurikulum', 'nip_pembina',
+                'hari', 'jam_mulai', 'jam_selesai', 'kode_ruang', 'lokasi',
+                'kategori', 'kuota_default', 'is_aktif', 'deskripsi'
             ]);
             fputcsv($out, [
-                'PRM-SD', 'Pramuka Penggalang', 'SD', 'wajib', '40', '1', 'Kegiatan kepramukaan wajib siswa'
+                'PRM-SD', 'Pramuka Penggalang', 'SD', 'K13-2013:wajib; KUMER-2026:pilihan', '',
+                'jumat', '15:00', '16:30', '', 'Lapangan Utama Sekolah',
+                'wajib', '40', '1', 'Kegiatan kepramukaan siswa'
             ]);
             fclose($out);
         }, 'template-impor-ekstrakurikuler.csv', [

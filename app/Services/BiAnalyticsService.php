@@ -9,6 +9,7 @@ use App\Models\GuruMapel;
 use App\Models\JadwalPelajaran;
 use App\Models\Karyawan;
 use App\Models\Kelas;
+use App\Models\Kurikulum;
 use App\Models\MataPelajaran;
 use App\Models\Ruang;
 use App\Models\Siswa;
@@ -119,6 +120,8 @@ class BiAnalyticsService
         $siswaBase = $this->siswaQuery($scope);
         $totalSiswa = (clone $siswaBase)->count();
         $siswaAktif = (clone $siswaBase)->where('status', 'aktif')->count();
+        $siswaBoarding = (clone $siswaBase)->where('is_boarding', true)->count();
+        $siswaReguler = max(0, $totalSiswa - $siswaBoarding);
 
         $karyawanBase = $this->karyawanQuery($scope);
         $totalKaryawan = (clone $karyawanBase)->count();
@@ -179,6 +182,11 @@ class BiAnalyticsService
             ->values()
             ->all();
 
+        $boardingDistribution = [
+            ['name' => 'Reguler', 'value' => $siswaReguler],
+            ['name' => 'Boarding (Asrama)', 'value' => $siswaBoarding],
+        ];
+
         $ratioDivisor = $pendidikCount > 0 ? $pendidikCount : $totalKaryawan;
 
         return [
@@ -186,6 +194,8 @@ class BiAnalyticsService
             'kpis' => [
                 'total_siswa' => $totalSiswa,
                 'siswa_aktif' => $siswaAktif,
+                'siswa_boarding' => $siswaBoarding,
+                'siswa_reguler' => $siswaReguler,
                 'total_karyawan' => $totalKaryawan,
                 'pendidik_count' => $pendidikCount,
                 'teacher_ratio' => $ratioDivisor > 0 ? '1 : '.round($totalSiswa / $ratioDivisor) : '0 : 0',
@@ -197,6 +207,7 @@ class BiAnalyticsService
                     : 0.0,
                 'total_bangunan' => $totalBangunan,
                 'total_ruang' => $totalRuang,
+                'total_kurikulum' => Kurikulum::count(),
                 'total_guru_mapel' => $totalGuruMapel,
                 'total_jadwal' => $totalJadwal,
                 'total_ekskul' => $totalEkskul,
@@ -206,6 +217,7 @@ class BiAnalyticsService
             'angkatanTrend' => $angkatanTrend,
             'genderDistribution' => $genderDistribution,
             'statusDistribution' => $statusDistribution,
+            'boardingDistribution' => $boardingDistribution,
         ];
     }
 
@@ -227,9 +239,15 @@ class BiAnalyticsService
         $totalMapel = (clone $mapelBase)->count();
         $totalGuruMapel = $this->guruMapelQuery($scope)->count();
         $totalJadwal = $this->jadwalQuery($scope)->count();
-        $totalEkskul = $this->ekskulQuery($scope)->count();
+        $ekskulBase = $this->ekskulQuery($scope);
+        $totalEkskul = (clone $ekskulBase)->count();
+        $ekskulWithPembina = (clone $ekskulBase)->whereNotNull('pembina_id')->count();
+        $ekskulWithJadwal = (clone $ekskulBase)->whereNotNull('hari')->whereNotNull('jam_mulai')->count();
 
-        $activeTa = TahunAjaran::query()->where('is_aktif', true)->first(['id', 'nama', 'semester']);
+        $activeTa = TahunAjaran::with('kurikulum:id,kode_kurikulum,nama_kurikulum')
+            ->where('is_aktif', true)
+            ->first(['id', 'nama', 'semester', 'kurikulum_id']);
+        $totalKurikulum = Kurikulum::where('is_aktif', true)->count();
 
         $unitDistribution = $this->buildUnitDistribution($scope);
 
@@ -311,9 +329,13 @@ class BiAnalyticsService
                 'avg_kapasitas' => $totalKelas > 0 ? (int) round($totalKapasitas / $totalKelas) : 0,
                 'okupansi_persen' => $totalKapasitas > 0 ? round(($totalTerisi / $totalKapasitas) * 100, 1) : 0.0,
                 'total_mapel' => $totalMapel,
+                'total_kurikulum' => $totalKurikulum,
+                'active_kurikulum' => $activeTa?->kurikulum ? "{$activeTa->kurikulum->kode_kurikulum} — {$activeTa->kurikulum->nama_kurikulum}" : '-',
                 'total_guru_mapel' => $totalGuruMapel,
                 'total_jadwal' => $totalJadwal,
                 'total_ekskul' => $totalEkskul,
+                'ekskul_with_pembina' => $ekskulWithPembina,
+                'ekskul_with_jadwal' => $ekskulWithJadwal,
                 'active_tahun_ajaran' => $activeTa ? "{$activeTa->nama} ({$activeTa->semester})" : '-',
             ],
             'kelasByUnit' => $unitDistribution,
@@ -671,9 +693,49 @@ class BiAnalyticsService
 
     private function ekskulQuery(array $scope): Builder
     {
-        return Ekstrakurikuler::query()
+        $query = Ekstrakurikuler::query()
             ->where('is_aktif', true)
             ->when($scope['unit_id'], fn (Builder $q) => $q->where('unit_id', $scope['unit_id']));
+
+        if ($scope['tahun_ajaran_id']) {
+            $ta = TahunAjaran::with('unitKurikulum')->find($scope['tahun_ajaran_id']);
+            if ($ta) {
+                if ($scope['unit_id']) {
+                    $kurId = $ta->resolveKurikulumIdForUnit((int) $scope['unit_id']);
+                    if ($kurId) {
+                        $query->where(function (Builder $sub) use ($kurId) {
+                            $sub->whereHas('kurikulum', fn (Builder $kq) => $kq->where('kurikulum.id', $kurId))
+                                ->orWhereDoesntHave('kurikulum');
+                        });
+                    }
+                } else {
+                    $overrideByUnit = $ta->unitKurikulum->pluck('kurikulum_id', 'unit_id');
+                    $defaultKurId = $ta->kurikulum_id ? (int) $ta->kurikulum_id : null;
+
+                    $query->where(function (Builder $outer) use ($overrideByUnit, $defaultKurId) {
+                        $outer->whereDoesntHave('kurikulum');
+
+                        foreach ($overrideByUnit as $uId => $kurId) {
+                            $outer->orWhere(function (Builder $q) use ($uId, $kurId) {
+                                $q->where('unit_id', (int) $uId)
+                                    ->whereHas('kurikulum', fn (Builder $kq) => $kq->where('kurikulum.id', (int) $kurId));
+                            });
+                        }
+
+                        if ($defaultKurId) {
+                            $outer->orWhere(function (Builder $q) use ($overrideByUnit, $defaultKurId) {
+                                if ($overrideByUnit->isNotEmpty()) {
+                                    $q->whereNotIn('unit_id', $overrideByUnit->keys()->map(fn ($id) => (int) $id)->all());
+                                }
+                                $q->whereHas('kurikulum', fn (Builder $kq) => $kq->where('kurikulum.id', $defaultKurId));
+                            });
+                        }
+                    });
+                }
+            }
+        }
+
+        return $query;
     }
 
     private function formatLabel(string $value): string

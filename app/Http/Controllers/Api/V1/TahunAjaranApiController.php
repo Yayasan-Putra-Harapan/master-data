@@ -17,7 +17,7 @@ class TahunAjaranApiController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $filters = $request->only(['search', 'semester', 'is_aktif']);
+        $filters = $request->only(['search', 'semester', 'kurikulum_id', 'is_aktif']);
         $perPage = (int)$request->input('per_page', 15);
         $data = $this->service->getPaginated($filters, $perPage);
 
@@ -35,7 +35,13 @@ class TahunAjaranApiController extends Controller
 
     public function show(TahunAjaran $tahunAjaran): TahunAjaranResource
     {
-        return new TahunAjaranResource($tahunAjaran->loadCount('kelas'));
+        return new TahunAjaranResource(
+            $tahunAjaran->load([
+                'kurikulum:id,kode_kurikulum,nama_kurikulum,is_aktif',
+                'unitKurikulum.unit:id,kode_unit,nama_unit',
+                'unitKurikulum.kurikulum:id,kode_kurikulum,nama_kurikulum',
+            ])->loadCount('kelas')
+        );
     }
 
     public function update(TahunAjaranRequest $request, TahunAjaran $tahunAjaran): TahunAjaranResource

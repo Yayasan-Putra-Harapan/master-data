@@ -139,7 +139,7 @@ test('plotting guru mapel supports team teaching, multi-mapel per guru, and enfo
 
 test('jadwal pelajaran enforces class, teacher, and room conflict validation and supports api endpoints', function () {
     $admin = User::factory()->create(['role' => 'superadmin']);
-    $unit = Unit::factory()->create(['kode_unit' => 'SMA-BRD', 'jenjang' => 'SMA_BOARDING']);
+    $unit = Unit::factory()->create(['kode_unit' => 'SMA', 'jenjang' => 'SMA']);
 
     $ta = TahunAjaran::create([
         'kode' => 'TA-2026-BRD',
@@ -354,12 +354,16 @@ test('database seeder and akademik plotting seeder populate rombel, guru mapel, 
 
     expect($activeClasses)->not->toBeEmpty();
 
-    $smpBoarding = Unit::where('jenjang', 'SMP_BOARDING')->first();
-    $smaBoarding = Unit::where('jenjang', 'SMA_BOARDING')->first();
-    expect($smpBoarding)->not->toBeNull()
-        ->and($smaBoarding)->not->toBeNull();
-    expect(Kelas::where('unit_id', $smpBoarding->id)->pluck('tingkat')->unique()->sort()->values()->all())->toBe([7, 8, 9]);
-    expect(Kelas::where('unit_id', $smaBoarding->id)->pluck('tingkat')->unique()->sort()->values()->all())->toBe([10, 11, 12]);
+    $smpUnit = Unit::where('jenjang', 'SMP')->first();
+    $smaUnit = Unit::where('jenjang', 'SMA')->first();
+    expect($smpUnit)->not->toBeNull()
+        ->and($smaUnit)->not->toBeNull()
+        ->and(Unit::whereIn('jenjang', ['TPA', 'PG', 'TK', 'SD', 'SMP', 'SMA'])->count())->toBe(6);
+    expect(Kelas::where('unit_id', $smpUnit->id)->pluck('tingkat')->unique()->sort()->values()->all())->toBe([7, 8, 9]);
+    expect(Kelas::where('unit_id', $smaUnit->id)->pluck('tingkat')->unique()->sort()->values()->all())->toBe([10, 11, 12]);
+    expect(\App\Models\Siswa::where('is_boarding', true)->count())->toBeGreaterThanOrEqual(1);
+    expect(\App\Models\Kurikulum::count())->toBeGreaterThanOrEqual(2);
+    expect(\App\Models\Ekstrakurikuler::whereHas('kurikulum')->whereNotNull('pembina_id')->whereNotNull('hari')->count())->toBeGreaterThanOrEqual(1);
 
     // 1. Setiap kelas di tahun ajaran aktif punya minimal 1 siswa & tidak ada siswa ganda aktif di >1 kelas
     foreach ($activeClasses as $kelas) {
@@ -460,4 +464,161 @@ test('database seeder and akademik plotting seeder populate rombel, guru mapel, 
 
     expect($newEnrollment)->not->toBeNull()
         ->and((int) $newEnrollment->kelas?->unit_id)->toBe((int) $sdUnit->id);
+});
+
+test('kurikulum supports global tahun ajaran default and per-unit override in guru mapel and jadwal pelajaran', function () {
+    $admin = User::factory()->create(['role' => 'superadmin']);
+    $unitSmp = Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
+    $unitSma = Unit::factory()->create(['kode_unit' => 'SMA', 'jenjang' => 'SMA']);
+    $operatorSmp = User::factory()->create(['role' => 'operator', 'unit_id' => $unitSmp->id]);
+
+    $kumer = \App\Models\Kurikulum::create([
+        'kode_kurikulum' => 'KUMER-2026',
+        'nama_kurikulum' => 'Kurikulum Merdeka 2026',
+        'is_aktif' => true,
+    ]);
+    $k13 = \App\Models\Kurikulum::create([
+        'kode_kurikulum' => 'K13-2013',
+        'nama_kurikulum' => 'Kurikulum 2013',
+        'is_aktif' => true,
+    ]);
+
+    $mapelSmpKumer = MataPelajaran::factory()->create(['unit_id' => $unitSmp->id, 'kode_mapel' => 'INF-SMP']);
+    $mapelSmpK13 = MataPelajaran::factory()->create(['unit_id' => $unitSmp->id, 'kode_mapel' => 'TIK-SMP']);
+    $mapelSmaK13 = MataPelajaran::factory()->create(['unit_id' => $unitSma->id, 'kode_mapel' => 'MAT-SMA']);
+    $mapelSmaKumer = MataPelajaran::factory()->create(['unit_id' => $unitSma->id, 'kode_mapel' => 'KKA-SMA']);
+
+    $kumer->mataPelajaran()->sync([$mapelSmpKumer->id, $mapelSmaKumer->id]);
+    $k13->mataPelajaran()->sync([$mapelSmpK13->id, $mapelSmaK13->id]);
+
+    // Default TA = KUMER-2026, namun SMA menggunakan override K13-2013 dalam tahun ajaran yang sama
+    $this->actingAs($admin)->post('/tahun-ajaran', [
+        'kode' => 'TA-2026-MULTI',
+        'nama' => 'Tahun Ajaran Multi Kurikulum',
+        'semester' => 'ganjil',
+        'tanggal_mulai' => '2026-07-13',
+        'tanggal_selesai' => '2026-12-18',
+        'is_aktif' => true,
+        'kurikulum_id' => $kumer->id,
+        'unit_kurikulum' => [
+            ['unit_id' => $unitSma->id, 'kurikulum_id' => $k13->id],
+        ],
+    ])->assertRedirect('/tahun-ajaran')->assertSessionHasNoErrors();
+
+    $ta = TahunAjaran::where('kode', 'TA-2026-MULTI')->firstOrFail();
+    expect($ta->resolveKurikulumIdForUnit($unitSmp->id))->toBe($kumer->id)
+        ->and($ta->resolveKurikulumIdForUnit($unitSma->id))->toBe($k13->id);
+
+    $guruSmp = Karyawan::factory()->create(['unit_id' => $unitSmp->id, 'role' => 'guru', 'is_aktif' => true]);
+    $guruSma = Karyawan::factory()->create(['unit_id' => $unitSma->id, 'role' => 'guru', 'is_aktif' => true]);
+    $kelasSmp = Kelas::create(['kode_kelas' => 'KLS-7M', 'nama_kelas' => '7M', 'tingkat' => 7, 'unit_id' => $unitSmp->id, 'tahun_ajaran_id' => $ta->id, 'kapasitas' => 30]);
+    $kelasSma = Kelas::create(['kode_kelas' => 'KLS-10M', 'nama_kelas' => '10M', 'tingkat' => 10, 'unit_id' => $unitSma->id, 'tahun_ajaran_id' => $ta->id, 'kapasitas' => 30]);
+
+    // Mapel di luar kurikulum aktif unit ditolak, sedangkan mapel sesuai kurikulum unit diterima
+    $this->actingAs($admin)->post('/guru-mapel', [
+        'kelas_id' => $kelasSmp->id,
+        'mata_pelajaran_id' => $mapelSmpK13->id,
+        'guru_id' => $guruSmp->id,
+    ])->assertSessionHasErrors('mata_pelajaran_id');
+
+    $this->actingAs($admin)->post('/guru-mapel', [
+        'kelas_id' => $kelasSma->id,
+        'mata_pelajaran_id' => $mapelSmaKumer->id,
+        'guru_id' => $guruSma->id,
+    ])->assertSessionHasErrors('mata_pelajaran_id');
+
+    $this->actingAs($admin)->post('/guru-mapel', [
+        'kelas_id' => $kelasSmp->id,
+        'mata_pelajaran_id' => $mapelSmpKumer->id,
+        'guru_id' => $guruSmp->id,
+    ])->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->post('/jadwal-pelajaran', [
+        'kelas_id' => $kelasSma->id,
+        'mata_pelajaran_id' => $mapelSmaK13->id,
+        'guru_id' => $guruSma->id,
+        'hari' => 'selasa',
+        'jam_mulai' => '08:00',
+        'jam_selesai' => '09:20',
+    ])->assertSessionHasNoErrors();
+
+    // Operator SMP melakukan sync-mapel untuk unitnya tanpa mengganggu mapel SMA pada kurikulum yang sama
+    $this->actingAs($operatorSmp)->put("/kurikulum/{$kumer->id}/sync-mapel", [
+        'mata_pelajaran_ids' => [$mapelSmpK13->id, $mapelSmpKumer->id],
+    ])->assertRedirect();
+
+    $kumer->refresh();
+    expect($kumer->mataPelajaran()->where('mata_pelajaran.id', $mapelSmpK13->id)->exists())->toBeTrue()
+        ->and($kumer->mataPelajaran()->where('mata_pelajaran.id', $mapelSmaKumer->id)->exists())->toBeTrue();
+});
+
+test('schedule conflict detection prevents overlap between jadwal pelajaran and ekstrakurikuler', function () {
+    $admin = User::factory()->create(['role' => 'superadmin']);
+    $unitSmp = Unit::factory()->create(['kode_unit' => 'SMP', 'jenjang' => 'SMP']);
+    $ta = TahunAjaran::create([
+        'kode' => 'TA-CONF-2026',
+        'nama' => 'TA Konflik 2026',
+        'semester' => 'ganjil',
+        'tanggal_mulai' => '2026-07-13',
+        'tanggal_selesai' => '2026-12-18',
+        'is_aktif' => true,
+    ]);
+    $guru1 = Karyawan::factory()->create(['unit_id' => $unitSmp->id, 'role' => 'guru', 'is_aktif' => true]);
+    $guru2 = Karyawan::factory()->create(['unit_id' => $unitSmp->id, 'role' => 'guru', 'is_aktif' => true]);
+    $bangunan = \App\Models\Bangunan::factory()->create(['unit_id' => $unitSmp->id, 'kode_bangunan' => 'GDG-CNF']);
+    $ruang1 = \App\Models\Ruang::factory()->create(['bangunan_id' => $bangunan->id, 'kode_ruang' => 'R-CNF-1']);
+    $ruang2 = \App\Models\Ruang::factory()->create(['bangunan_id' => $bangunan->id, 'kode_ruang' => 'R-CNF-2']);
+    $kelas = Kelas::create(['kode_kelas' => 'KLS-CNF', 'nama_kelas' => '7C', 'tingkat' => 7, 'unit_id' => $unitSmp->id, 'tahun_ajaran_id' => $ta->id, 'kapasitas' => 30]);
+    $mapel = MataPelajaran::factory()->create(['unit_id' => $unitSmp->id]);
+
+    // 1. Buat Jadwal Pelajaran aktif Jumat 14:00-15:30 memakai guru1 & ruang1
+    $this->actingAs($admin)->post('/jadwal-pelajaran', [
+        'kelas_id' => $kelas->id,
+        'mata_pelajaran_id' => $mapel->id,
+        'guru_id' => $guru1->id,
+        'ruang_id' => $ruang1->id,
+        'hari' => 'jumat',
+        'jam_mulai' => '14:00',
+        'jam_selesai' => '15:30',
+        'is_aktif' => true,
+    ])->assertSessionHasNoErrors();
+
+    // 2. Ekskul bentrok pembina & ruang dengan Jadwal Pelajaran harus ditolak
+    $this->actingAs($admin)->post('/ekstrakurikuler', [
+        'kode_ekskul' => 'EKS-CNF-1',
+        'nama_ekskul' => 'Musik Bentrok',
+        'unit_id' => $unitSmp->id,
+        'pembina_id' => $guru1->id,
+        'ruang_id' => $ruang1->id,
+        'hari' => 'jumat',
+        'jam_mulai' => '15:00',
+        'jam_selesai' => '16:30',
+        'kategori' => 'pilihan',
+        'is_aktif' => true,
+    ])->assertSessionHasErrors(['pembina_id', 'ruang_id']);
+
+    // 3. Slot tepat bersebelahan (15:30-16:30) diterima, lalu Ekskul tsb memblokir Jadwal Pelajaran baru yang tumpang tindih
+    $this->actingAs($admin)->post('/ekstrakurikuler', [
+        'kode_ekskul' => 'EKS-OK-1',
+        'nama_ekskul' => 'Musik Sore',
+        'unit_id' => $unitSmp->id,
+        'pembina_id' => $guru2->id,
+        'ruang_id' => $ruang2->id,
+        'hari' => 'sabtu',
+        'jam_mulai' => '09:00',
+        'jam_selesai' => '10:30',
+        'kategori' => 'pilihan',
+        'is_aktif' => true,
+    ])->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->post('/jadwal-pelajaran', [
+        'kelas_id' => $kelas->id,
+        'mata_pelajaran_id' => $mapel->id,
+        'guru_id' => $guru2->id,
+        'ruang_id' => $ruang2->id,
+        'hari' => 'sabtu',
+        'jam_mulai' => '09:30',
+        'jam_selesai' => '11:00',
+        'is_aktif' => true,
+    ])->assertSessionHasErrors(['guru_id', 'ruang_id']);
 });

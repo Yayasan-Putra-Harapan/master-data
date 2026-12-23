@@ -9,6 +9,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
+import { Checkbox } from '@/Components/ui/checkbox';
 import StatusBadge from '@/Components/StatusBadge';
 import { formatJenjangLabel, formatSiswaDefaultEmail } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -78,6 +79,7 @@ interface Props {
         search?: string;
         unit_id?: string;
         status?: string;
+        is_boarding?: string;
         angkatan?: string;
         per_page?: string;
     };
@@ -87,6 +89,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
     const [search, setSearch] = useState(filters.search || '');
     const [unitFilter, setUnitFilter] = useState(filters.unit_id || 'all');
     const [statusFilter, setStatusFilter] = useState(filters.status || 'all');
+    const [boardingFilter, setBoardingFilter] = useState(filters.is_boarding ?? 'all');
     const [perPage, setPerPage] = useState(filters.per_page || '10');
 
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -126,6 +129,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
         tanggal_lahir: '',
         agama: 'Islam',
         unit_id: units[0]?.id?.toString() || '',
+        is_boarding: false,
         orang_tua_id: '',
         no_hp: '',
         alamat: '',
@@ -144,6 +148,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                 search: search || undefined,
                 unit_id: unitFilter !== 'all' ? unitFilter : undefined,
                 status: statusFilter !== 'all' ? statusFilter : undefined,
+                is_boarding: boardingFilter !== 'all' ? boardingFilter : undefined,
                 per_page: perPage !== '10' ? perPage : undefined,
                 ...params,
             },
@@ -178,6 +183,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
             tanggal_lahir: item.tanggal_lahir ? item.tanggal_lahir.substring(0, 10) : '',
             agama: item.agama || 'Islam',
             unit_id: item.unit_id.toString(),
+            is_boarding: Boolean(item.is_boarding),
             orang_tua_id: item.orang_tua_id ? item.orang_tua_id.toString() : '',
             no_hp: item.no_hp || '',
             alamat: item.alamat,
@@ -197,6 +203,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
         if (editingSiswa) {
             transform((currentData) => ({
                 ...currentData,
+                is_boarding: currentData.is_boarding ? 1 : 0,
                 tahun_lulus: currentData.status === 'lulus' ? currentData.tahun_lulus : null,
                 _method: 'put',
                 hapus_foto: hapusFoto ? 1 : 0,
@@ -224,6 +231,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
         } else {
             transform((currentData) => ({
                 ...currentData,
+                is_boarding: currentData.is_boarding ? 1 : 0,
                 tahun_lulus: currentData.status === 'lulus' ? currentData.tahun_lulus : null,
                 hapus_foto: 0,
             }));
@@ -259,6 +267,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
         if (search) queryParams.append('search', search);
         if (unitFilter !== 'all') queryParams.append('unit_id', unitFilter);
         if (statusFilter !== 'all') queryParams.append('status', statusFilter);
+        if (boardingFilter !== 'all') queryParams.append('is_boarding', boardingFilter);
 
         window.location.href = `${route('siswa.export')}?${queryParams.toString()}`;
     };
@@ -288,7 +297,7 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                 Buku Induk Siswa Terpusat
                             </CardTitle>
                             <p className="text-xs text-muted-foreground">
-                                Single Source of Truth data siswa lintas jenjang TPA, PG, TK, SD, SMP, SMA, SMP Boarding, dan SMA Boarding
+                                Single Source of Truth data siswa lintas jenjang TPA, PG, TK, SD, SMP, dan SMA (Reguler &amp; Boarding)
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -370,6 +379,25 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                 </Select>
                             </div>
 
+                            <div className="w-full sm:w-40">
+                                <Select
+                                    value={boardingFilter}
+                                    onValueChange={(val) => {
+                                        setBoardingFilter(val);
+                                        applyFilter({ is_boarding: val !== 'all' ? val : undefined });
+                                    }}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Program" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Semua Program</SelectItem>
+                                        <SelectItem value="1">Boarding (Asrama)</SelectItem>
+                                        <SelectItem value="0">Reguler</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
                             <div className="w-full sm:w-32">
                                 <Select
                                     value={perPage}
@@ -445,9 +473,16 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                                     </div>
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge variant="outline">
-                                                        {item.unit?.kode_unit || `Unit #${item.unit_id}`}
-                                                    </Badge>
+                                                    <div className="flex flex-col items-start gap-1">
+                                                        <Badge variant="outline">
+                                                            {item.unit?.kode_unit || `Unit #${item.unit_id}`}
+                                                        </Badge>
+                                                        {item.is_boarding && (
+                                                            <Badge className="bg-amber-600 hover:bg-amber-700 text-white text-[10px]">
+                                                                Boarding
+                                                            </Badge>
+                                                        )}
+                                                    </div>
                                                 </TableCell>
                                                 <TableCell className="text-center font-medium text-xs">
                                                     {item.angkatan}
@@ -574,8 +609,13 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                 <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                     <School className="h-3.5 w-3.5" /> Unit Sekolah
                                 </div>
-                                <div className="text-foreground font-medium">
-                                    {viewingSiswa.unit?.nama_unit} ({formatJenjangLabel(viewingSiswa.unit?.jenjang)})
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="text-foreground font-medium">
+                                        {viewingSiswa.unit?.nama_unit} ({formatJenjangLabel(viewingSiswa.unit?.jenjang)})
+                                    </div>
+                                    <Badge variant={viewingSiswa.is_boarding ? 'default' : 'secondary'}>
+                                        {viewingSiswa.is_boarding ? 'Boarding (Asrama)' : 'Reguler'}
+                                    </Badge>
                                 </div>
                                 <div className="text-xs text-muted-foreground">
                                     Kode: {viewingSiswa.unit?.kode_unit}
@@ -922,6 +962,22 @@ export default function SiswaIndex({ siswa, units, orangTuaList, filters }: Prop
                                 )}
                             </div>
                         </div>
+
+                        <label className="flex items-center justify-between gap-3 rounded-md border p-3 bg-muted/20 cursor-pointer select-none">
+                            <div>
+                                <div className="text-xs font-semibold text-foreground">
+                                    Program Boarding (Penghuni Asrama)
+                                </div>
+                                <div className="text-[11px] text-muted-foreground">
+                                    Aktifkan jika siswa tinggal di asrama yayasan sambil mengikuti kelas reguler di unitnya.
+                                </div>
+                            </div>
+                            <Checkbox
+                                id="is_boarding"
+                                checked={Boolean(data.is_boarding)}
+                                onCheckedChange={(val) => setData('is_boarding', val === true)}
+                            />
+                        </label>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 *:min-w-0">
                             <div className="space-y-1">

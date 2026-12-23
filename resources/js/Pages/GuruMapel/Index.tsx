@@ -69,6 +69,13 @@ interface TahunAjaranOption {
     nama: string;
     semester: string;
     is_aktif: boolean;
+    kurikulum_id?: number | null;
+    kurikulum?: { id: number; kode_kurikulum: string; nama_kurikulum: string } | null;
+    unit_kurikulum?: {
+        unit_id: number;
+        kurikulum_id: number;
+        kurikulum?: { id: number; kode_kurikulum: string; nama_kurikulum: string } | null;
+    }[];
 }
 
 interface KelasOption {
@@ -89,6 +96,8 @@ interface MapelOption {
     unit_id: number;
     kelompok: string;
     beban_jam: number;
+    unit?: { id: number; kode_unit: string };
+    kurikulum?: { id: number; kode_kurikulum: string; nama_kurikulum: string }[];
 }
 
 interface GuruOption {
@@ -96,6 +105,7 @@ interface GuruOption {
     nip?: string | null;
     nama: string;
     unit_id: number;
+    unit?: { id: number; kode_unit: string };
 }
 
 interface Props {
@@ -136,6 +146,7 @@ export default function GuruMapelIndex({
 
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isImportOpen, setIsImportOpen] = useState(false);
+    const [showInactiveTaKelas, setShowInactiveTaKelas] = useState(false);
     const [editingItem, setEditingItem] = useState<GuruMapel | null>(null);
     const [deletingItem, setDeletingItem] = useState<GuruMapel | null>(null);
 
@@ -180,6 +191,53 @@ export default function GuruMapelIndex({
         );
     };
 
+    const isKelasActiveTa = (kelas: KelasOption): boolean => {
+        if (kelas.tahun_ajaran) {
+            return Boolean(kelas.tahun_ajaran.is_aktif);
+        }
+        return Boolean(tahunAjaranList.find((t) => t.id === kelas.tahun_ajaran_id)?.is_aktif);
+    };
+
+    const activeTaKelas = useMemo(
+        () => kelasList.filter((k) => isKelasActiveTa(k)),
+        [kelasList, tahunAjaranList]
+    );
+
+    const hasInactiveTaKelas = activeTaKelas.length < kelasList.length;
+
+    const formKelasOptions = useMemo(() => {
+        if (editingItem) {
+            if (showInactiveTaKelas) return kelasList;
+            return kelasList.filter((k) => isKelasActiveTa(k) || k.id === editingItem.kelas_id);
+        }
+        if (showInactiveTaKelas || activeTaKelas.length === 0) {
+            return kelasList;
+        }
+        return activeTaKelas;
+    }, [kelasList, activeTaKelas, editingItem, showInactiveTaKelas, tahunAjaranList]);
+
+    const selectedFilterKelas = useMemo(
+        () => (kelasFilter !== 'all' ? kelasList.find((k) => k.id.toString() === kelasFilter) || null : null),
+        [kelasList, kelasFilter]
+    );
+
+    const effectiveFilterUnitId = selectedFilterKelas
+        ? selectedFilterKelas.unit_id.toString()
+        : unitFilter;
+
+    const duplicateSameUnitGuruKeys = useMemo(() => {
+        const counts = new Map<string, number>();
+        guruList.forEach((g) => {
+            const key = `${g.unit_id}::${g.nama.trim().toLowerCase()}`;
+            counts.set(key, (counts.get(key) ?? 0) + 1);
+        });
+        return new Set(
+            Array.from(counts.entries())
+                .filter(([, count]) => count > 1)
+                .map(([key]) => key)
+        );
+    }, [guruList]);
+
     const filteredKelasForFilter = useMemo(() => {
         return kelasList.filter((k) => {
             if (unitFilter !== 'all' && k.unit_id.toString() !== unitFilter) return false;
@@ -189,24 +247,51 @@ export default function GuruMapelIndex({
     }, [kelasList, unitFilter, taFilter]);
 
     const filteredMapelForFilter = useMemo(() => {
-        if (unitFilter === 'all') return mapelList;
-        return mapelList.filter((m) => m.unit_id.toString() === unitFilter);
-    }, [mapelList, unitFilter]);
+        if (effectiveFilterUnitId === 'all') return mapelList;
+        return mapelList.filter((m) => m.unit_id.toString() === effectiveFilterUnitId);
+    }, [mapelList, effectiveFilterUnitId]);
 
     const filteredGuruForFilter = useMemo(() => {
-        if (unitFilter === 'all') return guruList;
-        return guruList.filter((g) => g.unit_id.toString() === unitFilter);
-    }, [guruList, unitFilter]);
+        if (effectiveFilterUnitId === 'all') return guruList;
+        return guruList.filter((g) => g.unit_id.toString() === effectiveFilterUnitId);
+    }, [guruList, effectiveFilterUnitId]);
 
     const selectedFormKelas = useMemo(
         () => kelasList.find((k) => k.id.toString() === data.kelas_id) || null,
         [kelasList, data.kelas_id]
     );
 
-    const formMapelOptions = useMemo(() => {
-        if (!selectedFormKelas) return [];
-        return mapelList.filter((m) => m.unit_id === selectedFormKelas.unit_id);
-    }, [mapelList, selectedFormKelas]);
+    const resolveKurikulumForKelas = (kelas: KelasOption | null) => {
+        if (!kelas) return null;
+        const ta = tahunAjaranList.find((t) => t.id === kelas.tahun_ajaran_id);
+        if (!ta) return null;
+        const override = ta.unit_kurikulum?.find((uk) => uk.unit_id === kelas.unit_id);
+        if (override) {
+            return override.kurikulum || { id: override.kurikulum_id, kode_kurikulum: '', nama_kurikulum: 'Kurikulum Unit' };
+        }
+        if (ta.kurikulum_id) {
+            return ta.kurikulum || { id: ta.kurikulum_id, kode_kurikulum: '', nama_kurikulum: 'Kurikulum TA' };
+        }
+        return null;
+    };
+
+    const resolveMapelForKelas = (kelas: KelasOption | null) => {
+        if (!kelas) return [];
+        const unitMapels = mapelList.filter((m) => m.unit_id === kelas.unit_id);
+        const activeKur = resolveKurikulumForKelas(kelas);
+        if (!activeKur) return unitMapels;
+        return unitMapels.filter((m) => m.kurikulum?.some((k) => k.id === activeKur.id));
+    };
+
+    const activeFormKurikulum = useMemo(
+        () => resolveKurikulumForKelas(selectedFormKelas),
+        [selectedFormKelas, tahunAjaranList]
+    );
+
+    const formMapelOptions = useMemo(
+        () => resolveMapelForKelas(selectedFormKelas),
+        [mapelList, selectedFormKelas, tahunAjaranList]
+    );
 
     const formGuruOptions = useMemo(() => {
         if (!selectedFormKelas) return [];
@@ -215,14 +300,19 @@ export default function GuruMapelIndex({
 
     const openCreateModal = () => {
         setEditingItem(null);
+        setShowInactiveTaKelas(false);
         clearErrors();
+        const candidatePool = activeTaKelas.length > 0 ? activeTaKelas : kelasList;
+        const filteredInPool =
+            kelasFilter !== 'all'
+                ? candidatePool.find((k) => k.id.toString() === kelasFilter)
+                : null;
         const defaultKelas =
-            (kelasFilter !== 'all'
-                ? kelasList.find((k) => k.id.toString() === kelasFilter)
-                : filteredKelasForFilter[0] || kelasList[0]) || null;
-        const unitMapels = defaultKelas
-            ? mapelList.filter((m) => m.unit_id === defaultKelas.unit_id)
-            : [];
+            filteredInPool ||
+            filteredKelasForFilter.find((k) => candidatePool.some((p) => p.id === k.id)) ||
+            candidatePool[0] ||
+            null;
+        const unitMapels = resolveMapelForKelas(defaultKelas);
 
         setData({
             kelas_id: defaultKelas?.id?.toString() || '',
@@ -237,6 +327,7 @@ export default function GuruMapelIndex({
 
     const openEditModal = (item: GuruMapel) => {
         setEditingItem(item);
+        setShowInactiveTaKelas(false);
         clearErrors();
         setData({
             kelas_id: item.kelas_id.toString(),
@@ -249,9 +340,23 @@ export default function GuruMapelIndex({
         setIsFormOpen(true);
     };
 
+    const handleToggleShowInactiveTaKelas = (checked: boolean) => {
+        setShowInactiveTaKelas(checked);
+        if (!checked && activeTaKelas.length > 0) {
+            const currentKelas = kelasList.find((k) => k.id.toString() === data.kelas_id) || null;
+            const stillVisible =
+                currentKelas &&
+                (isKelasActiveTa(currentKelas) ||
+                    (editingItem !== null && currentKelas.id === editingItem.kelas_id));
+            if (!stillVisible) {
+                handleFormKelasChange(activeTaKelas[0].id.toString());
+            }
+        }
+    };
+
     const handleFormKelasChange = (newKelasId: string) => {
-        const kelas = kelasList.find((k) => k.id.toString() === newKelasId);
-        const unitMapels = kelas ? mapelList.filter((m) => m.unit_id === kelas.unit_id) : [];
+        const kelas = kelasList.find((k) => k.id.toString() === newKelasId) || null;
+        const unitMapels = resolveMapelForKelas(kelas);
         const unitGurus = kelas ? guruList.filter((g) => g.unit_id === kelas.unit_id) : [];
         const keepMapel = unitMapels.some((m) => m.id.toString() === data.mata_pelajaran_id);
         const keepGuru = unitGurus.some((g) => g.id.toString() === data.guru_id);
@@ -420,7 +525,20 @@ export default function GuruMapelIndex({
                                     value={taFilter}
                                     onValueChange={(val) => {
                                         setTaFilter(val);
-                                        applyFilter({ tahun_ajaran_id: val !== 'all' ? val : undefined });
+                                        const keepKelas =
+                                            val === 'all' ||
+                                            kelasList.some(
+                                                (k) =>
+                                                    k.id.toString() === kelasFilter &&
+                                                    k.tahun_ajaran_id.toString() === val
+                                            );
+                                        if (!keepKelas) {
+                                            setKelasFilter('all');
+                                        }
+                                        applyFilter({
+                                            tahun_ajaran_id: val !== 'all' ? val : undefined,
+                                            kelas_id: keepKelas && kelasFilter !== 'all' ? kelasFilter : undefined,
+                                        });
                                     }}
                                 >
                                     <SelectTrigger>
@@ -437,7 +555,7 @@ export default function GuruMapelIndex({
                                 </Select>
                             </div>
 
-                            <div className="w-full sm:w-44">
+                            <div className="w-full sm:w-52">
                                 <Select
                                     value={kelasFilter}
                                     onValueChange={(val) => {
@@ -452,14 +570,20 @@ export default function GuruMapelIndex({
                                         <SelectItem value="all">Semua Kelas</SelectItem>
                                         {filteredKelasForFilter.map((k) => (
                                             <SelectItem key={k.id} value={k.id.toString()}>
+                                                {unitFilter === 'all' && k.unit?.kode_unit
+                                                    ? `[${k.unit.kode_unit}] `
+                                                    : ''}
                                                 {k.nama_kelas}
+                                                {taFilter === 'all' && k.tahun_ajaran?.kode
+                                                    ? ` (${k.tahun_ajaran.kode})`
+                                                    : ''}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
                             </div>
 
-                            <div className="w-full sm:w-44">
+                            <div className="w-full sm:w-52">
                                 <Select
                                     value={mapelFilter}
                                     onValueChange={(val) => {
@@ -474,6 +598,9 @@ export default function GuruMapelIndex({
                                         <SelectItem value="all">Semua Mapel</SelectItem>
                                         {filteredMapelForFilter.map((m) => (
                                             <SelectItem key={m.id} value={m.id.toString()}>
+                                                {effectiveFilterUnitId === 'all' && m.unit?.kode_unit
+                                                    ? `[${m.unit.kode_unit}] `
+                                                    : ''}
                                                 {m.kode_mapel} - {m.nama_mapel}
                                             </SelectItem>
                                         ))}
@@ -481,7 +608,7 @@ export default function GuruMapelIndex({
                                 </Select>
                             </div>
 
-                            <div className="w-full sm:w-44">
+                            <div className="w-full sm:w-48">
                                 <Select
                                     value={guruFilter}
                                     onValueChange={(val) => {
@@ -494,11 +621,19 @@ export default function GuruMapelIndex({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Semua Guru</SelectItem>
-                                        {filteredGuruForFilter.map((g) => (
-                                            <SelectItem key={g.id} value={g.id.toString()}>
-                                                {g.nama}
-                                            </SelectItem>
-                                        ))}
+                                        {filteredGuruForFilter.map((g) => {
+                                            const dupKey = `${g.unit_id}::${g.nama.trim().toLowerCase()}`;
+                                            const showNip = duplicateSameUnitGuruKeys.has(dupKey) && g.nip;
+                                            return (
+                                                <SelectItem key={g.id} value={g.id.toString()}>
+                                                    {effectiveFilterUnitId === 'all' && g.unit?.kode_unit
+                                                        ? `[${g.unit.kode_unit}] `
+                                                        : ''}
+                                                    {g.nama}
+                                                    {showNip ? ` (${g.nip})` : ''}
+                                                </SelectItem>
+                                            );
+                                        })}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -667,16 +802,28 @@ export default function GuruMapelIndex({
 
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="space-y-1">
-                            <Label htmlFor="gm-kelas">Rombel / Kelas *</Label>
+                            <div className="flex items-center justify-between gap-2">
+                                <Label htmlFor="gm-kelas">Rombel / Kelas *</Label>
+                                {hasInactiveTaKelas && (
+                                    <label className="relative flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground cursor-pointer select-none overflow-hidden">
+                                        <Checkbox
+                                            checked={showInactiveTaKelas}
+                                            onCheckedChange={(v) => handleToggleShowInactiveTaKelas(v === true)}
+                                        />
+                                        <span>Sertakan TA non-aktif</span>
+                                    </label>
+                                )}
+                            </div>
                             <Select value={data.kelas_id} onValueChange={handleFormKelasChange}>
                                 <SelectTrigger id="gm-kelas">
                                     <SelectValue placeholder="Pilih Kelas" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {kelasList.map((k) => (
+                                    {formKelasOptions.map((k) => (
                                         <SelectItem key={k.id} value={k.id.toString()}>
                                             {k.unit?.kode_unit ? `[${k.unit.kode_unit}] ` : ''}
-                                            {k.nama_kelas} ({k.tahun_ajaran?.kode || '-'})
+                                            {k.nama_kelas} ({k.tahun_ajaran?.kode || '-'}
+                                            {k.tahun_ajaran?.is_aktif ? ' · Aktif' : ''})
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -685,7 +832,14 @@ export default function GuruMapelIndex({
                         </div>
 
                         <div className="space-y-1">
-                            <Label htmlFor="gm-mapel">Mata Pelajaran (Satu Unit) *</Label>
+                            <div className="flex items-center justify-between gap-2">
+                                <Label htmlFor="gm-mapel">Mata Pelajaran (Satu Unit) *</Label>
+                                {activeFormKurikulum && (
+                                    <Badge variant="secondary" className="text-[10px] font-mono">
+                                        {activeFormKurikulum.kode_kurikulum || activeFormKurikulum.nama_kurikulum}
+                                    </Badge>
+                                )}
+                            </div>
                             <Select
                                 value={data.mata_pelajaran_id}
                                 onValueChange={(val) => setData('mata_pelajaran_id', val)}
@@ -731,7 +885,7 @@ export default function GuruMapelIndex({
                         ) : (
                             <div className="space-y-2">
                                 <Label>Guru Pengampu (Satu Unit, boleh &gt;1 untuk Team Teaching) *</Label>
-                                <div className="rounded-md border p-3 max-h-48 overflow-y-auto space-y-2 bg-muted/20">
+                                <div className="relative rounded-md border p-3 max-h-48 overflow-y-auto overflow-x-hidden space-y-2 bg-muted/20">
                                     {formGuruOptions.length === 0 ? (
                                         <p className="text-xs text-muted-foreground italic">
                                             Belum ada guru aktif pada unit kelas ini.
@@ -742,7 +896,7 @@ export default function GuruMapelIndex({
                                             return (
                                                 <label
                                                     key={g.id}
-                                                    className="flex items-center gap-2.5 text-xs cursor-pointer select-none"
+                                                    className="relative flex items-center gap-2.5 text-xs cursor-pointer select-none overflow-hidden"
                                                 >
                                                     <Checkbox
                                                         checked={checked}

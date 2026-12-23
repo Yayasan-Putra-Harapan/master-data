@@ -26,7 +26,7 @@ export interface Unit {
     id: number;
     kode_unit: string;
     nama_unit: string;
-    jenjang: 'TPA' | 'PG' | 'TK' | 'SD' | 'SMP' | 'SMA' | 'SMP_BOARDING' | 'SMA_BOARDING';
+    jenjang: 'TPA' | 'PG' | 'TK' | 'SD' | 'SMP' | 'SMA';
     alamat?: string;
     telepon?: string;
     email?: string;
@@ -118,6 +118,7 @@ export interface Siswa {
     agama?: string;
     unit_id: number;
     unit?: Unit;
+    is_boarding: boolean;
     orang_tua_id?: number;
     orang_tua?: OrangTua;
     no_hp?: string | null;
@@ -141,6 +142,9 @@ export interface TahunAjaran {
     tanggal_mulai: string;
     tanggal_selesai: string;
     is_aktif: boolean;
+    kurikulum_id?: number | null;
+    kurikulum?: Pick<Kurikulum, 'id' | 'kode_kurikulum' | 'nama_kurikulum'> | null;
+    unit_kurikulum?: TahunAjaranKurikulum[];
     kelas_count?: number;
 }
 
@@ -207,6 +211,7 @@ export interface MataPelajaran {
     kelompok: 'wajib' | 'peminatan' | 'muatan_lokal' | 'ekstrakurikuler';
     beban_jam: number;
     keterangan?: string;
+    kurikulum?: Pick<Kurikulum, 'id' | 'kode_kurikulum' | 'nama_kurikulum'>[];
 }
 
 export type HariJadwal =
@@ -253,16 +258,84 @@ export interface JadwalPelajaran {
     keterangan?: string | null;
 }
 
+export interface EkstrakurikulerKurikulumSummary {
+    id: number;
+    kode_kurikulum: string;
+    nama_kurikulum: string;
+    is_aktif: boolean;
+    pivot?: {
+        is_wajib: boolean;
+    };
+}
+
 export interface Ekstrakurikuler {
     id: number;
     kode_ekskul: string;
     nama_ekskul: string;
     unit_id: number;
     unit?: Unit;
+    kurikulum?: EkstrakurikulerKurikulumSummary[];
+    is_wajib?: boolean;
+    pembina_id?: number | null;
+    pembina?: {
+        id: number;
+        nip?: string | null;
+        nama: string;
+        role?: string;
+    } | null;
+    ruang_id?: number | null;
+    ruang?: {
+        id: number;
+        kode_ruang: string;
+        nama_ruang: string;
+        bangunan?: {
+            id: number;
+            nama_bangunan: string;
+        } | null;
+    } | null;
+    hari?: 'senin' | 'selasa' | 'rabu' | 'kamis' | 'jumat' | 'sabtu' | 'minggu' | null;
+    hari_label?: string | null;
+    jam_mulai?: string | null;
+    jam_selesai?: string | null;
+    lokasi?: string | null;
     kategori: 'wajib' | 'pilihan' | 'olahraga' | 'seni_budaya' | 'akademik_ilmiah' | 'keagamaan' | 'lainnya';
     kuota_default?: number | null;
     is_aktif: boolean;
     deskripsi?: string | null;
+}
+
+export interface KurikulumEkskulSummary {
+    id: number;
+    kode_ekskul: string;
+    nama_ekskul: string;
+    unit_id: number;
+    kategori: Ekstrakurikuler['kategori'];
+    is_aktif?: boolean;
+    pivot?: {
+        is_wajib: boolean;
+    };
+}
+
+export interface Kurikulum {
+    id: number;
+    kode_kurikulum: string;
+    nama_kurikulum: string;
+    is_aktif: boolean;
+    deskripsi?: string | null;
+    mata_pelajaran_count?: number;
+    ekstrakurikuler_count?: number;
+    tahun_ajaran_count?: number;
+    mata_pelajaran?: Pick<MataPelajaran, 'id' | 'kode_mapel' | 'nama_mapel' | 'unit_id' | 'kelompok'>[];
+    ekstrakurikuler?: KurikulumEkskulSummary[];
+}
+
+export interface TahunAjaranKurikulum {
+    id?: number;
+    tahun_ajaran_id?: number;
+    unit_id: number;
+    kurikulum_id: number;
+    unit?: Unit;
+    kurikulum?: Pick<Kurikulum, 'id' | 'kode_kurikulum' | 'nama_kurikulum'>;
 }
 
 export interface Vendor {

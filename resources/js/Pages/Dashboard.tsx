@@ -15,6 +15,7 @@ import {
     Building,
     DoorOpen,
     BookOpen,
+    BookOpenCheck,
     Trophy,
     Truck,
     ArrowRight,
@@ -24,10 +25,12 @@ interface Props {
     metrics: {
         total_units: number;
         total_siswa: number;
+        total_siswa_boarding?: number;
         total_guru: number;
         total_karyawan: number;
         total_orang_tua: number;
         total_tahun_ajaran: number;
+        total_kurikulum?: number;
         total_kelas: number;
         total_bangunan: number;
         total_ruang: number;
@@ -55,7 +58,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
         {
             title: 'Satuan Unit',
             value: metrics.total_units,
-            desc: 'Jenjang TPA hingga SMA Boarding',
+            desc: 'Jenjang TPA hingga SMA',
             icon: School,
             href: route('units.index'),
             color: 'text-blue-600 dark:text-blue-400',
@@ -64,7 +67,9 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
         {
             title: 'Siswa Aktif',
             value: metrics.total_siswa,
-            desc: 'Buku induk terpusat',
+            desc: metrics.total_siswa_boarding
+                ? `${metrics.total_siswa_boarding} siswa program boarding`
+                : 'Buku induk terpusat',
             icon: GraduationCap,
             href: route('siswa.index'),
             color: 'text-emerald-600 dark:text-emerald-400',
@@ -125,6 +130,12 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
             href: route('ruang.index'),
         },
         {
+            title: 'Kurikulum',
+            value: metrics.total_kurikulum ?? 0,
+            icon: BookOpenCheck,
+            href: route('kurikulum.index'),
+        },
+        {
             title: 'Mata Pelajaran',
             value: metrics.total_mata_pelajaran,
             icon: BookOpen,
@@ -149,7 +160,7 @@ export default function Dashboard({ metrics, unitsSummary }: Props) {
             header={
                 <div className="flex items-center gap-2">
                     <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                        Dashboard Ikhtisar MDM (12 Entitas)
+                        Dashboard Ikhtisar MDM (13 Entitas)
                     </h2>
                 </div>
             }

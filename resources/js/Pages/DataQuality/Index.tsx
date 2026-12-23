@@ -186,7 +186,7 @@ export default function DataQualityIndex({ evaluation }: Props) {
                                 Evaluasi Kualitas Data Terpadu
                             </CardTitle>
                             <CardDescription>
-                                Pengukuran berkala pada {evaluation.total_entities ?? 15} entitas master domain ({evaluation.total_records ?? evaluation.completeness.total_records} rekaman) untuk membuktikan efektivitas validasi sistem MDM.
+                                Pengukuran berkala pada {evaluation.total_entities ?? 16} entitas master domain ({evaluation.total_records ?? evaluation.completeness.total_records} rekaman) untuk membuktikan efektivitas validasi sistem MDM.
                             </CardDescription>
                         </div>
 

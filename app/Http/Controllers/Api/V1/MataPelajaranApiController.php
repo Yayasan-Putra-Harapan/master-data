@@ -17,7 +17,7 @@ class MataPelajaranApiController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $filters = $request->only(['search', 'unit_id', 'kelompok']);
+        $filters = $request->only(['search', 'unit_id', 'kelompok', 'kurikulum_id']);
         $perPage = (int)$request->input('per_page', 15);
         $data = $this->service->getPaginated($filters, $perPage);
 
@@ -28,21 +28,21 @@ class MataPelajaranApiController extends Controller
     {
         $item = $this->service->create($request->validated());
 
-        return (new MataPelajaranResource($item->load('unit')))
+        return (new MataPelajaranResource($item))
             ->response()
             ->setStatusCode(201);
     }
 
     public function show(MataPelajaran $mataPelajaran): MataPelajaranResource
     {
-        return new MataPelajaranResource($mataPelajaran->load('unit'));
+        return new MataPelajaranResource($mataPelajaran->load(['unit', 'kurikulum:id,kode_kurikulum,nama_kurikulum,is_aktif']));
     }
 
     public function update(MataPelajaranRequest $request, MataPelajaran $mataPelajaran): MataPelajaranResource
     {
         $updated = $this->service->update($mataPelajaran, $request->validated());
 
-        return new MataPelajaranResource($updated->load('unit'));
+        return new MataPelajaranResource($updated);
     }
 
     public function destroy(MataPelajaran $mataPelajaran): JsonResponse
