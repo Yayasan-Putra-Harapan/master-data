@@ -721,9 +721,12 @@ class MasterDataImportService
                     'jumlah_lantai' => 'Jumlah lantai',
                 ], $violations);
 
-                $unitId = $kodeUnit !== '' ? ($unitsCache[$kodeUnit] ?? null) : null;
-                if ($kodeUnit !== '' && ! $unitId) {
-                    $violations['consistency'][] = "Kode unit '{$kodeUnit}' tidak ditemukan";
+                $unitId = null;
+                if ($kodeUnit !== '' && $kodeUnit !== 'YAYASAN') {
+                    $unitId = $unitsCache[$kodeUnit] ?? null;
+                    if (! $unitId) {
+                        $violations['consistency'][] = "Kode unit '{$kodeUnit}' tidak ditemukan";
+                    }
                 }
 
                 if (($lokasi['latitude'] === null) !== ($lokasi['longitude'] === null)) {

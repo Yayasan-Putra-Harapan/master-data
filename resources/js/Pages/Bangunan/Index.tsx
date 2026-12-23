@@ -64,9 +64,10 @@ interface Props {
         kondisi?: string;
         per_page?: string;
     };
+    isOperator?: boolean;
 }
 
-export default function BangunanIndex({ bangunan, units, filters }: Props) {
+export default function BangunanIndex({ bangunan, units, filters, isOperator = false }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [unitFilter, setUnitFilter] = useState(filters.unit_id || 'all');
     const [kondisiFilter, setKondisiFilter] = useState(filters.kondisi || 'all');
@@ -92,10 +93,10 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, put, processing, errors, reset, clearErrors, transform } = useForm({
         kode_bangunan: '',
         nama_bangunan: '',
-        unit_id: units[0]?.id?.toString() || '',
+        unit_id: units[0]?.id?.toString() || (isOperator ? '' : 'yayasan'),
         jumlah_lantai: 1,
         luas: '' as string | number,
         latitude: '' as string | number,
@@ -121,6 +122,7 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
     const openCreateModal = () => {
         setEditingItem(null);
         reset();
+        setData('unit_id', units[0]?.id?.toString() || (isOperator ? '' : 'yayasan'));
         clearErrors();
         setIsFormOpen(true);
     };
@@ -131,7 +133,7 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
         setData({
             kode_bangunan: item.kode_bangunan,
             nama_bangunan: item.nama_bangunan,
-            unit_id: item.unit_id.toString(),
+            unit_id: item.unit_id ? item.unit_id.toString() : 'yayasan',
             jumlah_lantai: item.jumlah_lantai,
             luas: item.luas || '',
             latitude: item.latitude ?? '',
@@ -144,6 +146,10 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        transform((current) => ({
+            ...current,
+            unit_id: current.unit_id === 'yayasan' || current.unit_id === '' ? null : current.unit_id,
+        }));
         if (editingItem) {
             put(route('bangunan.update', editingItem.id), {
                 onSuccess: () => setIsFormOpen(false),
@@ -251,6 +257,9 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Semua Unit</SelectItem>
+                                        {!isOperator && (
+                                            <SelectItem value="yayasan">Yayasan Pusat</SelectItem>
+                                        )}
                                         {units.map((u) => (
                                             <SelectItem key={u.id} value={u.id.toString()}>
                                                 {u.kode_unit} - {u.nama_unit}
@@ -339,8 +348,8 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                                                     )}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge variant="outline">
-                                                        {item.unit?.kode_unit}
+                                                    <Badge variant={item.unit ? 'outline' : 'secondary'}>
+                                                        {item.unit?.kode_unit ?? 'YAYASAN'}
                                                     </Badge>
                                                 </TableCell>
                                                 <TableCell className="text-center font-medium">
@@ -477,6 +486,9 @@ export default function BangunanIndex({ bangunan, units, filters }: Props) {
                                         <SelectValue placeholder="Pilih Unit" />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        {!isOperator && (
+                                            <SelectItem value="yayasan">YAYASAN - Gedung Kantor Yayasan Pusat</SelectItem>
+                                        )}
                                         {units.map((u) => (
                                             <SelectItem key={u.id} value={u.id.toString()}>
                                                 {u.kode_unit} - {u.nama_unit}

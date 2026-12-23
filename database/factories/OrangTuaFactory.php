@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\OrangTua;
+use Database\Seeders\Support\BanyumasRealisticData;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -17,21 +18,27 @@ class OrangTuaFactory extends Factory
      */
     protected $model = OrangTua::class;
 
+    private static int $sequence = 1;
+
     public function definition(): array
     {
+        $seq = self::$sequence++;
+        $ayah = BanyumasRealisticData::adultName($seq + $this->faker->numberBetween(1, 300), 'L');
+        $ibu = BanyumasRealisticData::adultName($seq + $this->faker->numberBetween(1, 300), 'P');
+
         return [
             'no_kk' => $this->faker->numerify('3302############'),
             'nik_ayah' => $this->faker->numerify('3302############'),
-            'nama_ayah' => $this->faker->name('male'),
-            'pekerjaan_ayah' => $this->faker->randomElement(['PNS', 'Wiraswasta', 'Karyawan Swasta', 'Dokter', 'Guru', 'TNI/Polri']),
+            'nama_ayah' => $ayah,
+            'pekerjaan_ayah' => $this->faker->randomElement(BanyumasRealisticData::FATHER_JOBS),
             'penghasilan_ayah' => $this->faker->randomElement(OrangTua::PENGHASILAN_OPTIONS),
             'nik_ibu' => $this->faker->numerify('3302############'),
-            'nama_ibu' => $this->faker->name('female'),
-            'pekerjaan_ibu' => $this->faker->randomElement(['Ibu Rumah Tangga', 'PNS', 'Wiraswasta', 'Karyawan Swasta', 'Bidan']),
+            'nama_ibu' => $ibu,
+            'pekerjaan_ibu' => $this->faker->randomElement(BanyumasRealisticData::MOTHER_JOBS),
             'penghasilan_ibu' => $this->faker->randomElement(OrangTua::PENGHASILAN_OPTIONS),
-            'telepon' => $this->faker->numerify('08##########'),
-            'email' => $this->faker->safeEmail(),
-            'alamat' => $this->faker->address(),
+            'telepon' => BanyumasRealisticData::banyumasPhone($seq + 2000),
+            'email' => $this->faker->unique()->safeEmail(),
+            'alamat' => BanyumasRealisticData::banyumasAddress($seq),
         ];
     }
 }

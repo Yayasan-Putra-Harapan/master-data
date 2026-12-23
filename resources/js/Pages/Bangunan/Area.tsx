@@ -196,11 +196,9 @@ export default function AreaBangunan({ bangunan, bangunanLain }: Props) {
                     <Badge variant="outline" className="font-mono">
                         {bangunan.kode_bangunan}
                     </Badge>
-                    {bangunan.unit && (
-                        <Badge variant="secondary">
-                            {bangunan.unit.kode_unit}
-                        </Badge>
-                    )}
+                    <Badge variant="secondary">
+                        {bangunan.unit?.kode_unit ?? 'YAYASAN'}
+                    </Badge>
                 </div>
             }
         >

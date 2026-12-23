@@ -49,7 +49,6 @@ return new class extends Migration
                     $duplicateTarget = DB::table('alumni')
                         ->where('siswa_id', $alum->siswa_id)
                         ->where('unit_id', $targetId)
-                        ->whereNull('deleted_at')
                         ->exists();
 
                     if ($duplicateTarget) {

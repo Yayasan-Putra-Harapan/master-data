@@ -358,12 +358,17 @@ test('database seeder and akademik plotting seeder populate rombel, guru mapel, 
     $smaUnit = Unit::where('jenjang', 'SMA')->first();
     expect($smpUnit)->not->toBeNull()
         ->and($smaUnit)->not->toBeNull()
-        ->and(Unit::whereIn('jenjang', ['TPA', 'PG', 'TK', 'SD', 'SMP', 'SMA'])->count())->toBe(6);
+        ->and(Unit::whereIn('jenjang', ['TPA', 'PG', 'SD', 'SMP', 'SMA'])->count())->toBe(5)
+        ->and(Unit::where('jenjang', 'TK')->count())->toBe(0);
     expect(Kelas::where('unit_id', $smpUnit->id)->pluck('tingkat')->unique()->sort()->values()->all())->toBe([7, 8, 9]);
     expect(Kelas::where('unit_id', $smaUnit->id)->pluck('tingkat')->unique()->sort()->values()->all())->toBe([10, 11, 12]);
     expect(\App\Models\Siswa::where('is_boarding', true)->count())->toBeGreaterThanOrEqual(1);
-    expect(\App\Models\Kurikulum::count())->toBeGreaterThanOrEqual(2);
+    expect(\App\Models\Kurikulum::count())->toBe(2);
     expect(\App\Models\Ekstrakurikuler::whereHas('kurikulum')->whereNotNull('pembina_id')->whereNotNull('hari')->count())->toBeGreaterThanOrEqual(1);
+    expect(\App\Models\Bangunan::whereNull('unit_id')->where('jumlah_lantai', 1)->count())->toBe(1);
+    expect(\App\Models\Bangunan::whereNotNull('unit_id')->where('jumlah_lantai', 2)->count())->toBe(5);
+    expect(\App\Models\Alumni::count())->toBe(25);
+    expect(\App\Models\Vendor::count())->toBe(6);
 
     // 1. Setiap kelas di tahun ajaran aktif punya minimal 1 siswa & tidak ada siswa ganda aktif di >1 kelas
     foreach ($activeClasses as $kelas) {
@@ -383,7 +388,7 @@ test('database seeder and akademik plotting seeder populate rombel, guru mapel, 
         ->count();
     expect($duplicateActiveEnrollments)->toBe(0);
 
-    // 2. Plotting Guru Mapel (termasuk team teaching) terisi di setiap kelas tanpa pelanggaran unit
+    // 2. Plotting Guru Mapel terisi di setiap kelas tanpa team teaching (tepat 1 guru per kelas & mapel)
     foreach ($activeClasses as $kelas) {
         $gmCount = GuruMapel::where('kelas_id', $kelas->id)
             ->where('tahun_ajaran_id', $activeTA->id)
@@ -399,7 +404,7 @@ test('database seeder and akademik plotting seeder populate rombel, guru mapel, 
         ->groupBy('kelas_id', 'mata_pelajaran_id')
         ->havingRaw('COUNT(*) >= 2')
         ->exists();
-    expect($hasTeamTeaching)->toBeTrue();
+    expect($hasTeamTeaching)->toBeFalse();
 
     // 3. Jadwal Pelajaran terisi untuk tiap kelas & 100% bebas bentrok kelas/guru/ruang + unit valid
     $jadwalService = app(\App\Services\JadwalPelajaranService::class);
@@ -464,6 +469,16 @@ test('database seeder and akademik plotting seeder populate rombel, guru mapel, 
 
     expect($newEnrollment)->not->toBeNull()
         ->and((int) $newEnrollment->kelas?->unit_id)->toBe((int) $sdUnit->id);
+
+    $seededDays = JadwalPelajaran::where('tahun_ajaran_id', $activeTA->id)->pluck('hari')->unique()->all();
+    expect($seededDays)->toContain('senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu');
+
+    // Hapus siswa sintetis sementara sebelum cek Data Quality 100% dataset realistis
+    \App\Models\AnggotaKelas::where('siswa_id', $newStudent->id)->forceDelete();
+    $newStudent->forceDelete();
+
+    $quality = app(\App\Services\DataQualityEvaluatorService::class)->evaluateAll();
+    expect($quality['summary'])->toBe(100.0);
 });
 
 test('kurikulum supports global tahun ajaran default and per-unit override in guru mapel and jadwal pelajaran', function () {
@@ -621,4 +636,72 @@ test('schedule conflict detection prevents overlap between jadwal pelajaran and 
         'jam_selesai' => '11:00',
         'is_aktif' => true,
     ])->assertSessionHasErrors(['guru_id', 'ruang_id']);
+});
+
+test('yayasan realistic command safely replaces dummy master data while preserving api tokens and admins and supports nullable bangunan unit', function () {
+    $superadmin = User::factory()->create([
+        'role' => 'superadmin',
+        'email' => 'ketua.prod@putraharapan.sch.id',
+        'password' => \Illuminate\Support\Facades\Hash::make('rahasia-prod'),
+    ]);
+    $oldTk = Unit::factory()->create(['kode_unit' => 'TK', 'nama_unit' => 'TK Lama', 'jenjang' => 'TK']);
+    $oldPg = Unit::factory()->create(['kode_unit' => 'PG', 'nama_unit' => 'PG Lama', 'jenjang' => 'PG']);
+    $operator = User::factory()->create(['role' => 'operator', 'unit_id' => $oldTk->id]);
+    $plainToken = $superadmin->createToken('SIA Production Client')->plainTextToken;
+
+    $oldDummySiswa = \App\Models\Siswa::factory()->create(['unit_id' => $oldTk->id, 'nama_lengkap' => 'John Doe Dummy']);
+    $dummyUser = User::factory()->create(['role' => 'siswa', 'siswa_id' => $oldDummySiswa->id, 'unit_id' => $oldTk->id]);
+
+    $this->artisan('yayasan:seed-realistic', [
+        '--replace-master' => true,
+        '--skip-user-sync' => true,
+        '--force' => true,
+    ])->assertExitCode(0);
+
+    // Token API, superadmin custom password, dan operator tetap terjaga; operator TK dipindahkan aman ke PG
+    expect(\Laravel\Sanctum\PersonalAccessToken::count())->toBe(1)
+        ->and(\Illuminate\Support\Facades\Hash::check('rahasia-prod', $superadmin->fresh()->password))->toBeTrue()
+        ->and((int) $operator->fresh()->unit_id)->toBe((int) $oldPg->id)
+        ->and(User::whereKey($dummyUser->id)->exists())->toBeFalse()
+        ->and(Unit::where('kode_unit', 'TK')->exists())->toBeFalse()
+        ->and(\App\Models\Siswa::where('nama_lengkap', 'John Doe Dummy')->exists())->toBeFalse();
+
+    // API tetap langsung bekerja memakai token sebelum reset master
+    $this->withHeader('Authorization', "Bearer {$plainToken}")
+        ->getJson('/api/v1/units')
+        ->assertStatus(200);
+
+    // Jumlah dataset Banyumas sesuai spesifikasi yayasan
+    $unitMap = Unit::pluck('id', 'kode_unit');
+    expect(\App\Models\Siswa::where('unit_id', $unitMap['TPA'])->where('status', 'aktif')->count())->toBe(32)
+        ->and(\App\Models\Siswa::where('unit_id', $unitMap['PG'])->where('status', 'aktif')->count())->toBe(50)
+        ->and(\App\Models\Siswa::where('unit_id', $unitMap['SD'])->where('status', 'aktif')->count())->toBe(200)
+        ->and(\App\Models\Siswa::where('unit_id', $unitMap['SMP'])->where('status', 'aktif')->count())->toBe(100)
+        ->and(\App\Models\Siswa::where('unit_id', $unitMap['SMA'])->where('status', 'aktif')->count())->toBe(100)
+        ->and(Karyawan::where('unit_id', $unitMap['TPA'])->count())->toBe(10)
+        ->and(Karyawan::where('unit_id', $unitMap['PG'])->count())->toBe(10)
+        ->and(Karyawan::where('unit_id', $unitMap['SD'])->count())->toBe(20)
+        ->and(Karyawan::where('unit_id', $unitMap['SMP'])->count())->toBe(20)
+        ->and(Karyawan::where('unit_id', $unitMap['SMA'])->count())->toBe(20);
+
+    // Superadmin dapat membuat gedung yayasan (unit_id null), operator ditolak 403
+    $this->actingAs($superadmin)->post('/bangunan', [
+        'kode_bangunan' => 'GDG-YYS-NEW',
+        'nama_bangunan' => 'Gedung Arsip Yayasan',
+        'unit_id' => null,
+        'jumlah_lantai' => 1,
+        'luas' => 200,
+        'kondisi' => 'baik',
+    ])->assertRedirect('/bangunan')->assertSessionHasNoErrors();
+
+    $yayasanBldg = \App\Models\Bangunan::where('kode_bangunan', 'GDG-YYS-NEW')->sole();
+    expect($yayasanBldg->unit_id)->toBeNull();
+
+    $this->actingAs($operator)->put("/bangunan/{$yayasanBldg->id}", [
+        'kode_bangunan' => 'GDG-YYS-NEW',
+        'nama_bangunan' => 'Diubah Operator',
+        'unit_id' => $oldPg->id,
+        'jumlah_lantai' => 1,
+        'kondisi' => 'baik',
+    ])->assertStatus(403);
 });

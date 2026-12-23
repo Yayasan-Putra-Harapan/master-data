@@ -250,8 +250,7 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
                                         <SelectItem value="all">Semua Gedung</SelectItem>
                                         {bangunanList.map((b) => (
                                             <SelectItem key={b.id} value={b.id.toString()}>
-                                                {b.unit?.kode_unit ? `[${b.unit.kode_unit}] ` : ''}
-                                                {b.kode_bangunan} - {b.nama_bangunan}
+                                                [{b.unit?.kode_unit ?? 'YAYASAN'}] {b.kode_bangunan} - {b.nama_bangunan}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -341,11 +340,11 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
                                                 </TableCell>
                                                 <TableCell className="text-sm">
                                                     <div>{item.bangunan?.nama_bangunan}</div>
-                                                    {item.bangunan?.unit && (
-                                                        <div className="text-xs text-muted-foreground">
-                                                            Unit {item.bangunan.unit.kode_unit}
-                                                        </div>
-                                                    )}
+                                                    <div className="text-xs text-muted-foreground">
+                                                        {item.bangunan?.unit
+                                                            ? `Unit ${item.bangunan.unit.kode_unit}`
+                                                            : 'Yayasan Pusat'}
+                                                    </div>
                                                 </TableCell>
                                                 <TableCell className="text-center font-medium">
                                                     Lantai {item.lantai}
@@ -445,8 +444,7 @@ export default function RuangIndex({ ruang, bangunanList, filters }: Props) {
                                     <SelectContent>
                                         {bangunanList.map((b) => (
                                             <SelectItem key={b.id} value={b.id.toString()}>
-                                                {b.unit?.kode_unit ? `[${b.unit.kode_unit}] ` : ''}
-                                                {b.kode_bangunan} - {b.nama_bangunan}
+                                                [{b.unit?.kode_unit ?? 'YAYASAN'}] {b.kode_bangunan} - {b.nama_bangunan}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>

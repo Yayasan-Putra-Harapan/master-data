@@ -21,7 +21,11 @@ class BangunanService
         }
 
         if (!empty($filters['unit_id'])) {
-            $query->where('unit_id', $filters['unit_id']);
+            if ($filters['unit_id'] === 'yayasan') {
+                $query->whereNull('unit_id');
+            } else {
+                $query->where('unit_id', $filters['unit_id']);
+            }
         }
 
         if (!empty($filters['kondisi'])) {
@@ -42,9 +46,13 @@ class BangunanService
         return $item;
     }
 
-    /** Area yang sudah divalidasi disimpan dalam bentuk baku (angka float, 7 desimal). */
+    /** Area dan unit_id opsional (null = Gedung Yayasan Pusat) dinormalisasi sebelum disimpan. */
     private function normalisasiArea(array $data): array
     {
+        if (array_key_exists('unit_id', $data) && ($data['unit_id'] === '' || $data['unit_id'] === 'yayasan')) {
+            $data['unit_id'] = null;
+        }
+
         if (array_key_exists('area', $data)) {
             $data['area'] = PoligonGeoJson::normalisasi($data['area']);
         }

@@ -120,10 +120,14 @@ class User extends Authenticatable
         return $this->canAccessBackoffice() ? 'dashboard' : 'bi.overview';
     }
 
-    public function canAccessUnit(int|Unit $unit): bool
+    public function canAccessUnit(int|Unit|null $unit): bool
     {
         if ($this->hasGlobalUnitScope()) {
             return true;
+        }
+
+        if ($unit === null) {
+            return false;
         }
 
         $targetUnitId = $unit instanceof Unit ? $unit->id : $unit;

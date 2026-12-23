@@ -43,7 +43,7 @@ class BangunanRequest extends FormRequest
         return [
             'kode_bangunan' => ['required', 'string', 'max:30', Rule::unique('bangunan', 'kode_bangunan')->ignore($id)],
             'nama_bangunan' => ['required', 'string', 'max:100'],
-            'unit_id' => ['required', 'exists:units,id'],
+            'unit_id' => ['nullable', 'exists:units,id'],
             'jumlah_lantai' => ['required', 'integer', 'between:1,10'],
             'luas' => ['nullable', 'numeric', 'min:0'],
             // Titik penanda; keduanya diisi atau keduanya kosong.

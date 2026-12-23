@@ -679,7 +679,7 @@ class DataQualityEvaluatorService
         $val = 0;
         $acc = 0;
         foreach ($rows as $r) {
-            if (! blank($r->kode_bangunan) && ! blank($r->nama_bangunan) && ! blank($r->unit_id) && $r->jumlah_lantai !== null && ! blank($r->kondisi)) {
+            if (! blank($r->kode_bangunan) && ! blank($r->nama_bangunan) && $r->jumlah_lantai !== null && ! blank($r->kondisi)) {
                 $comp++;
             }
             $kode = strtoupper(trim((string) $r->kode_bangunan));
@@ -687,7 +687,7 @@ class DataQualityEvaluatorService
                 $uniq++;
             }
             $coordPairOk = ($r->latitude === null && $r->longitude === null) || ($r->latitude !== null && $r->longitude !== null);
-            if ($unitsById->has($r->unit_id) && $coordPairOk) {
+            if (($r->unit_id === null || $unitsById->has($r->unit_id)) && $coordPairOk) {
                 $cons++;
             }
             $lantaiOk = (int) $r->jumlah_lantai >= 1 && (int) $r->jumlah_lantai <= 10;

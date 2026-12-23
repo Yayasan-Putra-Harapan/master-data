@@ -175,8 +175,8 @@ export interface Bangunan {
     id: number;
     kode_bangunan: string;
     nama_bangunan: string;
-    unit_id: number;
-    unit?: Unit;
+    unit_id: number | null;
+    unit?: Unit | null;
     jumlah_lantai: number;
     luas?: number;
     /** Titik penanda bangunan. */

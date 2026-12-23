@@ -13,6 +13,8 @@ use Illuminate\Support\Str;
 
 class UserProvisioningService
 {
+    private ?string $cachedDefaultOrtuHash = null;
+
     /**
      * Find an existing user for a master entity without hijacking another entity's account.
      */
@@ -322,7 +324,11 @@ class UserProvisioningService
 
         if (! $user) {
             $user = new User();
-            $user->password = Hash::make($password ?: 'ortu123');
+            if ($password) {
+                $user->password = Hash::make($password);
+            } else {
+                $user->password = $this->cachedDefaultOrtuHash ??= Hash::make('ortu123');
+            }
             $user->email_verified_at = now();
         } elseif ($password) {
             $user->password = Hash::make($password);
@@ -357,25 +363,27 @@ class UserProvisioningService
         $siswaCount = 0;
         $orangTuaCount = 0;
 
-        Karyawan::chunk(100, function ($items) use (&$karyawanCount) {
-            foreach ($items as $item) {
-                $this->syncKaryawanUser($item);
-                $karyawanCount++;
-            }
-        });
+        DB::transaction(function () use (&$karyawanCount, &$siswaCount, &$orangTuaCount): void {
+            Karyawan::chunk(100, function ($items) use (&$karyawanCount) {
+                foreach ($items as $item) {
+                    $this->syncKaryawanUser($item);
+                    $karyawanCount++;
+                }
+            });
 
-        Siswa::chunk(100, function ($items) use (&$siswaCount) {
-            foreach ($items as $item) {
-                $this->syncSiswaUser($item);
-                $siswaCount++;
-            }
-        });
+            Siswa::chunk(100, function ($items) use (&$siswaCount) {
+                foreach ($items as $item) {
+                    $this->syncSiswaUser($item);
+                    $siswaCount++;
+                }
+            });
 
-        OrangTua::chunk(100, function ($items) use (&$orangTuaCount) {
-            foreach ($items as $item) {
-                $this->syncOrangTuaUser($item);
-                $orangTuaCount++;
-            }
+            OrangTua::chunk(100, function ($items) use (&$orangTuaCount) {
+                foreach ($items as $item) {
+                    $this->syncOrangTuaUser($item);
+                    $orangTuaCount++;
+                }
+            });
         });
 
         return [
